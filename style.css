@@ -577,3 +577,9 @@ nav a.warn::after { content: ' !'; color: var(--shu); font-weight: 800; }
 .fbform { max-width: 40rem; } .fbform textarea { width: 100%; font: inherit; padding: .6rem; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); margin-top: .3rem; }
 .fbform .right { text-align: right; margin: .2rem 0 .6rem; }
 .fb-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
+/* Challenge sentence: furigana right under each kanji when the reading is shown */
+.sentence.with-furi { line-height: 2.6; }
+.sentence ruby.under { ruby-position: under; ruby-align: center; }
+.sentence ruby.under rt { font-size: .5em; color: var(--ai); font-weight: 600; }
+.sent .jp ruby { ruby-position: under; } .sent .jp { line-height: 2.5; }

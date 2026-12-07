@@ -1,15 +1,15 @@
-import * as S from './store.js?v=20261130174921';
-import * as D from './draw.js?v=20261130174921';
-import * as G from './games.js?v=20261130174921';
-import * as M from './match.js?v=20261130174921';
-import * as P from './puzzles.js?v=20261130174921';
-import * as H from './handwrite.js?v=20261130174921';
-import * as C from './challenge.js?v=20261130174921';
-import * as R from './srs.js?v=20261130174921';
-import * as Acc from './account.js?v=20261130174921';
-import * as F from './fish.js?v=20261130174921';
-import * as FG from './fishgames.js?v=20261130174921';
-import * as Pf from './prefs.js?v=20261130174921';
+import * as S from './store.js?v=20261207173315';
+import * as D from './draw.js?v=20261207173315';
+import * as G from './games.js?v=20261207173315';
+import * as M from './match.js?v=20261207173315';
+import * as P from './puzzles.js?v=20261207173315';
+import * as H from './handwrite.js?v=20261207173315';
+import * as C from './challenge.js?v=20261207173315';
+import * as R from './srs.js?v=20261207173315';
+import * as Acc from './account.js?v=20261207173315';
+import * as F from './fish.js?v=20261207173315';
+import * as FG from './fishgames.js?v=20261207173315';
+import * as Pf from './prefs.js?v=20261207173315';
 const { data, esc } = S;
 const app = document.getElementById('app'), qInput = document.getElementById('q');
 let keys = null, token = 0;
@@ -614,8 +614,9 @@ function cardsSection() {
       ${num('autoA', 'Seconds to show answer for', '0 means it waits for you', 0, 600, 0.5)}
       ${pick('autoAAction', 'Answer action', '', [['bury', 'Bury card'], ['again', 'Answer Again'], ['hard', 'Answer Hard'], ['good', 'Answer Good']])}`,
       'Start or stop it while reviewing with Shift+A, or More → Auto advance.')}
+    ${group('Load balancer', pick('loadBalancer', 'Load balancer', 'Spreads reviews evenly: each card goes to the least busy day within its normal range (intervals up to 90 days). Needed for easy days, as in Anki', ONOFF))}
     ${group('Easy days', `<div class="easydays">${DAYS.map((d, i) => field(d, '', sel('o-ed' + i, [[1, 'Normal'], [0.5, 'Reduced'], [0, 'Minimum']], F.easyDays[i], `data-ed="${i}"`), 'o-ed' + i)).join('')}</div>`,
-      'Days with fewer reviews. Intervals are nudged a day or two so cards land on other days.')}
+      'Days with fewer reviews. Works through the load balancer (turn it on above), as in Anki.')}
     ${group('Advanced', `
       ${num('maxIvl', 'Maximum interval', 'Longest interval, in days', 1, 36500)}
       ${num('startEase', 'Starting ease', 'Ease of a card when it graduates', 1.31, 5, 0.01)}

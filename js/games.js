@@ -1,5 +1,5 @@
 // Crossword mode, plus helpers shared with matching (match.js).
-import * as S from './store.js?v=20261130174921';
+import * as S from './store.js?v=20261207173315';
 const { data, esc, shuffle } = S;
 const toH = s => wanakana.toHiragana(s, { passRomaji: true });
 const clean = r => toH(r.replace(/^-|-$/g, ''));
@@ -165,7 +165,7 @@ export async function crossword({ app, link }) {
           <div class="row"><button class="btn" type="button" id="letter">Hint: one kana</button><button class="btn" type="button" id="word">Reveal word</button><button class="btn" type="button" id="new">New puzzle</button></div></form>
         <div class="card clues-box"><p class="small muted" id="xprog">${entries.length} words · 0 solved. Words that start on the same square share a number.</p>
           <h2>Across <span class="muted small">(${entries.filter(e => !e.down).length})</span></h2><ul class="clues">${clues(false) || '<li class="muted">None</li>'}</ul><h2 style="margin-top:1rem">Down <span class="muted small">(${entries.filter(e => e.down).length})</span></h2><ul class="clues">${clues(true) || '<li class="muted">None</li>'}</ul></div></div></div>`;
-      const $ = s => app.querySelector(s), input = $('#type'), msg = (t, ok = null) => S.tell($('#msg'), t, ok);
+      const $ = s => app.querySelector(s), input = S.kanaInput($('#type')), msg = (t, ok = null) => S.tell($('#msg'), t, ok);
       if (entries.length < n) setTimeout(() => msg(`Only ${entries.length} of ${n} words fit. Press New puzzle to try again, or choose a bigger kanji set.`));
       const ids = e => e.cells.map(([r, c]) => id(r, c));
       const paint = () => {

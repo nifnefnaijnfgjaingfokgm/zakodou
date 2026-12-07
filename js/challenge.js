@@ -1,10 +1,10 @@
 // Challenge mode: one kanji through a number of stages, picked at random (and in random order) from the
 // tests and games ticked in the challenge options. Stages can be skipped and come back to.
-import * as S from './store.js?v=20261130174921';
-import * as D from './draw.js?v=20261130174921';
-import { buildSearch } from './puzzles.js?v=20261130174921';
-import { bounceBoard } from './match.js?v=20261130174921';
-import { layout } from './games.js?v=20261130174921';
+import * as S from './store.js?v=20261207173315';
+import * as D from './draw.js?v=20261207173315';
+import { buildSearch } from './puzzles.js?v=20261207173315';
+import { bounceBoard } from './match.js?v=20261207173315';
+import { layout } from './games.js?v=20261207173315';
 const { data, esc, shuffle } = S;
 const toH = s => wanakana.toHiragana(s, { passRomaji: true });
 const toHira = S.typedKana;
@@ -312,7 +312,7 @@ const STAGE_UI = {
       body.innerHTML = `<p class="big-k word" lang="ja">${esc(w.w)}</p><p>${esc(w.g)} <span class="muted small">(${n + 1} of ${list.length})</span></p>
         <form class="row" id="tform"><input type="text" id="tin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type romaji or kana" aria-label="Reading" style="flex:1 1 12rem;max-width:20rem">
         <button class="btn main">Check</button><button class="btn" type="button" id="thint">Hint: one kana</button><button class="btn" type="button" id="tshow">Show answer</button></form><p class="muted small" id="tlive" lang="ja"></p><p class="small" id="thtext" lang="ja" hidden></p>`;
-      const input = body.querySelector('#tin'), live = body.querySelector('#tlive');
+      const input = S.kanaInput(body.querySelector('#tin')), live = body.querySelector('#tlive');
       input.oninput = () => live.textContent = input.value ? toHira(input.value) : '';
       input.focus();
       let shown = 0;
@@ -466,7 +466,7 @@ const STAGE_UI = {
         <span class="muted small">${esc(e.g)} · ${e.a.length} kana</span></button></li>`).join('')}</ol>
         <form class="row" id="xform"><input type="text" id="xin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type romaji or kana" aria-label="Reading" style="flex:1 1 9rem">
           <button class="btn main">Enter</button><button type="button" class="btn" id="xhint">Hint: one kana</button><button type="button" class="btn" id="xrev">Reveal</button></form><p class="muted small" id="xlive" lang="ja"></p></div></div>`;
-    const input = body.querySelector('#xin'), live = body.querySelector('#xlive'), cellOf = (r, c) => body.querySelector(`[data-id="${id(r, c)}"]`);
+    const input = S.kanaInput(body.querySelector('#xin')), live = body.querySelector('#xlive'), cellOf = (r, c) => body.querySelector(`[data-id="${id(r, c)}"]`);
     let cur = null;
     const select = e => {
       cur = e;
@@ -505,19 +505,24 @@ const STAGE_UI = {
   },
   sentence({ body, ch, sents, help, miss, pass, say }) {
     const s = sents[ch.sent.id], segs = s.j.map(t => typeof t === 'string' ? [[t, '']] : t[0]);
-    const plain = segs.flat().map(p => p[0]).join(''), reading = segs.flat().map(p => p[1] || p[0]).join('');
+    const plain = segs.flat().map(p => p[0]).join('');
     const start = plain.indexOf(ch.sent.target), blanks = [];
     [...ch.sent.target].forEach((x, i) => { if (KANJI.test(x)) blanks.push(start + i); });
     // Decoys come from the same level, so the right kanji doesn't stand out by difficulty alone.
     const lv = data.by.get(ch.c).lv, need = blanks.map(i => plain[i]);
     const decoys = shuffle(data.kanji.filter(k => k.lv === lv).map(k => k.c).filter(c => !need.includes(c))).slice(0, Math.max(3, 7 - need.length));
     let tiles = shuffle([...need, ...decoys]), filled = 0, removes = 3, shownRead = false;
+    // The sentence, one character at a time (blanks where kanji are missing). Once the reading is shown,
+    // each word's kanji get their furigana directly underneath.
+    const sentenceHTML = () => { let at = 0; return segs.flat().map(([text, rt]) => {
+      const inner = [...text].map(x => { const i = at++, b = blanks.indexOf(i); return b < 0 ? esc(x) : `<span class="blank ${b < filled ? 'full' : b === filled ? 'next' : ''}">${b < filled ? esc(x) : ''}</span>`; }).join('');
+      return shownRead && rt ? `<ruby class="under">${inner}<rt>${esc(rt)}</rt></ruby>` : inner; }).join(''); };
     const draw = () => {
       body.innerHTML = `<p class="muted">${esc(s.e)}</p>
-        <p class="sentence" lang="ja">${[...plain].map((x, i) => { const b = blanks.indexOf(i); return b < 0 ? esc(x) : `<span class="blank ${b < filled ? 'full' : b === filled ? 'next' : ''}">${b < filled ? esc(x) : ''}</span>`; }).join('')}</p>
+        <p class="sentence ${shownRead ? 'with-furi' : ''}" lang="ja">${sentenceHTML()}</p>
         <div class="tiles senttiles">${tiles.map((x, i) => `<button class="tile" lang="ja" data-i="${i}">${esc(x)}</button>`).join('')}</div>
         <p class="row"><button class="btn" id="srm" ${removes ? '' : 'disabled'}>Remove a wrong kanji (${removes} left)</button><button class="btn" id="srd" ${shownRead ? 'disabled' : ''}>Show the reading</button></p>
-        <p class="small muted" id="sread" lang="ja" ${shownRead ? '' : 'hidden'}>${esc(reading)}</p>`;
+`;
       body.querySelectorAll('[data-i]').forEach(b => b.onclick = () => {
         const x = tiles[+b.dataset.i];
         if (x === need[filled]) { filled++; tiles.splice(+b.dataset.i, 1); if (filled === need.length) { draw(); pass(`${ch.sent.target}: ${s.e}`); } else draw(); }
@@ -527,7 +532,7 @@ const STAGE_UI = {
         const bad = tiles.map((x, i) => [x, i]).filter(([x]) => !need.slice(filled).includes(x)); if (!bad.length || !removes) return;
         help(); removes--; tiles.splice(pick(bad)[1], 1); draw(); say('Removed one kanji that isn\'t in the sentence.');
       };
-      body.querySelector('#srd').onclick = e => { help(); shownRead = true; body.querySelector('#sread').hidden = false; e.target.disabled = true; };
+      body.querySelector('#srd').onclick = () => { help(); shownRead = true; draw(); say('The reading is shown under each kanji.'); };
     };
     draw();
   },

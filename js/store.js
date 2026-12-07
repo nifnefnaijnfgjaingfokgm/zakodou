@@ -1,5 +1,5 @@
 // Data loading, saved progress (localStorage) and flashcard scheduling (see srs.js).
-import * as R from './srs.js?v=20261130174921';
+import * as R from './srs.js?v=20261207173315';
 const KEY = 'fude.v1';
 const DEFAULTS = { newPerDay: 10, retention: 0.9, writing: true, level: 'N5', set: null, studySet: null, studySets: null, furigana: true };
 export const ORDER = ['N5', 'N4', 'N3', 'N2', 'N1'];
@@ -190,6 +190,13 @@ export function learnMany(cs) { const t = Date.now(); for (const c of cs) if (da
 export function unlearnMany(cs) { for (const c of cs) delete state.learned[c]; save(); }
 /** Hide learned kanji from a list of kanji. */
 export const notLearned = ks => ks.filter(k => !isLearned(k.c));
+/** Turn a text box into a kana box, like WaniKani: romaji becomes kana as you type (nn → ん, a lone n waits
+ *  for the next letter). Typing with a Japanese keyboard still works as usual. */
+export function kanaInput(el) {
+  if (!el || el.dataset.kana) return el;
+  try { wanakana.bind(el, { IMEMode: true }); el.dataset.kana = '1'; el.setAttribute('lang', 'ja'); el.placeholder = 'Type the reading: romaji turns into kana'; } catch (e) { console.error(e); }
+  return el;
+}
 /** Typed romaji to hiragana, the way a Japanese keyboard does it: nn or n' for ん (kinnnenn = きんねん),
  *  doubled consonants for っ, x or l for small kana (xtu = っ), - for ー. A lone n at the end becomes ん,
  *  like pressing Enter. Kana typed with a Japanese keyboard pass straight through. */
@@ -265,7 +272,8 @@ export function queue(now = Date.now()) {
   for (const id in state.cards) {
     if (!usable(id) || !active(id)) continue;
     const c = state.cards[id], due = dueOf(c);
-    if (c.type === 1 || c.type === 3) { if (due <= now) learn.push(id); if (due < end) learnToday++; }
+    if ((c.type === 1 || c.type === 3) && c.dayLearn) { if (dayOf(due) <= dn) review.push(id); }
+    else if (c.type === 1 || c.type === 3) { if (due <= now) learn.push(id); if (due < end) learnToday++; }
     else if (c.type === 2) { if (dayOf(due) <= dn) review.push(id); }
     else if ((id[0] === 'w' || c.pri) && due <= now) extra.push(id); // writing cards and kanji added by hand skip the new-card limit
   }
@@ -298,7 +306,7 @@ export function nextCardId() {
 /** Learning cards due in the next 20 minutes, shown early when nothing else is left (like Anki's learn ahead). */
 export function nextLearningDue() {
   const end = Date.now() + 20 * 60e3;
-  return Object.keys(state.cards).filter(id => usable(id) && active(id) && (state.cards[id].type === 1 || state.cards[id].type === 3) && dueOf(state.cards[id]) <= end)
+  return Object.keys(state.cards).filter(id => usable(id) && active(id) && (state.cards[id].type === 1 || state.cards[id].type === 3) && !state.cards[id].dayLearn && dueOf(state.cards[id]) <= end)
     .sort((a, b) => dueOf(state.cards[a]) - dueOf(state.cards[b]))[0];
 }
 /** Kanji in your study sets that you haven't started yet. */
@@ -313,12 +321,25 @@ export function unlockWriting(c) {
 
 /* ---------- Answering ---------- */
 const cardFor = id => state.cards[id] || R.newCard(Date.now());
-const step = (c, g, now, id) => { const cfg = srs(); return cfg.algo === 'fsrs' ? R.fsrsNext(c, g, now, cfg) : R.sm2(c, g, now, cfg, R.seeded(id + ':' + (c.reps || 0))); };
-const daysText = d => d < 30 ? `${d} d` : d < 365 ? `${+(d / 30).toFixed(1)} mo` : `${+(d / 365).toFixed(1)} y`;
-/** Labels for the four answer buttons, like Anki's: "<1 min", "10 min", "4 d", "1.2 mo". */
+/** What the load balancer needs: how many cards are due on each day, and the days this kanji's other card is due. */
+function balanceCtx(id) {
+  const counts = new Map(), sib = (id[0] === 'r' ? 'w:' : 'r:') + id.slice(2), siblings = [];
+  for (const k in state.cards) {
+    const c = state.cards[k]; if (k === id || !usable(k) || c.susp || !(c.type === 2 || c.dayLearn)) continue;
+    const d = dayOf(dueOf(c)); counts.set(d, (counts.get(d) || 0) + 1); if (k === sib) siblings.push(d);
+  }
+  const t = dayOf(Date.now()); let anyDue = false; for (const [d] of counts) if (d >= t && d <= t + 99) { anyDue = true; break; }
+  return { load: d => counts.get(d) || 0, anyDue, siblings: srs().burySiblings === 'on' ? siblings : [] };
+}
+const step = (c, g, now, id) => {
+  const cfg = srs(); if (cfg.algo === 'fsrs') return R.fsrsNext(c, g, now, cfg);
+  const seed = id + ':' + (c.reps || 0);
+  return R.sm2(c, g, now, cfg, R.seeded(seed), { ...balanceCtx(id), rand2: R.seeded(seed + ':learn') });
+};
+/** Labels for the four answer buttons, exactly as Anki writes them: "<1m", "<6m", "<10m", "4d", "1.2mo". */
 export function previewLabels(id) {
   const now = Date.now(), c = cardFor(id), out = {};
-  for (const g of [1, 2, 3, 4]) { const n = step(c, g, now, id), ms = dueOf(n) - now; out[g] = n.type === 2 && ms > 12 * 3600e3 ? daysText(n.ivl) : span(ms); }
+  for (const g of [1, 2, 3, 4]) { const n = step(c, g, now, id); out[g] = n._kind ? R.buttonLabel(n._kind, now, roll()) : R.buttonLabel([Math.max(0, Math.round((dueOf(n) - now) / 1000))], now, roll()); }
   return out;
 }
 /** How long until each answer would bring the card back, in ms. */
