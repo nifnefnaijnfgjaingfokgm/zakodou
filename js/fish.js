@@ -1,5 +1,5 @@
 // Zakodou's fish: levels from the kanji you learn, a bigger fish every 10 levels, and the fish drawings.
-import * as S from './store.js?v=20261207173315';
+import * as S from './store.js?v=20261207182331';
 
 /** Every 10 levels you become a bigger fish. Level 100 is the whale. */
 export const RANKS = [
@@ -21,7 +21,7 @@ export const xpFor = level => Math.round(4 * Math.pow(Math.max(0, level - 1), 1.
 /** XP from your kanji: 1 for each kanji you've started, 3 once it's known (or marked as learned). */
 export function xpOf() {
   let xp = 0;
-  for (const k of S.data.kanji) { const st = S.status(k.c); xp += st === 'known' || S.isLearned(k.c) ? 3 : st === 'learning' ? 1 : 0; }
+  for (const k of S.data.kanji) { const st = S.status(k.c); xp += st === 'known' ? 3 : st === 'learning' ? 1 : 0; }
   return xp;
 }
 export const rankOf = level => level >= MAX_LEVEL ? RANKS.length - 1 : Math.min(RANKS.length - 2, Math.floor((level - 1) / 10));

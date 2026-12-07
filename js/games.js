@@ -1,5 +1,6 @@
 // Crossword mode, plus helpers shared with matching (match.js).
-import * as S from './store.js?v=20261207173315';
+import * as Sim from './similar.js?v=20261207182331';
+import * as S from './store.js?v=20261207182331';
 const { data, esc, shuffle } = S;
 const toH = s => wanakana.toHiragana(s, { passRomaji: true });
 const clean = r => toH(r.replace(/^-|-$/g, ''));
@@ -36,6 +37,10 @@ export function poolSelect(min, id = 'gp') {
 /** A number box for "how many", with its allowed range shown next to it. */
 export const countField = (label, def, max, min = 2) => `<div class="field"><label for="gn">${label}</label>
   <span class="count"><input type="number" id="gn" min="${min}" max="${max}" step="1" value="${def}" inputmode="numeric" aria-describedby="gn-range"><span class="muted small" id="gn-range">${min} to ${max} · <a href="#/settings?s=games">change default</a></span></span></div>`;
+/** Difficulty of the wrong answers in multiple-choice modes. Starts on the default from Settings. */
+export const difficultyField = (id = 'gdf') => `<div class="field"><label for="${id}">Difficulty</label><select id="${id}" aria-describedby="${id}-h">
+  ${Sim.LEVELS.map(([v, n, d]) => `<option value="${v}" ${v === Sim.defaultLevel() ? 'selected' : ''}>${n}: ${d}</option>`).join('')}</select>
+  <span class="muted small" id="${id}-h">How alike the wrong answers are · <a href="#/settings?s=games">change default</a></span></div>`;
 /** Read the number box, keeping it in range (and showing the corrected value). */
 export function readCount(app, def, max, min = 2) {
   const el = app.querySelector('#gn'), v = Math.round(+el.value);
@@ -224,7 +229,7 @@ export async function crossword({ app, link }) {
         const own = entries.length - revealed.size;
         msg(`Finished! ${own} of ${entries.length} without reveals.`, true);
         $('#letter').disabled = $('#word').disabled = true; $('#new').classList.add('main'); $('#new').focus();
-        $('#new').insertAdjacentHTML('beforebegin', '<button class="btn" type="button" id="redo">Redo this puzzle</button>'); $('#redo').onclick = () => round(true);
+        $('#new').insertAdjacentHTML('beforebegin', '<button class="btn" type="button" id="redo" title="The same puzzle again">Same again</button>'); $('#redo').onclick = () => round(true);
         app.querySelectorAll('.clue').forEach(b => { const e = entries[b.dataset.e]; b.closest('li').innerHTML = `<a class="clue done" href="${link(e.c)}"><b>${e.num}</b> <span class="cw" lang="ja">${esc(e.w)}</span> <span class="muted small" lang="ja">${esc(e.a)}</span> <span class="muted small">${esc(e.g)}</span></a>`; });
       };
       select(entries[0]);

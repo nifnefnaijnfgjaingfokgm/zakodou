@@ -583,3 +583,7 @@ nav a.warn::after { content: ' !'; color: var(--shu); font-weight: 800; }
 .sentence ruby.under { ruby-position: under; ruby-align: center; }
 .sentence ruby.under rt { font-size: .5em; color: var(--ai); font-weight: 600; }
 .sent .jp ruby { ruby-position: under; } .sent .jp { line-height: 2.5; }
+
+/* Furigana sits under the kanji everywhere, the same as in sentences */
+.words .w ruby { ruby-position: under; } .words .w { line-height: 2.2; }
+.stagepond { height: min(52vh, 24rem); }

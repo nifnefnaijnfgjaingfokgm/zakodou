@@ -1,10 +1,12 @@
 // Challenge mode: one kanji through a number of stages, picked at random (and in random order) from the
 // tests and games ticked in the challenge options. Stages can be skipped and come back to.
-import * as S from './store.js?v=20261207173315';
-import * as D from './draw.js?v=20261207173315';
-import { buildSearch } from './puzzles.js?v=20261207173315';
-import { bounceBoard } from './match.js?v=20261207173315';
-import { layout } from './games.js?v=20261207173315';
+import * as S from './store.js?v=20261207182331';
+import * as D from './draw.js?v=20261207182331';
+import { buildSearch } from './puzzles.js?v=20261207182331';
+import { bounceBoard } from './match.js?v=20261207182331';
+import { swimStage, fishingStage, chaseStage } from './fishgames.js?v=20261207182331';
+import * as Sim from './similar.js?v=20261207182331';
+import { layout } from './games.js?v=20261207182331';
 const { data, esc, shuffle } = S;
 const toH = s => wanakana.toHiragana(s, { passRomaji: true });
 const toHira = S.typedKana;
@@ -19,19 +21,22 @@ export const STAGES = {
   find: { group: 'test', name: 'Word find', desc: 'pick the word that fits a clue (3 words)', tip: 'Read the clue, then pick the word it describes.' },
   type: { group: 'test', name: 'Type the reading', desc: 'type how 2 words are read', tip: 'Type how this word is read, in romaji or kana, then press Enter.' },
   meaning: { group: 'test', name: 'Word meaning', desc: 'pick what 2 words mean', tip: 'Pick what this word means.' },
-  draw: { group: 'test', name: 'Write it', desc: 'write the kanji from memory', tip: 'Write the kanji from memory, stroke by stroke, in the right order.' },
+  draw: { group: 'test', name: 'Writing', desc: 'write the kanji from memory', tip: 'Write the kanji from memory, stroke by stroke, in the right order. This is a test, so help is limited (Writing practice has unlimited hints).' },
   sentence: { group: 'test', name: 'Finish the sentence', desc: 'fill the blanks in an example sentence', tip: 'Fill each blank with the right kanji. Click the kanji that fits the next blank.' },
   kana: { group: 'game', name: 'Word search', desc: 'find 4 words spelled in kana', tip: 'Each word below is hidden in the grid, spelled in kana. Drag a straight line across it, in any direction.' },
   match: { group: 'game', name: 'Matching', desc: 'pair 4 words with their readings', tip: 'Pick a word, then its reading.' },
   bounce: { group: 'game', name: 'Bouncing match', desc: 'drag 4 moving words onto their readings', tip: 'Drag a word onto its reading (blue), or tap one and then the other.' },
   memory: { group: 'game', name: 'Memory', desc: 'find 4 face-down pairs', tip: 'Turn over a word card and a reading card. Find all the pairs.' },
+  swim: { group: 'game', name: 'Swim & Eat', desc: 'eat the food with its reading (3 times)', tip: 'You are a fish carrying this kanji. Swim to the food that shows one of its readings.' },
+  fishing: { group: 'game', name: 'Fishing', desc: 'hook the fish carrying it (3 clues)', tip: 'Read each clue, then hook the fish that carries this kanji.' },
+  chase: { group: 'game', name: 'Shark Chase', desc: 'outswim the shark for 120 m', tip: 'Swim up and down to eat its readings and stay ahead of the shark.' },
   cross: { group: 'game', name: 'Crossword', desc: 'a small crossword of its words', tip: 'Select a clue, then type its reading in romaji or kana.' },
 };
 export const MAX_STAGES = S.COUNTS.challenge.max, DEFAULT_STAGES = S.COUNTS.challenge.def;
 /** The challenge options: which stage types may be picked, and how many stages. Everything on, 5 stages by default. */
 export function options() {
   const o = S.state.settings.challenge || {}, types = (Array.isArray(o.types) ? o.types : []).filter(t => STAGES[t]);
-  return { types: types.length ? types : Object.keys(STAGES), stages: S.countDefault('challenge') };
+  return { types: types.length ? types : Object.keys(STAGES), stages: S.countDefault('challenge'), diff: Sim.LEVELS.some(l => l[0] === o.diff) ? o.diff : Sim.defaultLevel() };
 }
 // Different words with different readings, so pairs can't be ambiguous.
 const distinct = ws => { const seen = new Set(); return ws.filter(w => !seen.has(w.w) && !seen.has(w.r) && seen.add(w.w).add(w.r)); };
@@ -58,12 +63,14 @@ function sentenceFor(c, det, sents, words) {
 }
 /** Kanji to challenge next: from your study sets, ones you haven't been challenged on first. */
 /** Which stage types this kanji has enough material for. */
+const hasReading = c => { const k = data.by.get(c); return !!k && k.on.length + k.kun.length > 0; };
 function possible(c, det, sents, strokes) {
   const words = wordsFor(c, det), two = distinct(words), sent = sentenceFor(c, det, sents, words);
   const ok = {
     quiz: true, find: words.length >= 2, type: words.length >= 1, meaning: words.length >= 2, draw: !!strokes[c], sentence: !!sent,
     kana: words.filter(w => w.r.length >= 2 && w.r.length <= 7).length >= 2, match: two.length >= 3, bounce: two.length >= 3, memory: two.length >= 3,
     cross: two.filter(w => w.r.length >= 2 && w.r.length <= 8).length >= 2,
+    swim: hasReading(c), fishing: true, chase: hasReading(c),
   };
   return { ok, sent };
 }
@@ -87,7 +94,7 @@ export function makeChallenge(c, det, sents, strokes) {
   const order = [];
   while (order.length < o.stages) { const round = shuffle(types); if (round.length > 1 && round[0] === order.at(-1)) round.push(round.shift()); order.push(...round); }
   order.length = o.stages;
-  return { id: Date.now().toString(36), date: S.dayKey(), c, sent, stages: order.map(type => ({ type, done: false, mistakes: 0, help: 0 })) };
+  return { id: Date.now().toString(36), date: S.dayKeyAt(0), c, sent, diff: o.diff, stages: order.map(type => ({ type, done: false, mistakes: 0, help: 0 })) };
 }
 
 /* ---------- Page ---------- */
@@ -97,7 +104,7 @@ export async function challenge({ app, link }) {
   const st = store(), cur = st.cur && !st.cur.finished ? st.cur : null;
   const log = st.log.slice(-12).reverse(), passed = st.log.filter(x => x.done).length, perfect = st.log.filter(x => x.done && x.perfect).length;
   const days = new Set(st.log.filter(x => x.done).map(x => x.date));
-  let streak = 0; for (const d = new Date(); days.has(S.dayKey(d)); d.setDate(d.getDate() - 1)) streak++;
+  let streak = 0; for (let i = days.has(S.dayKeyAt(0)) ? 0 : -1; days.has(S.dayKeyAt(i)); i--) streak++;
   const o = options(), q = new URLSearchParams(location.hash.split('?')[1] || '').get('k'), focus = q && data.by.has(q) ? q : null;
   app.innerHTML = `<h1>Challenge</h1>
     <p class="muted" id="cintro">${intro(o)}</p>
@@ -106,9 +113,9 @@ export async function challenge({ app, link }) {
       ${cur ? `<p>${cur.stages.filter(x => x.done).length} of ${cur.stages.length} stages done.</p>` : `<p class="muted">The kanji comes from your study sets (${esc(S.setsLabel())}), favouring ones you haven't been challenged on yet.</p>`}
       <p class="row">${focus && cur?.c !== focus ? `<button class="btn main" id="thisk">Challenge <span lang="ja">${esc(focus)}</span></button>` : ''}${cur ? `<button class="btn ${focus && cur.c !== focus ? '' : 'main'}" id="resume">Continue${focus && cur.c !== focus ? ` <span lang="ja">${esc(cur.c)}</span>` : ''}</button><button class="btn" id="fresh">Start a different one</button>`
         : `<button class="btn ${focus ? '' : 'main'}" id="fresh">${focus ? 'A kanji from my study sets' : 'Take a challenge'}</button>`}<button class="btn" id="random">Random kanji from any level</button></p>
-      <p class="small muted">${o.stages} stage${o.stages === 1 ? '' : 's'}, from ${o.types.length} of ${Object.keys(STAGES).length} test and game types · <a href="#/settings?s=challenge">Change challenge options</a></p></div>
+      <p class="small muted">${o.stages} stage${o.stages === 1 ? '' : 's'}, from ${o.types.length} of ${Object.keys(STAGES).length} test and game types, ${Sim.name(o.diff)} multiple choice · <a href="#/settings?s=challenge">Change challenge options</a></p></div>
     <div class="card"><h2>Recent challenges</h2>${log.length ? `<table class="hist"><thead><tr><th>Kanji</th><th>Date</th><th>Result</th><th>Mistakes</th><th><span class="sr">Again</span></th></tr></thead><tbody>
-      ${log.map(x => `<tr><td><a class="hk" lang="ja" href="${link(x.c)}">${esc(x.c)}</a></td><td class="small">${esc(x.date)}</td>
+      ${log.map(x => `<tr><td><a class="hk" lang="ja" href="${link(x.c)}">${esc(x.c)}</a></td><td class="small">${esc(new Date(x.date + 'T12:00').toLocaleDateString('en', { year: 'numeric', month: 'short', day: 'numeric' }))}</td>
         <td>${x.done ? (x.perfect ? '<span class="inset">Passed, no mistakes</span>' : 'Passed') : `<span class="muted">${x.stagesDone} of ${x.stages} stages</span>`}</td><td>${x.mistakes}</td><td><button class="btn small" data-rep="${esc(x.c)}" title="A new challenge for ${esc(x.c)}">Again</button></td></tr>`).join('')}</tbody></table>`
       : '<p class="muted">None yet.</p>'}</div>`;
   const begin = c => { st.cur = makeChallenge(c, det, sents, strokes); S.save(); run(app, link, det, sents, strokes); };
@@ -134,28 +141,30 @@ export function optionsCard(o = options()) {
   const group = (g, name) => `<fieldset class="chal-group"><legend>${name}</legend>${Object.entries(STAGES).filter(([, s]) => s.group === g).map(box).join('')}</fieldset>`;
   return `<div class="card" id="copts"><h2>Challenge</h2><p class="muted small">Which tests and games a challenge can use, and how many stages it has.</p>
     <div class="field"><label for="cn">Stages per challenge</label><span class="count"><input type="number" id="cn" min="1" max="${MAX_STAGES}" step="1" value="${o.stages}" inputmode="numeric" aria-describedby="cn-range"><span class="muted small" id="cn-range">1 to ${MAX_STAGES}</span></span></div>
+    <div class="field"><label for="cdiff">Difficulty of multiple choice</label><select id="cdiff">${Sim.LEVELS.map(([v, n, d]) => `<option value="${v}" ${v === o.diff ? 'selected' : ''}>${n}: ${d}</option>`).join('')}</select></div>
     <div class="chal-groups">${group('test', 'Tests')}${group('game', 'Games')}</div>
-    <p class="row"><button type="button" class="btn small" id="call">Tick all</button><button type="button" class="btn small" id="cdef">Reset to defaults</button></p>
+    <p class="row"><button type="button" class="btn small" id="call">Tick all</button><button type="button" class="btn small" id="cdef">Reset challenge options</button></p>
     <p class="small muted">If a kanji doesn't have enough words or an example sentence for a ticked stage, that stage is left out for it.
       Asking for more stages than you've ticked repeats some, with different words.</p>
     <p class="msg" id="cmsg" aria-live="polite"></p></div>`;
 }
 export function wireOptions(app, running = !!(store().cur && !store().cur.finished)) {
-  const card = app.querySelector('#copts'), msg = card.querySelector('#cmsg'), num = card.querySelector('#cn'), boxes = [...card.querySelectorAll('[name=ct]')];
+  const card = app.querySelector('#copts'), msg = card.querySelector('#cmsg'), num = card.querySelector('#cn'), diff = card.querySelector('#cdiff'), boxes = [...card.querySelectorAll('[name=ct]')];
   const saveNow = text => {
     const types = boxes.filter(b => b.checked).map(b => b.value), n = S.setCountDefault('challenge', num.value);
     num.value = n;
-    S.state.settings.challenge = { types }; S.save();
+    S.state.settings.challenge = { types, ...(diff.value !== Sim.defaultLevel() ? { diff: diff.value } : {}) }; S.save();
     const ci = app.querySelector('#cintro'); if (ci) ci.textContent = intro(options());
-    S.tell(msg, text || `Saved: ${n} stage${n === 1 ? '' : 's'} from ${types.length} of ${boxes.length} types.${running ? ' The challenge in progress keeps its stages.' : ''}`, true);
+    S.tell(msg, text || `Saved: ${n} stage${n === 1 ? '' : 's'} from ${types.length} of ${boxes.length} types, ${Sim.name(diff.value)} multiple choice.${running ? ' The challenge in progress keeps its stages and difficulty.' : ''}`, true);
   };
   boxes.forEach(b => b.onchange = () => {
     if (!boxes.some(x => x.checked)) { b.checked = true; return S.tell(msg, 'Keep at least one ticked.', false); }
     saveNow();
   });
   num.onchange = () => saveNow();
+  diff.onchange = () => saveNow();
   card.querySelector('#call').onclick = () => { boxes.forEach(b => b.checked = true); saveNow(); };
-  card.querySelector('#cdef').onclick = () => { boxes.forEach(b => b.checked = true); num.value = DEFAULT_STAGES; saveNow(`Back to the defaults: every type ticked, ${DEFAULT_STAGES} stages.`); };
+  card.querySelector('#cdef').onclick = () => { boxes.forEach(b => b.checked = true); num.value = DEFAULT_STAGES; diff.value = Sim.defaultLevel(); saveNow(`Back to the defaults: every type ticked, ${DEFAULT_STAGES} stages, ${Sim.name(Sim.defaultLevel())} multiple choice.`); };
 }
 
 function logIt(ch) {
@@ -193,6 +202,7 @@ function run(app, link, det, sents, strokes) {
       const b = app.querySelector('#skip'); b.textContent = ch.stages.every(x => x.done) ? 'See results' : 'Next stage'; b.classList.add('main'); b.focus();
     };
     if (stage.done) { body.innerHTML = `<p class="inset">✓ Done${stage.mistakes ? `, with ${stage.mistakes} mistake${stage.mistakes === 1 ? '' : 's'}` : ''}.</p>`; return; }
+    Sim.use(ch.diff || options().diff);
     STAGE_UI[stage.type]({ body, k, words, det, sents, strokes, ch, stage, say, miss, help, pass, link });
   };
   const finish = () => {
@@ -202,18 +212,18 @@ function run(app, link, det, sents, strokes) {
       <p>${esc(k.m.slice(0, 3).join(', '))}</p>
       <table class="hist" style="text-align:left"><tbody>${ch.stages.map(x => `<tr><td>${STAGES[x.type].name}</td><td>${x.gaveUp ? '<span class="no">Gave up</span>' : !x.mistakes && !x.help ? '<span class="inset">✓ No mistakes</span>'
         : `${x.mistakes} mistake${x.mistakes === 1 ? '' : 's'}${x.help ? `, ${x.help} hint${x.help === 1 ? '' : 's'}` : ''}`}</td></tr>`).join('')}</tbody></table>
-      <p class="row" style="justify-content:center"><a class="btn" href="${link(ch.c)}">Open <span lang="ja">${esc(ch.c)}</span></a><button class="btn" id="repeat">Repeat this challenge</button><button class="btn" id="redo">Same kanji, new stages</button><button class="btn main" id="again">Another challenge</button><a class="btn" href="#/challenge">Challenge home</a></p></div>`;
+      <p class="row" style="justify-content:center"><a class="btn" href="${link(ch.c)}">Open <span lang="ja">${esc(ch.c)}</span></a><button class="btn" id="repeat" title="The same kanji and stages again">Same again</button><button class="btn" id="redo">Same kanji, new stages</button><button class="btn main" id="again">New challenge</button><a class="btn" href="#/challenge">Challenge home</a></p></div>`;
     const go = c => { S.save(); run(app, link, det, sents, strokes); };
     app.querySelector('#again').onclick = () => { store().cur = makeChallenge(nextKanji(det, false, sents, strokes), det, sents, strokes); go(); };
     // Repeat: the same kanji and the same stages in the same order, from the start.
-    app.querySelector('#repeat').onclick = () => { store().cur = { ...ch, id: Date.now().toString(36), date: S.dayKey(), finished: false, stages: ch.stages.map(x => ({ type: x.type, done: false, mistakes: 0, help: 0 })) }; go(); };
+    app.querySelector('#repeat').onclick = () => { store().cur = { ...ch, id: Date.now().toString(36), date: S.dayKeyAt(0), diff: options().diff, finished: false, stages: ch.stages.map(x => ({ type: x.type, done: false, mistakes: 0, help: 0 })) }; go(); };
     app.querySelector('#redo').onclick = () => { store().cur = makeChallenge(ch.c, det, sents, strokes); go(); };
   };
   show(at);
 }
 
 /* ---------- Stages ---------- */
-const readings = k => [...k.on.slice(0, 2).map(S.kana), ...k.kun.slice(0, 2).map(r => r.replace(/^-|-$/g, ''))].join('、');
+const readings = k => [...k.on.slice(0, 2).map(S.kana), ...k.kun.slice(0, 2).map(S.kunText)].join('、');
 const choiceList = (items, render) => `<div class="choices">${items.map((x, n) => `<button class="btn" data-n="${n}"><kbd class="key" aria-hidden="true">${n + 1}</kbd><span>${render(x)}</span></button>`).join('')}</div>`;
 function choices(body, items, render, isRight, onRight, miss) {
   body.insertAdjacentHTML('beforeend', choiceList(items, render));
@@ -227,11 +237,18 @@ function choices(body, items, render, isRight, onRight, miss) {
   keyHandler = e => { if (body.isConnected && /^[1-9]$/.test(e.key)) { e.preventDefault(); answer(+e.key - 1); } };
 }
 // Decoy words come from kanji of the same level.
-const otherWords = (det, c, n) => shuffle(data.kanji.filter(k => k.c !== c && k.lv === data.by.get(c).lv)).slice(0, n * 3).flatMap(k => wordsFor(k.c, det).slice(0, 1)).filter(w => !w.w.includes(c)).slice(0, n);
+// Words of other kanji, as wrong answers: same level on Easy, kanji that look, sound or mean alike on Medium and Hard.
+function otherWords(det, c, n) {
+  const k = data.by.get(c), from = list => list.flatMap(o => wordsFor(o.c, det).slice(0, 1)).filter(w => !w.w.includes(c));
+  const out = Sim.level() === 'easy' ? [] : from(Sim.kanji(k, n * 4));
+  if (out.length < n) out.push(...from(shuffle(data.kanji.filter(o => o.c !== c && o.lv === k.lv)).slice(0, n * 3)));
+  const seen = new Set(); return out.filter(w => !seen.has(w.g) && seen.add(w.g)).slice(0, n);
+}
 
 const STAGE_UI = {
+  swim: swimStage, fishing: fishingStage, chase: chaseStage,
   quiz({ body, k, miss, pass }) {
-    const others = shuffle(data.kanji.filter(o => o.c !== k.c && o.lv === k.lv && o.m[0] !== k.m[0] && readings(o) !== readings(k))).slice(0, 3);
+    const others = Sim.kanji(k, 3, { ok: o => o.m[0] !== k.m[0] && readings(o) !== readings(k) });
     body.innerHTML = `<p class="big-k" lang="ja">${esc(k.c)}</p>`;
     choices(body, shuffle([k, ...others]), o => `<span lang="ja">${esc(readings(o))}</span> <span class="muted">·</span> ${esc(o.m.slice(0, 3).join(', '))}`, o => o === k,
       () => pass(`Right: ${k.c} is read ${readings(k)}.`), miss);
@@ -510,7 +527,9 @@ const STAGE_UI = {
     [...ch.sent.target].forEach((x, i) => { if (KANJI.test(x)) blanks.push(start + i); });
     // Decoys come from the same level, so the right kanji doesn't stand out by difficulty alone.
     const lv = data.by.get(ch.c).lv, need = blanks.map(i => plain[i]);
-    const decoys = shuffle(data.kanji.filter(k => k.lv === lv).map(k => k.c).filter(c => !need.includes(c))).slice(0, Math.max(3, 7 - need.length));
+    // Medium and Hard: look-alike kanji of the missing ones.
+    const nd = Math.max(3, 7 - need.length), alike = Sim.level() === 'easy' ? [] : [...new Set(need.flatMap(c => Sim.kanji(data.by.get(c), Math.ceil(nd / need.length) + 1, { focus: 'look', ok: o => !need.includes(o.c) }).map(o => o.c)))];
+    const decoys = [...alike, ...shuffle(data.kanji.filter(k => k.lv === lv).map(k => k.c).filter(c => !need.includes(c) && !alike.includes(c)))].slice(0, nd);
     let tiles = shuffle([...need, ...decoys]), filled = 0, removes = 3, shownRead = false;
     // The sentence, one character at a time (blanks where kanji are missing). Once the reading is shown,
     // each word's kanji get their furigana directly underneath.

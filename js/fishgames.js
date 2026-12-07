@@ -1,18 +1,39 @@
 // Fish minigames: Swim & Eat (swim as a fish with a kanji on it and eat the food with its reading)
 // and Fishing (hook the fish that carries the right kanji).
-import * as S from './store.js?v=20261207173315';
-import { poolSelect, poolFor, focusFirst, countField, readCount, games, clock } from './games.js?v=20261207173315';
-import { fishSVG, levelInfo } from './fish.js?v=20261207173315';
+import * as S from './store.js?v=20261207182331';
+import * as Sim from './similar.js?v=20261207182331';
+import { poolSelect, poolFor, focusFirst, countField, readCount, difficultyField, games, clock } from './games.js?v=20261207182331';
+import { fishSVG, levelInfo } from './fish.js?v=20261207182331';
 const { data, esc, shuffle } = S;
 const hira = r => wanakana.toHiragana(String(r).replace(/^-|-$/g, '').replace('.', ''), { passRomaji: true });
 /** Readings of a kanji: [display, normalised]. On'yomi follow the katakana/hiragana setting; kun'yomi drop the okurigana dot. */
 function readingsOf(k) {
   const out = [], seen = new Set();
-  for (const r of [...k.on.map(x => [S.kana(x), hira(x)]), ...k.kun.map(x => [x.replace(/^-|-$/g, '').replace('.', ''), hira(x)])]) if (!seen.has(r[1])) { seen.add(r[1]); out.push(r); }
+  for (const r of [...k.on.map(x => [S.kana(x), hira(x)]), ...k.kun.map(x => [S.kunText(x), hira(x)])]) if (!seen.has(r[1])) { seen.add(r[1]); out.push(r); }
   return out;
 }
-/** Decoy readings from other kanji of the same level that aren't readings of k. */
+/** Every reading of every kanji, normalised → shown, built once per kana setting. */
+let allReads = null;
+function readingIndex() {
+  const key = S.state.settings.hiraganaOn ? 'h' : 'k';
+  if (allReads?.key !== key) { allReads = new Map(); allReads.key = key; for (const o of data.kanji) for (const r of readingsOf(o)) if (!allReads.has(r[1])) allReads.set(r[1], r[0]); }
+  return allReads;
+}
+/** Show a made-up near miss the way its look-alike real reading is shown (katakana for on'yomi, okurigana in brackets). */
+function showLike(h, [shown, norm]) {
+  let out = h;
+  const cut = shown.indexOf('(');
+  if (cut > 0) { const tail = [...norm].length - cut, x = [...h]; if (tail > 0 && tail < x.length) out = `${x.slice(0, x.length - tail).join('')}(${x.slice(x.length - tail).join('')})`; }
+  return /[ァ-ヶ]/.test(shown) ? wanakana.toKatakana(out) : out;
+}
+/** Decoy readings that aren't readings of k: other kanji of the same level on Easy, readings that sound alike on Medium and Hard. */
 function decoys(k, n) {
+  const d = Sim.level();
+  if (d !== 'easy') {
+    const rs = readingsOf(k), idx = readingIndex(), mine = new Set(rs.map(r => r[1]));
+    const picked = Sim.readings(rs.map(r => r[1]), [...idx.keys()], n, { bad: r => mine.has(r), d, kanjiReading: true });
+    if (picked.length >= n) return picked.map(h => [idx.get(h) ?? showLike(h, rs.reduce((a, b) => Sim.soundSim(b[1], h) > Sim.soundSim(a[1], h) ? b : a)), h]);
+  }
   const mine = new Set(readingsOf(k).map(r => r[1])), out = [], used = new Set();
   for (const o of shuffle(data.kanji.filter(o => o !== k && o.lv === k.lv))) {
     const rs = readingsOf(o).filter(r => !mine.has(r[1]) && !used.has(r[1]));
@@ -68,13 +89,15 @@ export async function swim({ app, link }) {
   app.innerHTML = `<div class="stage card" style="text-align:left"><h1>Swim &amp; Eat</h1>
     <p class="muted">You're a fish with a kanji on it. Swim to the food that shows its reading and eat it. Wrong food costs a heart.</p>
     ${poolSelect(6)}
-    ${countField('Kanji', S.countDefault('swim'), 50, 3)}
+    ${countField('Kanji to eat', S.countDefault('swim'), 50, 3)}
+    ${difficultyField()}
     <div class="field"><label for="gs">Food speed</label><select id="gs"><option value="0.6">Calm</option><option value="1" selected>Normal</option><option value="1.6">Fast</option></select></div>
     <div class="field"><label for="gm">Show the meaning</label><select id="gm"><option value="1">Yes</option><option value="">No (harder)</option></select></div>
     <p class="small muted">Move with the arrow keys or WASD, or point where to swim (mouse or finger).</p>
     <p><button class="btn main" id="go">Start</button></p></div>`;
   app.querySelector('#go').onclick = () => {
     const v = id => app.querySelector(id).value, pool = poolFor(v('#gp')).filter(k => readingsOf(k).length), n = readCount(app, S.countDefault('swim'), 50, 3), speed = +v('#gs'), meaning = !!v('#gm');
+    Sim.use(v('#gdf'));
     const pick = () => { const l = []; while (l.length < n) l.push(...focusFirst(pool)); return l.slice(0, n); };
     play(pick());
     function play(list) {
@@ -126,7 +149,8 @@ export async function swim({ app, link }) {
         // Swimming: keys push, a pointer pulls, water slows you down.
         let ax = 0, ay = 0; const acc = 900;
         if (keysDown.has('left')) ax -= acc; if (keysDown.has('right')) ax += acc; if (keysDown.has('up')) ay -= acc; if (keysDown.has('down')) ay += acc;
-        if (target && !ax && !ay) { const dx = target.x - (p.x + FW / 2 * size), dy = target.y - (p.y + FW * .3 * size), d = Math.hypot(dx, dy); if (d > 6) { ax = dx / d * acc; ay = dy / d * acc; } }
+        if (target && !ax && !ay) { const dx = target.x - (p.x + (p.face > 0 ? FW * .88 : FW * .12) * size), dy = target.y - (p.y + FW * .33 * size), // steer the mouth to the pointer
+          d = Math.hypot(dx, dy); if (d > 6) { ax = dx / d * acc; ay = dy / d * acc; } }
         p.vx = (p.vx + ax * dt) * Math.pow(0.06, dt); p.vy = (p.vy + ay * dt) * Math.pow(0.06, dt);
         p.x = Math.max(0, Math.min(W() - FW * size, p.x + p.vx * dt)); p.y = Math.max(0, Math.min(H() - FW * .62 * size, p.y + p.vy * dt));
         if (Math.abs(p.vx) > 15) p.face = p.vx > 0 ? 1 : -1;
@@ -157,7 +181,7 @@ export async function swim({ app, link }) {
           <h1>${lives > 0 ? 'Full and happy!' : 'Out of hearts'}</h1>
           <p>Score ${score} · ${right} of ${list.length} eaten without a mistake · ${clock(ms)}${record ? ' · New best score' : best ? ` · Best: ${best}` : ''}</p>
           ${missed.length ? `<p>Worth another look:</p><div class="tiles">${missed.map(c => `<a class="tile" lang="ja" href="${link(c)}">${esc(c)}</a>`).join('')}</div>` : ''}
-          <p class="row" style="justify-content:center"><button class="btn" id="redo">Same kanji again</button><button class="btn main" id="more">New game</button><a class="btn" href="#/games">Other games</a></p></div>`;
+          <p class="row" style="justify-content:center"><button class="btn" id="redo" title="The same kanji again">Same again</button><button class="btn main" id="more">New game</button><a class="btn" href="#/games">Other games</a></p></div>`;
         app.querySelector('#redo').onclick = () => play(list); app.querySelector('#more').onclick = () => play(pick());
       }
       round(); pond.focus(); raf = requestAnimationFrame(step);
@@ -172,11 +196,13 @@ export async function fishing({ app, link }) {
     <p class="muted">Fish swim past carrying kanji. Hook the one that matches the clue. Click it, tap it, or press its number.</p>
     ${poolSelect(6)}
     ${countField('Fish to catch', S.countDefault('fishing'), 50, 3)}
+    ${difficultyField()}
     <div class="field"><label for="gk">Clue</label><select id="gk"><option value="meaning">The meaning</option><option value="reading">A reading</option><option value="mix">Either</option></select></div>
     <div class="field"><label for="gs">Fish speed</label><select id="gs"><option value="0.6">Calm</option><option value="1" selected>Normal</option><option value="1.6">Fast</option></select></div>
     <p><button class="btn main" id="go">Start</button></p></div>`;
   app.querySelector('#go').onclick = () => {
     const v = id => app.querySelector(id).value, pool = poolFor(v('#gp')), n = readCount(app, S.countDefault('fishing'), 50, 3), kind = v('#gk'), speed = +v('#gs');
+    Sim.use(v('#gdf'));
     const pick = () => { const l = []; while (l.length < n) l.push(...focusFirst(pool)); return l.slice(0, n); };
     play(pick());
     function play(list) {
@@ -198,7 +224,7 @@ export async function fishing({ app, link }) {
         app.querySelector('#fclue').innerHTML = `Catch ${clue}`;
         missedHere = false; hud(); fish.forEach(f => f.el.remove());
         // Four other fish from the same level, none sharing the clue.
-        const others = shuffle(data.kanji.filter(o => o !== k && o.lv === k.lv && (useReading ? !readingsOf(o).some(r => r[1] === rs[0]?.[1]) : !o.m.some(m => k.m.includes(m))))).slice(0, 4);
+        const others = Sim.kanji(k, 4, { focus: useReading ? 'sound' : 'any', ok: o => useReading ? !readingsOf(o).some(r => r[1] === rs[0]?.[1]) : !o.m.some(m => k.m.includes(m)) });
         const all = shuffle([k, ...others]), lane = (H() - 150) / Math.max(1, all.length - 1);
         fish = all.map((o, j) => {
           const el = document.createElement('button'), dir = Math.random() < .5 ? 1 : -1, rank = Math.random() * 7 | 0;
@@ -243,7 +269,7 @@ export async function fishing({ app, link }) {
         app.innerHTML = `<div class="stage card"><div class="endfish">${fishSVG(myRank(), { label: 'Your fish' })}</div>
           <h1>A good catch!</h1><p>Score ${score} · ${caught} of ${list.length} caught first try · ${misses} miss${misses === 1 ? '' : 'es'} · ${clock(ms)}${record ? ' · New best score' : ` · Best: ${best}`}</p>
           ${missed.length ? `<p>Worth another look:</p><div class="tiles">${missed.map(c => `<a class="tile" lang="ja" href="${link(c)}">${esc(c)}</a>`).join('')}</div>` : ''}
-          <p class="row" style="justify-content:center"><button class="btn" id="redo">Same kanji again</button><button class="btn main" id="more">New game</button><a class="btn" href="#/games">Other games</a></p></div>`;
+          <p class="row" style="justify-content:center"><button class="btn" id="redo" title="The same kanji again">Same again</button><button class="btn main" id="more">New game</button><a class="btn" href="#/games">Other games</a></p></div>`;
         app.querySelector('#redo').onclick = () => play(list); app.querySelector('#more').onclick = () => play(pick());
       }
       round(); raf = requestAnimationFrame(step);
@@ -261,18 +287,21 @@ export async function chase({ app, link }) {
     <p class="muted">A shark is after you! Swim up and down to eat the food that shows your kanji's reading. Right food pulls you ahead,
       three in a row gives an extra burst, wrong food lets the shark catch up. It gets faster the longer you last.</p>
     ${poolSelect(6)}
+    ${difficultyField()}
     <div class="field"><label for="gs">Start speed</label><select id="gs"><option value="0.75">Calm</option><option value="1" selected>Normal</option><option value="1.3">Fast</option></select></div>
     <div class="field"><label for="gm">Show the meaning</label><select id="gm"><option value="1">Yes</option><option value="">No (harder)</option></select></div>
     <p class="small muted">Swim with ↑ and ↓ (or W and S), or point above or below your fish (mouse or finger).</p>
     <p><button class="btn main" id="go">Start</button></p></div>`;
   app.querySelector('#go').onclick = () => {
     const v = id => app.querySelector(id).value, pool = poolFor(v('#gp')).filter(k => readingsOf(k).length), speed0 = +v('#gs'), meaning = !!v('#gm');
+    Sim.use(v('#gdf'));
     play();
-    function play() {
+    function play(replay = null) {
       const me = Symbol(); app._game = me;
       const MAX = 1, START = 0.5, FW = 100, SW = 150, LANES = 4;
       let gap = START, t = 0, dist = 0, streak = 0, eaten = 0, wrongs = 0, raf = 0, last = 0, nextWave = 0.8, over = false;
-      let order = focusFirst(pool), oi = 0, k = null, foods = [], target = null;
+      let order = replay ? [...replay] : focusFirst(pool), oi = 0, k = null, foods = [], target = null;
+      const seen = [];
       const keysDown = new Set(), missed = [];
       app.innerHTML = `<div class="stage card wide chasegame">
         <div class="row swimhud"><span id="cdist">0 m</span><span id="cstreak"></span><span id="cbest"></span></div>
@@ -291,7 +320,7 @@ export async function chase({ app, link }) {
       const say = (text, ok) => { msg.textContent = text; msg.className = 'pondmsg ' + (ok ? 'ok' : 'no'); };
       const nextKanji = () => {
         if (oi >= order.length) { order = focusFirst(pool); oi = 0; }
-        k = order[oi++];
+        k = order[oi++]; seen.push(k);
         meEl.innerHTML = fishSVG(myRank(), { kanji: k.c, label: `You: a fish carrying ${k.c}` });
         app.querySelector('#chint').innerHTML = meaning ? `<span lang="ja">${esc(k.c)}</span> means ${esc(k.m.slice(0, 3).join(', '))}` : 'Eat the food that shows your kanji\'s reading.';
         // Food already on its way was for the old kanji: it scatters.
@@ -376,12 +405,176 @@ export async function chase({ app, link }) {
             <h1>The shark caught you!</h1>
             <p>You swam <b>${m} m</b> and ate ${eaten} right food${eaten === 1 ? '' : 's'} (${wrongs} wrong)${record ? ' · <b>New record!</b>' : prev ? ` · Best: ${prev} m` : ''}</p>
             ${missed.length ? `<p>Worth another look:</p><div class="tiles">${missed.map(c => `<a class="tile" lang="ja" href="${link(c)}">${esc(c)}</a>`).join('')}</div>` : ''}
-            <p class="row" style="justify-content:center"><button class="btn main" id="more">Swim again</button><a class="btn" href="#/games">Other games</a></p></div>`;
-          app.querySelector('#more').onclick = play;
+            <p class="row" style="justify-content:center"><button class="btn" id="redo" title="The same kanji again">Same again</button><button class="btn main" id="more">New game</button><a class="btn" href="#/games">Other games</a></p></div>`;
+          app.querySelector('#more').onclick = () => play(); app.querySelector('#redo').onclick = () => play(seen);
         }, 900);
       }
       app.querySelector('#cbest').textContent = games()['chase-best'] ? `Best ${games()['chase-best']} m` : '';
       nextKanji(); hud(); pond.focus(); raf = requestAnimationFrame(step);
     }
   };
+}
+
+/* ---------- The fish games as challenge stages, for one kanji ---------- */
+// Shared: a pond in the stage, swimming with arrow keys / WASD or by pointing, and clean-up when the stage is left.
+function pondControls(pond, alive, { vertical = false } = {}) {
+  const keysDown = new Set(), KEYS = vertical ? { ArrowUp: 'up', w: 'up', W: 'up', ArrowDown: 'down', s: 'down', S: 'down' }
+    : { ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right', ArrowUp: 'up', w: 'up', W: 'up', ArrowDown: 'down', s: 'down', S: 'down' };
+  const ctl = { keysDown, target: null };
+  const down = e => { if (!alive()) return removeEventListener('keydown', down); const k = KEYS[e.key]; if (k && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) { keysDown.add(k); ctl.target = null; e.preventDefault(); } };
+  const up = e => { if (!alive()) return removeEventListener('keyup', up); const k = KEYS[e.key]; if (k) keysDown.delete(k); };
+  addEventListener('keydown', down); addEventListener('keyup', up);
+  const aim = e => { const r = pond.getBoundingClientRect(); ctl.target = { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  pond.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || e.buttons) aim(e); });
+  pond.addEventListener('pointerdown', e => { aim(e); pond.focus(); });
+  pond.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') ctl.target = null; });
+  return ctl;
+}
+const foodEl = (pond, shown) => { const el = document.createElement('div'); el.className = 'food'; el.lang = 'ja'; el.innerHTML = `<span>${esc(shown)}</span>`; pond.append(el); return el; };
+
+/** Swim & Eat stage: eat a reading of the kanji three times. */
+export function swimStage({ body, k, miss, pass, say }) {
+  const GOAL = 3, FW = 100, rs = readingsOf(k);
+  body.innerHTML = `<div class="pond stagepond" id="spond" tabindex="0" aria-label="Pond. Use the arrow keys to swim."><div class="swimmer" id="sme"></div><p class="pondmsg" id="spm" aria-live="polite"></p></div>
+    <p class="small muted center">Eaten: <b id="seat">0</b> of ${GOAL}. Swim with the arrow keys or WASD, or point where to go.</p>`;
+  const pond = body.querySelector('#spond'), me = body.querySelector('#sme'), msg = body.querySelector('#spm');
+  decorate(pond); me.innerHTML = fishSVG(myRank(), { kanji: k.c, label: `You: a fish carrying ${k.c}` });
+  let eaten = 0, done = false, foods = [], last = 0, lock = false;
+  const alive = () => pond.isConnected && !done, ctl = pondControls(pond, alive), W = () => pond.clientWidth, H = () => pond.clientHeight, p = { x: 30, y: 100, vx: 0, vy: 0, face: 1 };
+  const serve = () => {
+    foods.forEach(f => f.el.remove());
+    const good = rs[eaten % rs.length];
+    foods = shuffle([[...good, true], ...decoys(k, 3).map(r => [...r, false])]).map(([shown, , ok], j, all) => {
+      const a = Math.random() * Math.PI * 2, sp = 26 + Math.random() * 20;
+      return { el: foodEl(pond, shown), shown, ok, x: W() * (0.35 + 0.6 * (j + .5) / all.length) - 30, y: 30 + Math.random() * (H() - 100), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, ph: Math.random() * 6 };
+    });
+    lock = false;
+  };
+  const step = t => {
+    if (!alive()) return;
+    const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t;
+    let ax = 0, ay = 0; const acc = 900, kd = ctl.keysDown;
+    if (kd.has('left')) ax -= acc; if (kd.has('right')) ax += acc; if (kd.has('up')) ay -= acc; if (kd.has('down')) ay += acc;
+    if (ctl.target && !ax && !ay) { const dx = ctl.target.x - (p.x + (p.face > 0 ? FW * .88 : FW * .12)), dy = ctl.target.y - (p.y + FW * .33), // steer the mouth to the pointer
+      d = Math.hypot(dx, dy); if (d > 6) { ax = dx / d * acc; ay = dy / d * acc; } }
+    p.vx = (p.vx + ax * dt) * Math.pow(0.06, dt); p.vy = (p.vy + ay * dt) * Math.pow(0.06, dt);
+    p.x = Math.max(0, Math.min(W() - FW, p.x + p.vx * dt)); p.y = Math.max(0, Math.min(H() - FW * .62, p.y + p.vy * dt));
+    if (Math.abs(p.vx) > 15) p.face = p.vx > 0 ? 1 : -1;
+    me.style.transform = `translate(${p.x + (p.face < 0 ? FW : 0)}px, ${p.y}px) scale(${p.face}, 1)`;
+    const mouth = { x: p.x + (p.face > 0 ? FW * .88 : FW * .12), y: p.y + FW * .33 };
+    for (const f of foods) {
+      f.x += f.vx * dt; f.y += (f.vy + Math.sin(t / 600 + f.ph) * 14) * dt;
+      if (f.x < 0 || f.x > W() - 64) { f.vx *= -1; f.x = Math.max(0, Math.min(W() - 64, f.x)); }
+      if (f.y < 0 || f.y > H() - 44) { f.vy *= -1; f.y = Math.max(0, Math.min(H() - 44, f.y)); }
+      f.el.style.transform = `translate(${f.x}px, ${f.y}px)`;
+      if (!lock && !f.gone && Math.hypot(mouth.x - (f.x + 32), mouth.y - (f.y + 22)) < 30) {
+        if (f.ok) {
+          lock = true; eaten++; body.querySelector('#seat').textContent = eaten; f.el.classList.add('eaten');
+          msg.textContent = `Yum! ${k.c} is read ${f.shown}.`; msg.className = 'pondmsg ok';
+          if (eaten >= GOAL) { done = true; foods.forEach(x => x.el.remove()); return pass(`Full! You ate ${GOAL} readings of ${k.c}.`); }
+          setTimeout(() => alive() && serve(), 600);
+        } else { f.gone = true; f.el.classList.add('yuck'); setTimeout(() => f.el.remove(), 400); miss(`${f.shown} isn't a reading of ${k.c}.`); }
+        break;
+      }
+    }
+    requestAnimationFrame(step);
+  };
+  say('Swim to a reading of this kanji.'); serve(); pond.focus(); requestAnimationFrame(step);
+}
+
+/** Fishing stage: three clues (its meaning, a reading, a word with it); hook the fish carrying the kanji each time. */
+export function fishingStage({ body, k, words, miss, pass }) {
+  const rs = readingsOf(k), w = (words || []).find(x => x.w.includes(k.c) && x.w.length > 1);
+  const clues = [{ html: `means <b>${esc(k.m.slice(0, 2).join(', '))}</b>`, focus: 'any', avoid: o => o.m.some(m => k.m.includes(m)) },
+    rs.length ? { html: `is read <b lang="ja">${esc(rs[0][0])}</b>`, focus: 'sound', avoid: o => readingsOf(o).some(r => r[1] === rs[0][1]) } : null,
+    w ? { html: `fits <b lang="ja">${esc(w.w.replace(k.c, '□'))}</b> (${esc(w.g)})`, focus: 'look', avoid: o => o.c === k.c || (words || []).some(x => x.w === w.w.replace(k.c, o.c)) } : null].filter(Boolean);
+  let round = 0, fish = [], last = 0, lock = false, done = false;
+  body.innerHTML = `<p class="clue-big" id="fclue" aria-live="polite"></p><div class="pond stagepond fishpond" id="fpond"><div class="boat" aria-hidden="true">🎣</div><p class="pondmsg" id="fpm" aria-live="polite"></p></div>
+    <p class="small muted center">Clue <b id="fround">1</b> of ${clues.length}. Click or tap the fish, or press its number.</p>`;
+  const pond = body.querySelector('#fpond'), msg = body.querySelector('#fpm'), alive = () => pond.isConnected && !done;
+  decorate(pond);
+  const W = () => pond.clientWidth, H = () => pond.clientHeight;
+  const cast = () => {
+    const cl = clues[round]; body.querySelector('#fclue').innerHTML = `Catch the kanji that ${cl.html}`; body.querySelector('#fround').textContent = round + 1;
+    fish.forEach(f => f.el.remove());
+    const others = Sim.kanji(k, 3, { focus: cl.focus, ok: o => !cl.avoid(o) }), all = shuffle([k, ...others]), lane = (H() - 140) / Math.max(1, all.length - 1);
+    fish = all.map((o, j) => {
+      const el = document.createElement('button'), dir = Math.random() < .5 ? 1 : -1;
+      el.className = 'swimfish'; el.type = 'button'; el.innerHTML = `${fishSVG(Math.random() * 7 | 0, { kanji: o.c, flip: dir < 0, label: o.c })}<kbd class="key">${j + 1}</kbd>`; el.setAttribute('aria-label', `Fish ${j + 1}: ${o.c}`);
+      pond.append(el);
+      const f = { el, o, dir, x: Math.random() * (W() - 120), y: 46 + j * lane, sp: 40 + Math.random() * 35, ph: Math.random() * 6 };
+      el.onclick = () => hook(f); return f;
+    });
+    lock = false;
+  };
+  const hook = f => {
+    if (lock || f.gone || done) return;
+    if (f.o === k) {
+      lock = true; f.el.classList.add('caught'); msg.textContent = `Caught ${k.c}!`; msg.className = 'pondmsg ok'; round++;
+      if (round >= clues.length) { done = true; return pass(`You caught ${k.c} from all ${clues.length} clues.`); }
+      setTimeout(() => alive() && cast(), 800);
+    } else { f.gone = true; f.sp *= 4; f.el.classList.add('fled'); f.el.disabled = true; miss(`That's ${f.o.c} (${f.o.m[0]}). It got away!`); }
+  };
+  const keys = e => { if (!alive()) return removeEventListener('keydown', keys); const f = fish[+e.key - 1]; if (f && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) { e.preventDefault(); hook(f); } };
+  addEventListener('keydown', keys);
+  const step = t => {
+    if (!alive()) return;
+    const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t;
+    for (const f of fish) { f.x += f.dir * f.sp * dt; if (f.x > W()) f.x = -110; if (f.x < -110) f.x = W(); f.el.style.transform = `translate(${f.x}px, ${f.y + Math.sin(t / 500 + f.ph) * 6}px)`; }
+    requestAnimationFrame(step);
+  };
+  cast(); requestAnimationFrame(step);
+}
+
+/** Shark Chase stage: stay ahead of the shark for 120 m by eating readings of the kanji. If it catches you, you start again. */
+export function chaseStage({ body, k, miss, pass, say }) {
+  const GOAL = 120, FW = 90, SW = 130, LANES = 3, rs = readingsOf(k);
+  body.innerHTML = `<div class="row swimhud"><span id="cdist">0 of ${GOAL} m</span><span id="cstreak"></span></div>
+    <div class="gapmeter" role="img" id="gapm" aria-label="Distance from the shark"><span class="gm-shark" aria-hidden="true">🦈</span><div><i id="gapbar"></i></div><span class="small muted">max</span></div>
+    <div class="pond stagepond chasepond" id="cpond" tabindex="0" aria-label="River. Use the up and down arrow keys to swim."><div class="shark" id="cshark">${fishSVG(9, { label: 'The shark' })}</div><div class="swimmer chaser" id="cme"></div><p class="pondmsg" id="cpm" aria-live="polite"></p></div>
+    <p class="small muted center">Swim up and down (↑ ↓, W S, or point). Eat readings of <span lang="ja">${esc(k.c)}</span>; wrong food lets the shark catch up.</p>`;
+  const pond = body.querySelector('#cpond'), me = body.querySelector('#cme'), shark = body.querySelector('#cshark'), msg = body.querySelector('#cpm');
+  const scroll = decorate(pond); me.innerHTML = fishSVG(myRank(), { kanji: k.c, label: `You: a fish carrying ${k.c}` });
+  let done = false; const alive = () => pond.isConnected && !done, ctl = pondControls(pond, alive, { vertical: true });
+  const W = () => pond.clientWidth, H = () => pond.clientHeight, laneY = i => 30 + i * ((H() - 140) / (LANES - 1));
+  let gap, shown, boost, t, dist, streak, foods, nextWave, last, scrollX, p, sharkY;
+  const reset = () => { foods?.forEach(f => f.el.remove()); gap = shown = 0.5; boost = t = dist = streak = scrollX = 0; foods = []; nextWave = 0.6; last = 0; p = { y: H() / 2 - 30, vy: 0 }; sharkY = p.y; };
+  const wave = () => {
+    const good = rs[Math.random() * rs.length | 0], lanes = shuffle([...Array(LANES).keys()]);
+    [[...good, true], ...decoys(k, 2).map(r => [...r, false])].forEach(([txt, , ok], j) => foods.push({ el: foodEl(pond, txt), ok, shown: txt, x: W() + 20, y: laneY(lanes[j]), ph: Math.random() * 6 }));
+  };
+  const step = now => {
+    if (!alive()) return;
+    const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now; t += dt;
+    boost *= Math.exp(-dt * 1.1);
+    const speed = Math.min(2.2, 1 + t / 60), flow = 140 * speed * (1 + boost);
+    dist += flow * dt / 30; scrollX += flow * dt; scroll(scrollX);
+    gap -= (0.03 + Math.min(0.05, t / 2500)) * dt;
+    let ay = 0; const acc = 1500;
+    if (ctl.keysDown.has('up')) ay -= acc; if (ctl.keysDown.has('down')) ay += acc;
+    if (ctl.target && !ay) { const d = ctl.target.y - (p.y + FW * .3); if (Math.abs(d) > 6) ay = Math.sign(d) * Math.min(acc, Math.abs(d) * 18); }
+    p.vy = (p.vy + ay * dt) * Math.pow(0.03, dt); p.y = Math.max(0, Math.min(H() - FW * .62, p.y + p.vy * dt));
+    shown += (Math.max(0, gap) - shown) * (1 - Math.exp(-dt * 3.5));
+    const px = 20 + SW * .75 + shown * (W() * .55 - SW);
+    me.style.transform = `translate(${px}px, ${p.y}px)`;
+    sharkY += (p.y - 8 - sharkY) * Math.min(1, dt * 1.6); shark.style.transform = `translate(${8 + Math.sin(t * 3) * 4}px, ${sharkY}px)`;
+    nextWave -= dt; if (nextWave <= 0) { wave(); nextWave = Math.max(1.1, 2.4 / Math.sqrt(speed)); }
+    const mouth = { x: px + FW * .88, y: p.y + FW * .33 };
+    for (const f of [...foods]) {
+      f.x -= flow * dt; f.el.style.transform = `translate(${f.x}px, ${f.y + Math.sin(now / 400 + f.ph) * 6}px)`;
+      if (f.x < -80) { f.el.remove(); foods = foods.filter(x => x !== f); continue; }
+      if (Math.hypot(mouth.x - (f.x + 32), mouth.y - (f.y + 22)) < 30) {
+        f.el.remove(); foods = foods.filter(x => x !== f);
+        if (f.ok) { streak++; gap = Math.min(1, gap + 0.15 + (streak % 3 === 0 ? 0.15 : 0)); boost = Math.min(1.2, boost + (streak % 3 === 0 ? 0.9 : 0.45)); msg.textContent = streak % 3 === 0 ? 'Three in a row! A burst of speed.' : `Yum! ${f.shown}`; msg.className = 'pondmsg ok'; }
+        else { streak = 0; gap -= 0.18; boost = Math.max(-0.45, boost - 0.45); miss(`${f.shown} isn't a reading of ${k.c}. The shark gains on you!`); }
+      }
+    }
+    body.querySelector('#cdist').textContent = `${Math.min(GOAL, Math.floor(dist))} of ${GOAL} m`;
+    body.querySelector('#cstreak').textContent = streak ? `🔥 ${streak} in a row` : '';
+    const bar = body.querySelector('#gapbar'); bar.style.width = `${Math.max(0, shown) * 100}%`; bar.className = gap < .2 ? 'danger' : gap < .4 ? 'warn' : '';
+    if (dist >= GOAL) { done = true; foods.forEach(f => f.el.remove()); return pass(`You outswam the shark for ${GOAL} m!`); }
+    if (gap <= 0) { miss('The shark caught you! Try again from the start.'); reset(); }
+    requestAnimationFrame(step);
+  };
+  reset(); say('Stay ahead of the shark!'); pond.focus(); requestAnimationFrame(step);
 }

@@ -1,6 +1,6 @@
 // Matching mode: bouncing cards you drag onto their partner, or a still two-column board.
-import * as S from './store.js?v=20261207173315';
-import { poolSelect, poolFor, focusFirst, clock, games, countField, readCount } from './games.js?v=20261207173315';
+import * as S from './store.js?v=20261207182331';
+import { poolSelect, poolFor, focusFirst, clock, games, countField, readCount } from './games.js?v=20261207182331';
 const { esc, shuffle } = S;
 const toH = s => wanakana.toHiragana(s, { passRomaji: true });
 const clean = r => toH(r.replace(/^-|-$/g, ''));
@@ -169,7 +169,7 @@ export async function match({ app, link }) {
         if (record) { games()[key] = ms; S.save(); }
         app.innerHTML = `<div class="stage card"><h1>All matched in ${clock(ms)}</h1><p>${errors} miss${errors === 1 ? '' : 'es'} · ${record ? 'New best time' : best ? `Best: ${clock(best)}` : ''}</p>
           ${missed.size ? `<p>Worth another look:</p><div class="tiles">${[...missed].map(c => `<a class="tile" lang="ja" href="${link(c)}">${esc(c)}</a>`).join('')}</div>` : ''}
-          <p class="row" style="justify-content:center"><button class="btn" id="redo">Same pairs again</button><button class="btn main" id="more">New game</button> <a class="btn" href="#/games">Other games</a></p></div>`;
+          <p class="row" style="justify-content:center"><button class="btn" id="redo" title="The same pairs again">Same again</button><button class="btn main" id="more">New game</button> <a class="btn" href="#/games">Other games</a></p></div>`;
         app.querySelector('#more').onclick = () => round(); app.querySelector('#redo').onclick = () => round(true);
       };
     };

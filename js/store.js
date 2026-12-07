@@ -1,7 +1,7 @@
 // Data loading, saved progress (localStorage) and flashcard scheduling (see srs.js).
-import * as R from './srs.js?v=20261207173315';
+import * as R from './srs.js?v=20261207182331';
 const KEY = 'fude.v1';
-const DEFAULTS = { newPerDay: 10, retention: 0.9, writing: true, level: 'N5', set: null, studySet: null, studySets: null, furigana: true };
+const DEFAULTS = { newPerDay: 20, retention: 0.9, writing: true, level: 'N5', set: null, studySet: null, studySets: null, furigana: true };
 export const ORDER = ['N5', 'N4', 'N3', 'N2', 'N1'];
 const fresh = () => ({ cards: {}, days: {}, quiz: { right: 0, total: 0 }, games: {}, hist: {}, challenge: { cur: null, log: [] }, learned: {}, notes: {}, marks: {}, settings: { ...DEFAULTS } });
 
@@ -204,6 +204,8 @@ export function typedKana(s) {
   const t = s.toLowerCase().replace(/\s/g, '').replace(/-/g, 'ー').replace(/tch/g, 'cch').replace(/m(?=[bp])/g, 'n');
   return wanakana.toHiragana(t, { IMEMode: true }).replace(/n$/, 'ん').replace(/[ァ-ヶ]/g, ch => wanakana.toHiragana(ch));
 }
+/** Kun'yomi as shown everywhere: okurigana in brackets (ひと.つ → ひと(つ)), and a dash for prefix/suffix readings. */
+export const kunText = r => { const s = String(r); const i = s.indexOf('.'); return i < 0 ? s : `${s.slice(0, i)}(${s.slice(i + 1).replace(/-$/, '')})${s.endsWith('-') ? '-' : ''}`; };
 /** On'yomi are written in katakana; the "hiragana readings" setting shows them in hiragana instead. */
 export const kana = r => state.settings.hiraganaOn ? String(r).replace(/[ァ-ヶ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60)) : r;
 export function setStudySets(ids) {
@@ -229,7 +231,7 @@ export function progressOf(kanji) {
 
 /* ---------- Kanji history: what happened to each kanji in each exercise ---------- */
 export const MODES = { flash: 'Flashcards: reading', write: 'Flashcards: writing', quiz: 'Quiz', match: 'Matching', memory: 'Memory',
-  wordsearch: 'Word search', crossword: 'Crossword', draw: 'Drawing practice', challenge: 'Challenge', swim: 'Swim & Eat', fishing: 'Fishing', chase: 'Shark Chase' };
+  wordsearch: 'Word search', crossword: 'Crossword', draw: 'Writing practice', challenge: 'Challenge', swim: 'Swim & Eat', fishing: 'Fishing', chase: 'Shark Chase' };
 let saveTimer;
 const saveSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(save, 400); };
 const histOf = c => (state.hist[c] ??= { x: {}, e: [] });
@@ -332,8 +334,8 @@ function balanceCtx(id) {
   return { load: d => counts.get(d) || 0, anyDue, siblings: srs().burySiblings === 'on' ? siblings : [] };
 }
 const step = (c, g, now, id) => {
-  const cfg = srs(); if (cfg.algo === 'fsrs') return R.fsrsNext(c, g, now, cfg);
-  const seed = id + ':' + (c.reps || 0);
+  const cfg = srs(), seed = id + ':' + (c.reps || 0);
+  if (cfg.algo === 'fsrs') return R.fsrsNext(c, g, now, cfg, R.seeded(seed), balanceCtx(id));
   return R.sm2(c, g, now, cfg, R.seeded(seed), { ...balanceCtx(id), rand2: R.seeded(seed + ':learn') });
 };
 /** Labels for the four answer buttons, exactly as Anki writes them: "<1m", "<6m", "<10m", "4d", "1.2mo". */
@@ -372,7 +374,7 @@ export function review(id, grade, ms = 0) {
   n.log = [...(before.log || []), [now, grade, n.type === 2 ? n.ivl : -Math.max(1, Math.round((dueOf(n) - now) / 60e3)), before.type || 0, Math.round(Math.min(ms, (+cfg.maxAnswerSecs || 60) * 1000))]].slice(-40);
   delete n.pri; delete n.bury;
   state.cards[id] = n;
-  t.r++; if (!before.type) t.n++; if (before.type === 2) t.rv = (t.rv || 0) + 1;
+  t.r++; if (!before.type && id[0] === 'r') t.n++; if (before.type === 2) t.rv = (t.rv || 0) + 1;
   if (cfg.burySiblings === 'on' && state.cards[sib] && (!state.cards[sib].type || state.cards[sib].type === 2)) state.cards[sib].bury = dayKey();
   record(c, id[0] === 'r' ? 'flash' : 'write', grade > 1);
   if (id[0] === 'r') unlockWriting(c);
@@ -433,21 +435,31 @@ export function addToStudy(c) {
   const x = ensure(id); x.pri = true; x.dueAt = new Date().toISOString(); save();
 }
 export function status(c) {
+  if (isLearned(c)) return 'known'; // marked as learned: counts as known everywhere
   const k = state.cards['r:' + c];
   if (isFresh(k)) return 'new';
   return k.type === 2 && k.ivl >= 21 ? 'known' : 'learning';
 }
+/** The key of a study day (a day starts at the rollover hour), counted from today: 0 today, -1 yesterday, 1 tomorrow. */
+export const dayKeyAt = offset => dayKey(new Date(R.dayStart(dayOf(Date.now()) + offset, roll()) + 3600e3));
+/** Days in a row with reviews, ending today (or yesterday, if nothing yet today). */
 export function streak() {
-  const d = new Date(); let n = 0;
-  if (!state.days[dayKey(d)]?.r) d.setDate(d.getDate() - 1);
-  while (state.days[dayKey(d)]?.r) { n++; d.setDate(d.getDate() - 1); }
+  let i = state.days[dayKeyAt(0)]?.r ? 0 : -1, n = 0;
+  while (state.days[dayKeyAt(i)]?.r) { n++; i--; }
   return n;
 }
-export const span = ms => {
-  const m = ms / 60e3;
-  return m < 1 ? '<1 min' : m < 60 ? `${Math.round(m)} min` : m < 1440 ? `${Math.round(m / 60)} h`
-    : m < 43200 ? `${Math.round(m / 1440)} d` : m < 525600 ? `${(m / 43200).toFixed(1)} mo` : `${(m / 525600).toFixed(1)} y`;
-};
+/** Reviews due on each of the next days (study days), as the queue would show them: suspended, learned
+ *  and turned-off cards are left out. */
+export function forecast(days = 7) {
+  const out = Array(days).fill(0), t = dayOf(Date.now());
+  for (const id in state.cards) {
+    const c = state.cards[id]; if (!usable(id) || c.susp || !(c.type === 2 || c.dayLearn)) continue;
+    const i = dayOf(dueOf(c)) - t - 1; if (i >= 0 && i < days) out[i]++;
+  }
+  return out;
+}
+/** A time in Anki's short style ("10m", "4d", "1.1mo"), the same as on the answer buttons. */
+export const span = ms => R.shortSpan(Math.max(0, ms) / 1000);
 export function speak(text) {
   if (!('speechSynthesis' in window)) return;
   speechSynthesis.cancel();

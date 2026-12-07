@@ -2,7 +2,7 @@
 
 Start as a tiny zako (small fry) and grow into a bigger fish every 10 levels by learning kanji.
 
-Includes every one of the 2,136 official jōyō kanji (2010 list), placed in JLPT levels N5 to N1 (2,383 kanji in all).
+Has exactly the 2,136 official jōyō kanji (2010 list, the current one), no more and no fewer, placed in JLPT levels N5 to N1.
 
 A free kanji study site covering all JLPT levels, N5 to N1 (2,211 kanji).
 

@@ -13,7 +13,7 @@ export const SRS_DEFAULTS = {
   // Display order
   newReviewOrder: 'mix', reviewOrder: 'due',
   // Burying
-  burySiblings: 'on',
+  burySiblings: 'off',
   // Audio
   autoAudio: 'off',
   // Timers
@@ -165,6 +165,13 @@ export function sm2(card, g, now, cfg, rand, ctx = {}) {
   return reviewIn(g === 2 ? hard : g === 3 ? good : easy);
 }
 
+/** timespan.rs: a time in Anki's short style, like "30s", "10m", "4d", "1.1mo", "2.1y". */
+export function shortSpan(secs) {
+  const MONTH = 365 * DAY / 12, YEAR = 365 * DAY;
+  const [n, u] = secs < 60 ? [Math.round(secs), 's'] : secs < 3600 ? [Math.round(secs / 60), 'm'] : secs < DAY ? [Math.round(secs / 360) / 10, 'h']
+    : secs < MONTH ? [Math.round(secs / DAY), 'd'] : secs < YEAR ? [Math.round(secs / MONTH * 10) / 10, 'mo'] : [Math.round(secs / YEAR * 10) / 10, 'y'];
+  return n + u;
+}
 /** timespan.rs: Anki's answer-button text, like "<1m", "<10m", "1d", "4d", "1.2mo", "2.1y". */
 export function buttonLabel(kind, now, roll) {
   let secs;
@@ -174,16 +181,13 @@ export function buttonLabel(kind, now, roll) {
     secs = kind[0] >= until ? (Math.floor((kind[0] - until) / DAY) + 1) * DAY : kind[0];
   }
   if (secs === 0) return 'End';
-  const MONTH = 365 * DAY / 12, YEAR = 365 * DAY;
-  const [n, u] = secs < 60 ? [Math.round(secs), 's'] : secs < 3600 ? [Math.round(secs / 60), 'm'] : secs < DAY ? [Math.round(secs / 360) / 10, 'h']
-    : secs < MONTH ? [Math.round(secs / DAY), 'd'] : secs < YEAR ? [Math.round(secs / MONTH * 10) / 10, 'mo'] : [Math.round(secs / YEAR * 10) / 10, 'y'];
-  return (secs < LEARN_AHEAD ? '<' : '') + n + u;
+  return (secs < LEARN_AHEAD ? '<' : '') + shortSpan(secs);
 }
 
 /* ---------- FSRS, for the FSRS option ---------- */
 let fsrs = null, fsrsRet = null;
 export async function fsrsScheduler(retention) {
-  if (!fsrs || fsrsRet !== retention) { fsrs = await FSRS.DefaultScheduler({ desiredRetention: retention, enableFuzz: true, allowModelOverride: false }); fsrsRet = retention; }
+  if (!fsrs || fsrsRet !== retention) { fsrs = await FSRS.DefaultScheduler({ desiredRetention: retention, enableFuzz: false, allowModelOverride: false }); fsrsRet = retention; } // fuzz is applied in fsrsNext, the way Anki does it
   return fsrs;
 }
 const asDate = v => v ? new Date(v) : null;
@@ -198,10 +202,16 @@ function toFsrs(c, now) {
   return { ...base, state: c.type, scheduleStatus: ['new', 'learning', 'review', 'relearning'][c.type], stability: s, stabilityFast: s, difficulty: Math.min(10, Math.max(1, 5 + (2.5 - (c.ease || 2.5)) * 4)),
     reps: c.reps || 0, lapses: c.lapses || 0, learningStep: c.step || 0, dueAt: asDate(c.dueAt), lastReviewAt: asDate(c.lastAt) || new Date(now - s * 864e5), scheduledDays: c.ivl || 0 };
 }
-export function fsrsNext(card, g, now, cfg) {
+export function fsrsNext(card, g, now, cfg, rand = 0.5, ctx = {}) {
   const f = fsrs.review({ card: toFsrs(card, now), grade: g, now: new Date(now) }).card;
   const c = { ...card, reps: (card.reps || 0) + 1, lastAt: new Date(now).toISOString(), dueAt: new Date(f.dueAt).toISOString(), type: f.state, step: f.learningStep || 0, lapses: f.lapses };
-  c.ivl = f.state === 2 ? Math.max(1, Math.round((new Date(f.dueAt) - now) / 864e5)) : card.ivl || 0;
+  const roll = +cfg.rollover || 0, today = dayNum(now, roll);
+  if (f.state === 2) {
+    // As in Anki with FSRS: the interval gets the usual fuzz, or the load balancer (with easy days) picks the day.
+    const ivl = withFuzz(Math.max(1, (new Date(f.dueAt) - now) / 864e5), 1, Math.max(1, +cfg.maxIvl || 36500), cfg, rand, today, ctx);
+    c.ivl = ivl; c.dueAt = new Date(dayStart(today + ivl, roll)).toISOString(); f.dueAt = new Date(c.dueAt); f.scheduledDays = ivl;
+    Object.defineProperty(c, '_kind', { value: [ivl, 'd'], enumerable: false });
+  } else { c.ivl = card.ivl || 0; Object.defineProperty(c, '_kind', { value: [Math.max(0, Math.round((new Date(f.dueAt) - now) / 1000))], enumerable: false }); }
   if (g === 1 && card.type === 2) { c.ease = Math.max(1.3, (card.ease || 2.5) - 0.2); const t = +cfg.leechThreshold || 0;
     if (t && c.lapses >= t && (c.lapses - t) % Math.max(1, Math.ceil(t / 2)) === 0) { c.leech = true; if (cfg.leechAction === 'suspend') c.susp = true; } }
   c.ease ||= +cfg.startEase || 2.5;

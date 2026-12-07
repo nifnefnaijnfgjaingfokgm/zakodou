@@ -1,6 +1,6 @@
 // General and appearance preferences. They are applied to <html> as data attributes and CSS
 // variables, so every page picks them up without re-rendering.
-import * as S from './store.js?v=20261207173315';
+import * as S from './store.js?v=20261207182331';
 
 export const THEMES = { system: 'Ocean (follows my device)', ocean: 'Ocean · shallows (light)', deepsea: 'Ocean · deep sea (dark)', light: 'Paper (plain light)', dark: 'Ink (plain dark)', sepia: 'Sepia (warm paper)', black: 'Black (for OLED screens)', contrast: 'High contrast' };
 // Accent colour: [for light themes, for dark themes]
@@ -14,7 +14,7 @@ export const FONTS = {
   gothic: ['Gothic (plain)', '"Yu Gothic UI", "Yu Gothic", "Hiragino Sans", "Noto Sans JP", Meiryo, sans-serif'],
   ud: ['UD Gothic (easy to read)', '"BIZ UDPGothic", "BIZ UDGothic", "Yu Gothic UI", "Hiragino Sans", "Noto Sans JP", sans-serif'],
 };
-export const PAGES = { home: 'Flashcards', quiz: 'Quiz', games: 'Games', draw: 'Draw', browse: 'Browse', sets: 'Study sets', progress: 'Progress', challenge: 'Challenge' };
+export const PAGES = { home: 'Flashcards', quiz: 'Quiz', games: 'Games', draw: 'Writing', browse: 'Browse', sets: 'Study sets', progress: 'Progress', challenge: 'Challenge' };
 const NAV = ['home', 'quiz', 'games', 'draw', 'browse', 'sets', 'progress'];
 
 export const LOOK_DEFAULTS = { theme: 'system', accent: 'ocean', text: 100, kanjiFont: 'mincho', jpFont: 'gothic', width: 'normal', density: 'comfy', corners: 'round', motion: 'system', keys: 'on' };
@@ -26,7 +26,10 @@ export const NAV_ITEMS = NAV;
 export function setLook(key, value) { S.state.settings.look = { ...S.state.settings.look, [key]: value }; S.save(); apply(); }
 export function setGeneral(key, value) { S.state.settings.general = { ...S.state.settings.general, [key]: value }; S.save(); apply(); }
 export function resetLook() { delete S.state.settings.look; S.save(); apply(); }
-export function resetGeneral() { delete S.state.settings.general; S.save(); apply(); }
+// Speech options are shown (and reset) under Readings, so the General reset keeps them.
+const SPEECH = ['speech', 'rate', 'voice'];
+export function resetGeneral() { const g = S.state.settings.general || {}, keep = Object.fromEntries(SPEECH.filter(k => k in g).map(k => [k, g[k]])); S.state.settings.general = keep; S.save(); apply(); }
+export function resetSpeech() { const g = { ...S.state.settings.general }; SPEECH.forEach(k => delete g[k]); S.state.settings.general = g; S.save(); apply(); }
 
 const dark = matchMedia('(prefers-color-scheme: dark)');
 export function apply() {

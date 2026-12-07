@@ -1,7 +1,7 @@
 // Word search and memory: two more games built on the same kanji and words.
-import * as S from './store.js?v=20261207173315';
-import { poolSelect, poolFor, focusFirst, clock, games, countField, readCount, restore } from './games.js?v=20261207173315';
-import { makePairs } from './match.js?v=20261207173315';
+import * as S from './store.js?v=20261207182331';
+import { poolSelect, poolFor, focusFirst, clock, games, countField, readCount, restore } from './games.js?v=20261207182331';
+import { makePairs } from './match.js?v=20261207182331';
 const { esc, shuffle } = S;
 const toH = s => wanakana.toHiragana(s, { passRomaji: true });
 const pickOne = a => a[Math.random() * a.length | 0];
@@ -216,7 +216,7 @@ export async function wordsearch({ app, link }) {
         app.innerHTML = `<div class="stage card"><h1>All ${placed.length} words found in ${clock(ms)}</h1>
           <p>${hints ? `${hints} hint${hints === 1 ? '' : 's'} used · ` : ''}${record ? 'New best time' : best ? `Best: ${clock(best)}` : ''}</p>
           <ul class="words" style="text-align:left">${placed.map(p => `<li><a lang="ja" href="${link(p.c)}">${esc(p.w)}</a> <span lang="ja">${esc(p.r)}</span> <span class="muted">${esc(p.g)}</span></li>`).join('')}</ul>
-          <p class="row" style="justify-content:center"><button class="btn" id="redo">Redo this puzzle</button><button class="btn main" id="more">New puzzle</button> <a class="btn" href="#/games">Other games</a></p></div>`;
+          <p class="row" style="justify-content:center"><button class="btn" id="redo" title="The same puzzle again">Same again</button><button class="btn main" id="more">New puzzle</button> <a class="btn" href="#/games">Other games</a></p></div>`;
         app.querySelector('#more').onclick = () => round(); app.querySelector('#redo').onclick = () => round(true);
       };
     };
@@ -307,7 +307,7 @@ export async function memory({ app, link }) {
         app.innerHTML = `<div class="stage card"><h1>All pairs found in ${moves} moves</h1>
           <p>${clock(ms)} · ${moves === pairs.length ? 'A perfect game' : `${pairs.length} is perfect`} · ${record ? 'New best' : best ? `Best: ${best} moves` : ''}</p>
           ${missed.size ? `<p>Worth another look:</p><div class="tiles">${[...missed].map(c => `<a class="tile" lang="ja" href="${link(c)}">${esc(c)}</a>`).join('')}</div>` : ''}
-          <p class="row" style="justify-content:center"><button class="btn" id="redo">Same pairs again</button><button class="btn main" id="more">New game</button> <a class="btn" href="#/games">Other games</a></p></div>`;
+          <p class="row" style="justify-content:center"><button class="btn" id="redo" title="The same pairs again">Same again</button><button class="btn main" id="more">New game</button> <a class="btn" href="#/games">Other games</a></p></div>`;
         app.querySelector('#more').onclick = () => round(); app.querySelector('#redo').onclick = () => round(true);
       };
     };
