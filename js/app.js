@@ -1,29 +1,29 @@
 // Zakodou: the router and start-up. Each page lives in js/pages/.
-import * as S from './store.js?v=20261208000643';
-import * as D from './draw.js?v=20261208000643';
-import * as G from './games.js?v=20261208000643';
-import * as M from './match.js?v=20261208000643';
-import * as P from './puzzles.js?v=20261208000643';
-import * as H from './handwrite.js?v=20261208000643';
-import * as C from './challenge.js?v=20261208000643';
-import * as R from './srs.js?v=20261208000643';
-import * as Acc from './account.js?v=20261208000643';
-import * as F from './fish.js?v=20261208000643';
-import * as FG from './fishgames.js?v=20261208000643';
-import * as Sim from './similar.js?v=20261208000643';
-import * as Pf from './prefs.js?v=20261208000643';
-import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './pages/ui.js?v=20261208000643';
-import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './pages/flashcards.js?v=20261208000643';
-import { historyCard, kanjiPage } from './pages/kanji.js?v=20261208000643';
-import { browse, searchPage, search } from './pages/browse.js?v=20261208000643';
-import { drawPage } from './pages/writing.js?v=20261208000643';
-import { quiz, makeQuestion } from './pages/quiz.js?v=20261208000643';
-import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './pages/settings.js?v=20261208000643';
-import { sets, pickMode, myListCard } from './pages/sets.js?v=20261208000643';
-import { progress } from './pages/progress.js?v=20261208000643';
-import { GAMES, gamesHub } from './pages/hub.js?v=20261208000643';
-import { FB_TYPES, feedbackPage } from './pages/feedback.js?v=20261208000643';
-import { kanaPage } from './pages/kanapage.js?v=20261208000643';
+import * as S from './store.js?v=20261208000706';
+import * as D from './draw.js?v=20261208000706';
+import * as G from './games.js?v=20261208000706';
+import * as M from './match.js?v=20261208000706';
+import * as P from './puzzles.js?v=20261208000706';
+import * as H from './handwrite.js?v=20261208000706';
+import * as C from './challenge.js?v=20261208000706';
+import * as R from './srs.js?v=20261208000706';
+import * as Acc from './account.js?v=20261208000706';
+import * as F from './fish.js?v=20261208000706';
+import * as FG from './fishgames.js?v=20261208000706';
+import * as Sim from './similar.js?v=20261208000706';
+import * as Pf from './prefs.js?v=20261208000706';
+import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './pages/ui.js?v=20261208000706';
+import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './pages/flashcards.js?v=20261208000706';
+import { historyCard, kanjiPage } from './pages/kanji.js?v=20261208000706';
+import { browse, searchPage, search } from './pages/browse.js?v=20261208000706';
+import { drawPage } from './pages/writing.js?v=20261208000706';
+import { quiz, makeQuestion } from './pages/quiz.js?v=20261208000706';
+import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './pages/settings.js?v=20261208000706';
+import { sets, pickMode, myListCard } from './pages/sets.js?v=20261208000706';
+import { progress } from './pages/progress.js?v=20261208000706';
+import { GAMES, gamesHub } from './pages/hub.js?v=20261208000706';
+import { FB_TYPES, feedbackPage } from './pages/feedback.js?v=20261208000706';
+import { kanaPage } from './pages/kanapage.js?v=20261208000706';
 
 /* ---------- Router ---------- */
 let currentPage = '#/';
@@ -32,7 +32,7 @@ function route() {
   if (location.hash !== currentPage) { ctx.lastPage = currentPage; currentPage = location.hash || '#/'; }
   checkLevel();
   const [path, query] = location.hash.slice(2).split('?'), [page, arg] = path.split('/').map(x => { try { return decodeURIComponent(x); } catch { return x; } });
-  const pages = { '': () => home(), k: () => kanjiPage(arg), browse, study: () => home(true), quiz, match: () => M.match({ app, link }), crossword: () => G.crossword({ app, link }), games: gamesHub, sets: () => sets(arg), progress, challenge: () => C.challenge({ app, link }), wordsearch: () => P.wordsearch({ app, link }), swim: () => FG.swim({ app, link }), fishing: () => FG.fishing({ app, link }), chase: () => FG.chase({ app, link }), memory: () => P.memory({ app, link }), draw: () => drawPage(arg), feedback: feedbackPage, kana: kanaPage, read: () => import('./pages/read.js?v=20261208000643').then(m => m.readPage(arg)), grammar: () => import('./pages/grammar.js?v=20261208000643').then(m => m.grammarPage(arg)), shadow: () => import('./pages/shadow.js?v=20261208000643').then(m => m.shadowPage()), settings: () => settings(new URLSearchParams(query).get('s'), new URLSearchParams(query).get('t')), account: () => { location.replace(`#/settings?s=account${arg ? '&t=' + arg : ''}`); }, about, search: () => searchPage(new URLSearchParams(query).get('q') || '') };
+  const pages = { '': () => home(), k: () => kanjiPage(arg), browse, study: () => home(true), quiz, match: () => M.match({ app, link }), crossword: () => G.crossword({ app, link }), games: gamesHub, sets: () => sets(arg), progress, challenge: () => C.challenge({ app, link }), wordsearch: () => P.wordsearch({ app, link }), swim: () => FG.swim({ app, link }), fishing: () => FG.fishing({ app, link }), chase: () => FG.chase({ app, link }), memory: () => P.memory({ app, link }), draw: () => drawPage(arg), feedback: feedbackPage, kana: kanaPage, read: () => import('./pages/read.js?v=20261208000706').then(m => m.readPage(arg)), grammar: () => import('./pages/grammar.js?v=20261208000706').then(m => m.grammarPage(arg)), shadow: () => import('./pages/shadow.js?v=20261208000706').then(m => m.shadowPage()), settings: () => settings(new URLSearchParams(query).get('s'), new URLSearchParams(query).get('t')), account: () => { location.replace(`#/settings?s=account${arg ? '&t=' + arg : ''}`); }, about, search: () => searchPage(new URLSearchParams(query).get('q') || '') };
   const navPage = GAMES.some(x => x[0] === page) ? 'games' : page === 'study' ? '' : page;
   document.querySelectorAll('nav a').forEach(a => { const on = a.hash === '#/' + navPage; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   if (page !== 'search') qInput.value = '';
