@@ -13,7 +13,9 @@ const SLOW = { offline: false, latency: 150, downloadThroughput: 1.6e6 / 8, uplo
 
 const server = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { cwd: SITE, stdio: 'ignore' });
 let failed = 0;
-const fail = msg => { failed++; console.log('FAIL  ' + msg); };
+const annotate = msg => { if (process.env.GITHUB_ACTIONS) console.log('::error::' + String(msg).replace(/?
+/g, '%0A').slice(0, 1500)); };
+const fail = msg => { failed++; console.log('FAIL  ' + msg); annotate(msg); };
 try {
   for (let i = 0; i < 50; i++) { try { await fetch(BASE); break; } catch { await new Promise(r => setTimeout(r, 200)); } }
   const browser = await chromium.launch();
@@ -25,7 +27,8 @@ try {
     await page.waitForSelector('#summary', { timeout: 60000 });
     const results = await page.evaluate(() => window.testResults);
     for (const r of results) console.log(`${r.skipped ? 'skip' : r.pass ? 'pass' : 'FAIL'}  ${r.name}${r.error ? '\n      ' + r.error.split('\n')[0] : ''}`);
-    failed += results.filter(r => !r.pass).length;
+    for (const r of results.filter(r => !r.pass)) fail(`test page: ${r.name}: ${(r.error || '').split('
+')[0]}`);
     await page.close();
   }
 
@@ -43,7 +46,7 @@ try {
     await page.waitForFunction(() => { const a = document.getElementById('app'); return a && a.children.length && !/^Loading/.test(a.textContent.trim()); }, null, { timeout: 30000 });
     const ms = Date.now() - t0;
     console.log(`${ms <= LOAD_BUDGET_MS ? 'ok  ' : 'OVER'}  home page shows in ${(ms / 1000).toFixed(1)} s on a slow connection (budget ${LOAD_BUDGET_MS / 1000} s)`);
-    if (ms > LOAD_BUDGET_MS) failed++;
+    if (ms > LOAD_BUDGET_MS) fail(`home page took ${ms} ms (budget ${LOAD_BUDGET_MS} ms)`);
     // A few pages, to catch errors from the page modules.
     for (const h of ['#/quiz', '#/games', '#/browse', '#/sets', '#/progress', '#/settings', '#/k/日']) {
       await page.evaluate(x => { location.hash = x; }, h);

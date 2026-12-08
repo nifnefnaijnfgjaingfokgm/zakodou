@@ -30,8 +30,8 @@ jobs:
         run: python3 tests/budget.py
       - name: Real browser (IndexedDB, load time, errors)
         run: |
-          npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.49.1
-          npx playwright install --with-deps chromium
+          npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.49.1 || { echo "::error::npm install playwright failed"; exit 1; }
+          npx playwright install --with-deps chromium || { echo "::error::playwright install chromium failed"; exit 1; }
           node tests/browser.mjs
   deploy:
     needs: test
