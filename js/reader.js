@@ -196,9 +196,15 @@ export function tokenize(dict, text) {
     }
     if (!JA.test(text[i])) { let j = i; while (j < n && !JA.test(text[j])) j++; if (best[i] < best[j]) { best[j] = best[i]; from[j] = { i, t: text.slice(i, j) }; } continue; }
     if (best[i] + 1.5 < best[i + 1]) { best[i + 1] = best[i] + 1.5; from[i + 1] = { i, t: text[i] }; }
-    for (let len = 1; len <= MAX && i + len <= n && JA.test(text[i + len - 1]); len++) {
-      const m = lookup(dict, text.slice(i, i + len)); if (!m) continue;
-      const r = m.entry.rank, c = best[i] + 1 + r * 0.1 + (m.strong ? 0 : 0.6 + r * 1.2);
+    const found = [];
+    for (let len = 1; len <= MAX && i + len <= n && JA.test(text[i + len - 1]); len++) { const m = lookup(dict, text.slice(i, i + len)); if (m) found.push([len, m]); }
+    // A word as written (not a verb or adjective form) that stops at a kanji right before kana costs a little more
+    // if a longer word goes on into those kana
+    // (少なくなる is 少なく + なる, not 少 + なくなる), unless a particle follows (何ですか stays 何 + ですか).
+    const longest = Math.max(0, ...found.filter(([, m]) => m.strong).map(([len]) => len));
+    for (const [len, m] of found) {
+      const cut = len < longest && m.base === text.slice(i, i + len) && KANJI.test(text[i + len - 1]) && /[ぁ-ゖ]/.test(text[i + len] || '') && !/[はがをにでとものへやか]/.test(text[i + len]);
+      const r = m.entry.rank, c = best[i] + 1 + r * 0.1 + (m.strong ? 0 : 0.6 + r * 1.2) + (cut ? 0.3 : 0);
       if (c < best[i + len]) { best[i + len] = c; from[i + len] = { i, t: text.slice(i, i + len), entry: m.entry, base: m.base, alts: m.alts }; }
     }
   }
@@ -254,10 +260,10 @@ export function rubyParts(t, base, reading) {
   if (tailB && rd.endsWith(hira(tailB))) rd = rd.slice(0, rd.length - tailB.length);
   else if (tailB) return [[t, '']]; // can't line the reading up: leave it bare
   const rest = t.slice(p);
-  // 来る changes its kanji's reading as it bends: 来る・来れば く, 来た・来ます・来て き, 来ない・来よう・来い こ.
+  // 来る changes its kanji's reading as it bends: 来る・来れば く, 来た・来ます・来て・来なさい き, 来ない・来よう・来い こ.
   if (base.endsWith('来る') && reading.endsWith('くる') && stem.endsWith('来')) {
     const after = t.slice(stem.length);
-    rd = rd.slice(0, -1) + (/^(る|れば)/.test(after) ? 'く' : /^[たてまちすそ]/.test(after) ? 'き' : 'こ');
+    rd = rd.slice(0, -1) + (/^(る|れば)/.test(after) ? 'く' : /^([たてまちすそ]|なさ)/.test(after) ? 'き' : 'こ');
   }
   // Kana at the ends of the stem are written as they are.
   let a = 0; while (a < stem.length && !KANJI.test(stem[a]) && hira(stem[a]) === rd[a]) a++;

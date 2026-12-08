@@ -1,5 +1,13 @@
 // Short graded texts for the reader, written for Zakodou (free to use with the site). Easiest first.
 // Your own texts are kept on this device (see pages/read.js); native material only comes in that way.
+// N5 and N4 are here; harder levels are in data/texts/<level>.json, loaded when the reader opens (loadLibrary).
+export const TEXT_FILES = ['N3'];
+const files = {};
+/** Add the texts for N3 and up to LIBRARY (once; safe to call often). */
+export const loadLibrary = () => Promise.all(TEXT_FILES.map(lv => files[lv] ??= fetch(new URL(`../data/texts/${lv}.json`, import.meta.url))
+  .then(r => { if (!r.ok) throw new Error(`Could not load the ${lv} texts (${r.status})`); return r.json(); })
+  .then(list => { for (const t of list) if (!LIBRARY.some(x => x.id === t.id)) LIBRARY.push(t); })
+  .catch(e => { delete files[lv]; throw e; }))).then(() => LIBRARY);
 export const LIBRARY = [
   { id: 'lib1', level: 'N5', title: 'わたしの一日', en: 'My day', text:
 `わたしは毎朝六時に起きます。顔を洗って、朝ごはんを食べます。朝ごはんはパンとたまごです。

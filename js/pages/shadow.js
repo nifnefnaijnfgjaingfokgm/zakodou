@@ -1,10 +1,10 @@
 // Shadowing: hear a sentence (normal or slow), record yourself saying it, then play both and look at the
 // pitch of your voice. Loaded only when the page opens. The recording never leaves the device.
 // (The browser's speech voice can't be recorded, so only your own pitch line is drawn; compare by ear.)
-import * as S from '../store.js?v=20261208101934';
-import { GRAMMAR, plain, loadGrammar } from '../grammar.js?v=20261208101934';
-import { LIBRARY } from '../library.js?v=20261208101934';
-import { app, esc } from './ui.js?v=20261208101934';
+import * as S from '../store.js?v=20261208104937';
+import { GRAMMAR, plain, loadGrammar } from '../grammar.js?v=20261208104937';
+import { LIBRARY, loadLibrary } from '../library.js?v=20261208104937';
+import { app, esc } from './ui.js?v=20261208104937';
 
 const sentencesOf = text => text.split(/(?<=[。！？])\s*|\n+/).map(x => x.replace(/^[「」\s]+|[「」\s]+$/g, '')).filter(x => x.length > 3);
 const SOURCES = {
@@ -17,7 +17,7 @@ let rec = null, chunks = [], mine = null, stream = null;
 const stop = () => { try { rec?.state === 'recording' && rec.stop(); } catch { /* ignore */ } stream?.getTracks().forEach(t => t.stop()); stream = null; };
 
 export async function shadowPage() {
-  await loadGrammar().catch(e => console.error(e));
+  await Promise.all([loadGrammar(), loadLibrary()].map(p => p.catch(e => console.error(e))));
   const src = S.state.settings.shadowSrc in SOURCES ? S.state.settings.shadowSrc : 'grammar';
   const list = SOURCES[src][1]();
   let i = Math.min(+S.state.settings.shadowAt || 0, Math.max(0, list.length - 1));

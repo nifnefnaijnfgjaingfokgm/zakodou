@@ -1,8 +1,8 @@
 // Phase 2: the reader's word splitting, scoring and furigana, and words saved from it. Uses a tiny made-up
 // dictionary (the real one is data/dict.json), so it runs anywhere.
-import { test, eq, ok } from './t.js?v=20261208101934';
-import * as R from '../js/reader.js?v=20261208101934';
-import * as S from '../js/store.js?v=20261208101934';
+import { test, eq, ok } from './t.js?v=20261208104937';
+import * as R from '../js/reader.js?v=20261208104937';
+import * as S from '../js/store.js?v=20261208104937';
 
 const D = R.makeDict([
   [1, '私|わたし', 'わたし', 'I; me', 'pronoun', ''],
@@ -52,7 +52,7 @@ test('reader: furigana sits over the kanji only', () => {
   eq(R.rubyParts('乗り場', '乗り場', 'のりば'), [['乗', 'の'], ['り', ''], ['場', 'ば']]);
   // 来る: the kanji's reading changes with the form
   const ku = t => R.rubyParts(t, '来る', 'くる')[0][1];
-  eq(['来る', '来れば', '来た', '来て', '来ます', '来たい', '来よう', '来ない', '来い', '来られる'].map(ku), ['く', 'く', 'き', 'き', 'き', 'き', 'こ', 'こ', 'こ', 'こ']);
+  eq(['来る', '来れば', '来た', '来て', '来ます', '来たい', '来よう', '来ない', '来い', '来られる', '来なさい'].map(ku), ['く', 'く', 'き', 'き', 'き', 'き', 'こ', 'こ', 'こ', 'こ', 'き']);
   eq(R.rubyParts('出来ない', '出来る', 'できる'), [['出来', 'でき'], ['ない', '']], '出来る is not 来る');
   eq(R.sentenceAt('一つ目。二つ目の文です。三', 6), '二つ目の文です。');
 });
