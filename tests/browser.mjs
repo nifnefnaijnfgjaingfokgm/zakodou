@@ -2,7 +2,6 @@
 //   1. tests/index.html: every test, including the IndexedDB ones Node can't run;
 //   2. the home page on a slow mobile connection: it must show within the time budget, with no errors.
 // Run: npm install --no-save playwright && npx playwright install chromium && node tests/browser.mjs
-import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -13,9 +12,12 @@ const SLOW = { offline: false, latency: 150, downloadThroughput: 1.6e6 / 8, uplo
 
 const server = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { cwd: SITE, stdio: 'ignore' });
 let failed = 0;
-const annotate = msg => { if (process.env.GITHUB_ACTIONS) console.log('::error::' + String(msg).replace(/?
-/g, '%0A').slice(0, 1500)); };
+const annotate = msg => { if (process.env.GITHUB_ACTIONS) console.log('::error::' + String(msg).replace(/\r?\n/g, '%0A').slice(0, 1500)); };
 const fail = msg => { failed++; console.log('FAIL  ' + msg); annotate(msg); };
+process.on('uncaughtException', e => { annotate('browser check crashed: ' + (e?.stack || e)); process.exit(1); });
+process.on('unhandledRejection', e => { annotate('browser check crashed: ' + (e?.stack || e)); process.exit(1); });
+let chromium;
+try { ({ chromium } = await import('playwright')); } catch (e) { annotate('could not load Playwright: ' + (e?.stack || e)); process.exit(1); }
 try {
   for (let i = 0; i < 50; i++) { try { await fetch(BASE); break; } catch { await new Promise(r => setTimeout(r, 200)); } }
   const browser = await chromium.launch();
@@ -27,8 +29,7 @@ try {
     await page.waitForSelector('#summary', { timeout: 60000 });
     const results = await page.evaluate(() => window.testResults);
     for (const r of results) console.log(`${r.skipped ? 'skip' : r.pass ? 'pass' : 'FAIL'}  ${r.name}${r.error ? '\n      ' + r.error.split('\n')[0] : ''}`);
-    for (const r of results.filter(r => !r.pass)) fail(`test page: ${r.name}: ${(r.error || '').split('
-')[0]}`);
+    for (const r of results.filter(r => !r.pass)) fail(`test page: ${r.name}: ${(r.error || '').split('\n')[0]}`);
     await page.close();
   }
 
