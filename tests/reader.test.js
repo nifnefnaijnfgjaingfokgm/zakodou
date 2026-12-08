@@ -1,8 +1,8 @@
 // Phase 2: the reader's word splitting, scoring and furigana, and words saved from it. Uses a tiny made-up
 // dictionary (the real one is data/dict.json), so it runs anywhere.
-import { test, eq, ok } from './t.js?v=20261208104937';
-import * as R from '../js/reader.js?v=20261208104937';
-import * as S from '../js/store.js?v=20261208104937';
+import { test, eq, ok } from './t.js?v=20261208110924';
+import * as R from '../js/reader.js?v=20261208110924';
+import * as S from '../js/store.js?v=20261208110924';
 
 const D = R.makeDict([
   [1, '私|わたし', 'わたし', 'I; me', 'pronoun', ''],
@@ -28,6 +28,10 @@ test('reader: endings are undone (食べられなかった → 食べる)', () =
   eq(R.lookup(D, '高かった').entry.i, 11, 'adjective past');
   eq(R.lookup(D, '行って').entry.i, 4, '行って is 行く, not 行う');
   eq(R.lookup(D, '行きます').entry.i, 4);
+  // The written negative ず (食べずに, 行かず, せず)
+  ok(R.deinflect('食べず').some(c => c.s === '食べる'), 'ichidan ず');
+  ok(R.deinflect('行かず').some(c => c.s === '行く'), 'godan ず');
+  ok(R.deinflect('せず').some(c => c.s === 'する'), 'せず');
 });
 
 test('reader: text splits into words, longest and likeliest first', () => {

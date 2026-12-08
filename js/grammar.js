@@ -95,7 +95,7 @@ export const GRAMMAR = [
 ];
 export const grammarBy = new Map(GRAMMAR.map(g => [g.id, g]));
 /** The levels kept in data files (only these are fetched, so there are no failed requests for levels not written yet). */
-export const GRAMMAR_FILES = ['N3'];
+export const GRAMMAR_FILES = ['N3', 'N2'];
 const files = {};
 /** Add lessons to GRAMMAR and grammarBy (ids already there are skipped). */
 export const addGrammar = list => { for (const g of list) if (!grammarBy.has(g.id)) { GRAMMAR.push(g); grammarBy.set(g.id, g); } };

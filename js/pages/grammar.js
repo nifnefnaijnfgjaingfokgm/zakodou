@@ -1,8 +1,8 @@
 // Grammar lessons: a list by level, and one page per point with examples and a "Study this" button that adds
 // a fill-in-the-blank flashcard (see flashcards.js).
-import * as S from '../store.js?v=20261208104937';
-import { GRAMMAR, grammarBy, marked, plain, loadGrammar } from '../grammar.js?v=20261208104937';
-import { app, esc, say } from './ui.js?v=20261208104937';
+import * as S from '../store.js?v=20261208110924';
+import { GRAMMAR, grammarBy, marked, plain, loadGrammar } from '../grammar.js?v=20261208110924';
+import { app, esc, say } from './ui.js?v=20261208110924';
 
 const LABEL = { new: 'not started', learning: 'learning', known: 'known' };
 const statusOf = g => S.itemStatus('grammar:' + g.id);
@@ -13,9 +13,9 @@ export async function grammarPage(arg) {
   const levels = [...new Set(GRAMMAR.map(g => g.lv))];
   const n = s => GRAMMAR.filter(g => statusOf(g) === s).length;
   app.innerHTML = `<h1>Grammar <span class="tag">beta</span></h1>
-  <div class="card"><p>Short lessons for N5 to N3. Open one, read the examples, then press <b>Study this</b> to get a
+  <div class="card"><p>Short lessons for N5 to N2. Open one, read the examples, then press <b>Study this</b> to get a
     fill-in-the-blank flashcard for it, with a different example each time it comes up.</p>
-    <p class="small muted">${n('known')} known · ${n('learning')} learning · ${n('new')} not started. Grammar you meet in the reader is listed under each text. The N3 lessons are new: most were compared with well-known grammar guides (each lesson says so), and all examples were written for Zakodou. If something looks wrong, please tell us from the lesson page.</p></div>
+    <p class="small muted">${n('known')} known · ${n('learning')} learning · ${n('new')} not started. Grammar you meet in the reader is listed under each text. The N3 and N2 lessons are new: most were compared with well-known grammar guides (each lesson says so), and all examples were written for Zakodou. If something looks wrong, please tell us from the lesson page.</p></div>
   ${levels.map(lv => `<div class="card"><h2>${lv}</h2><div class="gram-list">${GRAMMAR.filter(g => g.lv === lv).map(g => {
     const s = statusOf(g);
     return `<a class="gram-item ${s}" href="#/grammar/${g.id}"><b lang="ja">${esc(g.t)}</b><span class="muted small">${esc(g.m)}</span>${s !== 'new' ? `<span class="small gram-st">${LABEL[s]}</span>` : ''}</a>`;

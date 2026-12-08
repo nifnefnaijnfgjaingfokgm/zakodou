@@ -1,12 +1,12 @@
 // The reader: graded texts and your own, split into words you can tap for their meaning. Each text shows how
 // many of its words you know and which few to learn to reach 95%. A tapped word can become a flashcard that
 // keeps the sentence you met it in; looking up a word you're reviewing brings its card back today.
-import * as S from '../store.js?v=20261208104937';
-import * as Disk from '../storage.js?v=20261208104937';
-import * as Rd from '../reader.js?v=20261208104937';
-import { LIBRARY, loadLibrary } from '../library.js?v=20261208104937';
-import { findGrammar, loadGrammar } from '../grammar.js?v=20261208104937';
-import { app, ctx, esc, num, say, knownText, furiMode, FURI, setFuri, link, confirmTwice } from './ui.js?v=20261208104937';
+import * as S from '../store.js?v=20261208110924';
+import * as Disk from '../storage.js?v=20261208110924';
+import * as Rd from '../reader.js?v=20261208110924';
+import { LIBRARY, loadLibrary } from '../library.js?v=20261208110924';
+import { findGrammar, loadGrammar } from '../grammar.js?v=20261208110924';
+import { app, ctx, esc, num, say, knownText, furiMode, FURI, setFuri, link, confirmTwice } from './ui.js?v=20261208110924';
 
 let dictP = null;
 /** The reader's dictionary, loaded once (about 600 KB). */

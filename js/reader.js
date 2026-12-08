@@ -21,11 +21,11 @@ export const RULES = [
   ['さ', 'い', ANY, 'adj'], ['そう', 'い', ANY, 'adj'], ['くない', 'い', ['any', 'adj'], 'adj'],
   // ichidan verbs
   ['た', 'る', ANY, 'v1'], ['て', 'る', ANY, 'v1'], ['ない', 'る', ['any', 'adj'], 'v1'], ['たい', 'る', ['any', 'adj'], 'v1'], ['よう', 'る', ANY, 'v1'],
-  ['れば', 'る', ANY, 'v1'], ['られる', 'る', VERB_IN, 'v1'], ['させる', 'る', VERB_IN, 'v1'], ['ろ', 'る', ANY, 'v1'],
+  ['れば', 'る', ANY, 'v1'], ['ず', 'る', ANY, 'v1'], ['られる', 'る', VERB_IN, 'v1'], ['させる', 'る', VERB_IN, 'v1'], ['ろ', 'る', ANY, 'v1'],
   ...POLITE.map(p => [p, 'る', ANY, 'v1']),
   // godan verbs
   ...V5.flatMap(([u, i, a, e, o]) => [
-    [a + 'ない', u, ['any', 'adj'], 'v5'], [i + 'たい', u, ['any', 'adj'], 'v5'], [o + 'う', u, ANY, 'v5'], [e + 'ば', u, ANY, 'v5'],
+    [a + 'ない', u, ['any', 'adj'], 'v5'], [a + 'ず', u, ANY, 'v5'], [i + 'たい', u, ['any', 'adj'], 'v5'], [o + 'う', u, ANY, 'v5'], [e + 'ば', u, ANY, 'v5'],
     [a + 'れる', u, VERB_IN, 'v5'], [a + 'せる', u, VERB_IN, 'v5'], [e + 'る', u, VERB_IN, 'v5'], [e, u, ANY, 'v5'],
     ...POLITE.map(p => [i + p, u, ANY, 'v5']), ...(PAST5[u] || []).map(x => [x, u, ANY, 'v5'])]),
   // Adjective stems with すぎる and そう (難しすぎる, 高そう)
@@ -35,7 +35,7 @@ export const RULES = [
   ...POLITE.map(p => ['き' + p, 'くる', ANY, 'vk']),
   ['来た', '来る', ANY, 'vk'], ['来て', '来る', ANY, 'vk'], ['来よう', '来る', ANY, 'vk'], ['来ない', '来る', ['any', 'adj'], 'vk'], ...POLITE.map(p => ['来' + p, '来る', ANY, 'vk']),
   ['した', 'する', ANY, 'vs'], ['して', 'する', ANY, 'vs'], ['しない', 'する', ['any', 'adj'], 'vs'], ['しよう', 'する', ANY, 'vs'], ['される', 'する', VERB_IN, 'vs'],
-  ['させる', 'する', VERB_IN, 'vs'], ['できる', 'する', VERB_IN, 'vs'], ['すれば', 'する', ANY, 'vs'], ...POLITE.map(p => ['し' + p, 'する', ANY, 'vs']),
+  ['させる', 'する', VERB_IN, 'vs'], ['できる', 'する', VERB_IN, 'vs'], ['すれば', 'する', ANY, 'vs'], ['せず', 'する', ANY, 'vs'], ...POLITE.map(p => ['し' + p, 'する', ANY, 'vs']),
 ];
 const byEnd = new Map();
 for (const r of RULES) { const k = r[0].slice(-1); byEnd.has(k) ? byEnd.get(k).push(r) : byEnd.set(k, [r]); }
@@ -191,7 +191,7 @@ export function tokenize(dict, text) {
     const nc = ctrs.get(i);
     if (nc && best[i] + 0.5 < best[i + nc.len]) {
       // A number and its counter: one word, read together; the entry shown is the counter's.
-      const m = lookup(dict, nc.ctr), entry = m && (m.alts.find(e => e.r === COUNTERS[nc.ctr].r) || m.alts.find(e => e.p === 'counter') || m.entry);
+      const m = lookup(dict, nc.ctr) || (/^[かカ箇]月$/.test(nc.ctr) ? lookup(dict, 'ヶ月') : null), entry = m && (m.alts.find(e => e.r === COUNTERS[nc.ctr].r) || m.alts.find(e => e.p === 'counter') || m.entry);
       if (entry) { best[i + nc.len] = best[i] + 0.5; from[i + nc.len] = { i, t: text.slice(i, i + nc.len), entry, base: nc.ctr, read: nc.read }; }
     }
     if (!JA.test(text[i])) { let j = i; while (j < n && !JA.test(text[j])) j++; if (best[i] < best[j]) { best[j] = best[i]; from[j] = { i, t: text.slice(i, j) }; } continue; }
@@ -219,6 +219,8 @@ export function tokenize(dict, text) {
     if (tk.entry && prev && /[0-9０-９一二三四五六七八九十百千万何]$/.test(prev.t)) {
       const ctr = tk.alts?.find(e => e.r === COUNTERS[tk.t]?.r) || tk.alts?.find(e => e.p === 'counter') || tk.alts?.find(e => e.p === 'suffix'); if (ctr) tk.entry = ctr;
     }
+    // 方 after a verb stem is かた, "way of" (使い方, 働き方); after an adjective or a たい form it stays ほう.
+    if (tk.t === '方' && prev?.entry && /[いきぎしちにびみりえけげせてねべめれ]$/.test(prev.t) && KANJI.test(prev.t) && !prev.entry.cls?.startsWith('adj') && !/たい$/.test(prev.t)) tk.read = 'かた';
     // 降り is 降る (fall) after rain or snow (雪が降りました), not 降りる (get off).
     if (tk.base === '降りる' && /[雨雪]が?$/.test(merged.slice(-2).map(x => x.t).join(''))) {
       const fall = lookup(dict, '降る')?.entry; if (fall) { tk.entry = fall; tk.base = '降る'; }
