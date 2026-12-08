@@ -1,7 +1,8 @@
 // Accounts (optional). Firebase Authentication handles sign-in, email verification and password resets;
 // Firestore keeps a copy of each verified user's progress so it syncs between devices.
 // Firebase is only loaded for people who open the account page or are already signed in.
-import * as S from './store.js?v=20261207184143';
+import * as S from './store.js?v=20261207231415';
+import * as Ch from './chunks.js?v=20261207231415';
 
 const SDK = 'https://www.gstatic.com/firebasejs/13.4.0/';
 // A Firebase web config is public by design: access is controlled by the security rules (users/{uid}, own data only, verified email).
@@ -9,7 +10,7 @@ const CONFIG = {
   apiKey: 'AIzaSyDBauaZ-_U0nVcuYmm3VpzoFA1dP6n2cjQ', authDomain: 'fude-kanji.firebaseapp.com', projectId: 'fude-kanji',
   storageBucket: 'fude-kanji.firebasestorage.app', messagingSenderId: '329864065465', appId: '1:329864065465:web:fbed9e51529a14212e4668',
 };
-const FLAG = 'fude.account', CHUNK = 250000; // characters per stored part (Firestore documents hold up to 1 MiB)
+const FLAG = 'fude.account';
 
 let fb = null, loading = null;
 export const acct = { user: null, sync: 'off', syncedAt: 0, error: '' };
@@ -33,6 +34,8 @@ export function load() {
     return fb;
   })().catch(e => { loading = null; throw e; });
 }
+/** Tests only: use a stand-in for Firebase ({ db, F }), so sync can be checked without a real account. */
+export function useBackend(x) { fb = x; loading = Promise.resolve(x); }
 /** On page load: reconnect only if this browser was signed in before. */
 export function boot() { if (localStorage.getItem(FLAG)) load().catch(e => { acct.error = 'Could not reach the account service.'; console.error(e); emit(); }); }
 export const signedIn = () => !!acct.user;
@@ -107,9 +110,13 @@ export async function sendFeedback({ type, text, email, page, version }) {
 }
 
 /* ---------- Sync ----------
-   users/{uid}: { n, at, size }   users/{uid}/parts/{i}: { d }   (the saved progress as JSON, cut into parts)
-   Each browser remembers which cloud version it last matched, and whether it has changed since:
-   only this browser changed → upload; only the cloud changed → download; both → merge, then upload. */
+   users/{uid}:            { v: 2, b, at, h, size }   b chunks; h: a hash of each document, by id
+   users/{uid}/parts/{id}: { d }                      one document of the progress as JSON text (see chunks.js)
+   (The first format, { n, at, size } with parts "0" … "n-1" holding one long text cut in pieces, is still read,
+   and replaced by this one on the next upload.)
+   Each browser remembers which cloud version it last matched, the hashes it had, and whether it has changed since:
+   only this browser changed → upload the documents that differ; only the cloud changed → download the documents
+   that differ; both → merge, then upload. */
 let timer = null, busy = null, unhook = null, polling = null;
 const metaKey = () => 'fude.sync.' + acct.user.uid;
 const meta = () => { try { return JSON.parse(localStorage.getItem(metaKey())) || {}; } catch { return {}; } };
@@ -136,33 +143,58 @@ export function syncNow() {
     status('syncing');
     try {
       const head = await F.getDoc(F.doc(db, 'users', uid)), cloud = head.exists() ? head.data() : null;
-      const cloudChanged = cloud && cloud.at !== m.at, mine = m.dirty || (!m.at && S.hasProgress());
+      const cloudChanged = cloud && cloud.at !== m.at;
+      let mine = m.dirty || (!m.at && S.hasProgress()), all = false;
       if (cloud && cloudChanged) {
-        const remote = await download(uid, cloud);
+        const { remote, mixed } = await download(uid, cloud, m);
+        // Documents from two uploads at once: use what's there, then upload everything again so they agree.
+        if (mixed) { mine = true; all = true; }
         if (!mine) S.loadRemote(remote);                     // only the cloud changed
         else S.loadRemote(S.mergeStates(S.state, remote));   // both changed (or first sign-in here with guest progress)
-        if (!mine) { setMeta({ at: cloud.at, dirty: false }); acct.syncedAt = Date.now(); return status('synced'); }
+        if (!mine) { setMeta({ at: cloud.at, dirty: false, b: cloud.b, h: cloud.h }); acct.syncedAt = Date.now(); return status('synced'); }
       }
-      if (mine || !cloud) await upload(uid, cloud);
+      if (mine || !cloud) await upload(uid, cloud, all);
       else setMeta({ dirty: false });
       acct.syncedAt = Date.now(); status('synced');
     } catch (e) { console.error(e); status('error', message(e)); throw e; }
     finally { busy = null; }
   })();
 }
-async function download(uid, cloud) {
-  const { db, F } = fb, snap = await F.getDocs(F.collection(db, 'users', uid, 'parts')), parts = [];
-  snap.forEach(d => parts[+d.id] = d.data().d);
-  const text = parts.slice(0, cloud.n).join('');
-  if (parts.slice(0, cloud.n).some(p => typeof p !== 'string')) throw new Error('The saved progress in your account is incomplete. Try again in a moment.');
-  return JSON.parse(text);
+/** The cloud's progress. Only documents that differ from the ones this browser last matched are fetched. */
+async function download(uid, cloud, m) {
+  const { db, F } = fb;
+  if (cloud.v !== 2) {
+    // The first format: one long text cut in pieces.
+    const snap = await F.getDocs(F.collection(db, 'users', uid, 'parts')), parts = [];
+    snap.forEach(d => { if (/^\d+$/.test(d.id)) parts[+d.id] = d.data().d; });
+    if (parts.slice(0, cloud.n).some(p => typeof p !== 'string')) throw new Error('The saved progress in your account is incomplete. Try again in a moment.');
+    return { remote: JSON.parse(parts.slice(0, cloud.n).join('')), mixed: false };
+  }
+  // Documents whose hash matches what this browser last synced are the same as its own copy.
+  const same = m.b === cloud.b && m.h ? id => m.h[id] === cloud.h[id] : () => false;
+  const mine = Ch.split(S.state, cloud.b).docs, docs = {}, ids = Ch.docIds(cloud.b);
+  let mixed = false;
+  await Promise.all(ids.map(async id => {
+    if (same(id)) { docs[id] = mine[id]; return; }
+    const d = await F.getDoc(F.doc(db, 'users', uid, 'parts', id)), text = d.exists() ? d.data().d : null;
+    if (typeof text !== 'string') throw new Error('The saved progress in your account is incomplete. Try again in a moment.');
+    if (Ch.hash(text) !== cloud.h[id]) mixed = true;
+    docs[id] = text;
+  }));
+  return { remote: Ch.join(docs), mixed };
 }
-async function upload(uid, cloud) {
-  const { db, F } = fb, text = JSON.stringify(S.state), n = Math.max(1, Math.ceil(text.length / CHUNK)), at = Date.now();
-  const b = F.writeBatch(db);
-  for (let i = 0; i < n; i++) b.set(F.doc(db, 'users', uid, 'parts', String(i)), { d: text.slice(i * CHUNK, (i + 1) * CHUNK) });
-  for (let i = n; i < (cloud?.n || 0); i++) b.delete(F.doc(db, 'users', uid, 'parts', String(i)));
-  b.set(F.doc(db, 'users', uid), { n, at, size: text.length });
-  await b.commit();
-  setMeta({ at, dirty: false });
+/** Upload the documents that differ from the cloud's (or all of them), then the head that lists them. */
+async function upload(uid, cloud, all = false) {
+  const { db, F } = fb, { b, docs } = Ch.split(S.state), h = Ch.hashes(docs), at = Date.now();
+  const same = !all && cloud?.v === 2 && cloud.b === b ? id => cloud.h?.[id] === h[id] : () => false;
+  const ops = [];
+  for (const id of Ch.docIds(b)) if (!same(id)) ops.push(bt => bt.set(F.doc(db, 'users', uid, 'parts', id), { d: docs[id] }));
+  // Pieces of the first format, and chunks no longer used.
+  if (cloud && cloud.v !== 2) for (let i = 0; i < (cloud.n || 0); i++) ops.push(bt => bt.delete(F.doc(db, 'users', uid, 'parts', String(i))));
+  if (cloud?.v === 2) for (let i = b; i < cloud.b; i++) ops.push(bt => bt.delete(F.doc(db, 'users', uid, 'parts', 'c' + i)));
+  // Firestore batches hold up to 500 writes and 10 MiB, so big uploads go in several; the head is written last.
+  const size = Object.values(docs).reduce((a, t) => a + t.length, 0), per = Math.max(1, Math.min(400, Math.floor(ops.length * 3e6 / Math.max(1, size * 3))));
+  for (let i = 0; i < ops.length; i += per) { const bt = F.writeBatch(db); ops.slice(i, i + per).forEach(f => f(bt)); await bt.commit(); }
+  await F.setDoc(F.doc(db, 'users', uid), { v: 2, b, at, h, size });
+  setMeta({ at, dirty: false, b, h });
 }

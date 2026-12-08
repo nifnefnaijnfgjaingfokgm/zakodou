@@ -1,0 +1,52 @@
+# Automated checks on every upload: flashcard timing (Anki's own test cases), saved-progress upgrades
+# (with saves from every earlier version), sync chunks, download size, and a real-browser run that checks
+# IndexedDB, the load time on a slow connection and that the main pages show no errors.
+#
+# To publish the site only when these pass: in the repository's Settings → Pages, set Source to
+# "GitHub Actions", and in Settings → Secrets and variables → Actions → Variables, add DEPLOY_AFTER_TESTS = true.
+name: Check
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Unit tests (flashcard timing, progress upgrades, sync chunks)
+        run: node tests/run.mjs
+      - name: Download size
+        run: python3 tests/budget.py
+      - name: Real browser (IndexedDB, load time, errors)
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.49.1
+          npx playwright install --with-deps chromium
+          node tests/browser.mjs
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && vars.DEPLOY_AFTER_TESTS == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deploy
+        uses: actions/deploy-pages@v4

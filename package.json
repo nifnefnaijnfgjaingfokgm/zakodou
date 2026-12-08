@@ -1,0 +1,9 @@
+{
+  "name": "zakodou",
+  "private": true,
+  "description": "Only for the automated checks (tests/). The site itself needs no build step and no packages.",
+  "type": "module",
+  "scripts": {
+    "test": "node tests/run.mjs && python3 tests/budget.py"
+  }
+}

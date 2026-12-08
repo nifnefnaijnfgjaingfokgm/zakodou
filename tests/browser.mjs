@@ -1,0 +1,59 @@
+// Checks in a real browser (Chromium, through Playwright), run on GitHub before each upload:
+//   1. tests/index.html: every test, including the IndexedDB ones Node can't run;
+//   2. the home page on a slow mobile connection: it must show within the time budget, with no errors.
+// Run: npm install --no-save playwright && npx playwright install chromium && node tests/browser.mjs
+import { chromium } from 'playwright';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const SITE = fileURLToPath(new URL('..', import.meta.url)), PORT = 8399, BASE = `http://127.0.0.1:${PORT}/`;
+const LOAD_BUDGET_MS = 6000; // on the slow connection below
+// Roughly a slow 4G phone connection: 1.6 Mbit/s down, 750 kbit/s up, 150 ms round trip.
+const SLOW = { offline: false, latency: 150, downloadThroughput: 1.6e6 / 8, uploadThroughput: 750e3 / 8 };
+
+const server = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { cwd: SITE, stdio: 'ignore' });
+let failed = 0;
+const fail = msg => { failed++; console.log('FAIL  ' + msg); };
+try {
+  for (let i = 0; i < 50; i++) { try { await fetch(BASE); break; } catch { await new Promise(r => setTimeout(r, 200)); } }
+  const browser = await chromium.launch();
+
+  // 1. The test page.
+  {
+    const page = await browser.newPage();
+    await page.goto(BASE + 'tests/');
+    await page.waitForSelector('#summary', { timeout: 60000 });
+    const results = await page.evaluate(() => window.testResults);
+    for (const r of results) console.log(`${r.skipped ? 'skip' : r.pass ? 'pass' : 'FAIL'}  ${r.name}${r.error ? '\n      ' + r.error.split('\n')[0] : ''}`);
+    failed += results.filter(r => !r.pass).length;
+    await page.close();
+  }
+
+  // 2. The home page, as a first visit on a slow connection.
+  {
+    const context = await browser.newContext(), page = await context.newPage(), errors = [];
+    page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('pageerror', e => errors.push(String(e)));
+    // Firebase is only loaded for signed-in visitors; nothing outside this site should load on a first visit.
+    page.on('request', r => { const u = r.url(); if (!u.startsWith(BASE) && !/^(data|blob):/.test(u)) errors.push('unexpected request: ' + u); });
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', SLOW);
+    const t0 = Date.now();
+    await page.goto(BASE);
+    await page.waitForFunction(() => { const a = document.getElementById('app'); return a && a.children.length && !/^Loading/.test(a.textContent.trim()); }, null, { timeout: 30000 });
+    const ms = Date.now() - t0;
+    console.log(`${ms <= LOAD_BUDGET_MS ? 'ok  ' : 'OVER'}  home page shows in ${(ms / 1000).toFixed(1)} s on a slow connection (budget ${LOAD_BUDGET_MS / 1000} s)`);
+    if (ms > LOAD_BUDGET_MS) failed++;
+    // A few pages, to catch errors from the page modules.
+    for (const h of ['#/quiz', '#/games', '#/browse', '#/sets', '#/progress', '#/settings', '#/k/日']) {
+      await page.evaluate(x => { location.hash = x; }, h);
+      await page.waitForTimeout(600);
+    }
+    if (errors.length) errors.forEach(e => fail(e)); else console.log('ok    no errors on the main pages');
+    await context.close();
+  }
+  await browser.close();
+} catch (e) { fail(String(e?.stack || e)); }
+finally { server.kill(); }
+console.log(failed ? `\n${failed} problem(s)` : '\nAll browser checks passed');
+process.exit(failed ? 1 : 0);

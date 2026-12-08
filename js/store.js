@@ -1,9 +1,11 @@
-// Data loading, saved progress (localStorage) and flashcard scheduling (see srs.js).
-import * as R from './srs.js?v=20261207184143';
-const KEY = 'fude.v1';
+// Data loading, saved progress (see storage.js and items.js) and flashcard scheduling (see srs.js).
+import * as R from './srs.js?v=20261207231415';
+import * as Disk from './storage.js?v=20261207231415';
 const DEFAULTS = { newPerDay: 20, retention: 0.9, writing: true, level: 'N5', set: null, studySet: null, studySets: null, furigana: 'auto', v: 2 };
 export const ORDER = ['N5', 'N4', 'N3', 'N2', 'N1'];
-const fresh = () => ({ cards: {}, days: {}, quiz: { right: 0, total: 0 }, games: {}, hist: {}, challenge: { cur: null, log: [] }, learned: {}, notes: {}, marks: {}, settings: { ...DEFAULTS } });
+/** The format of saved progress. Bump it, and add a step to MIGRATIONS, whenever the format changes. */
+export const SCHEMA = 3;
+const fresh = () => ({ v: SCHEMA, cards: {}, days: {}, quiz: { right: 0, total: 0 }, games: {}, hist: {}, challenge: { cur: null, log: [] }, learned: {}, notes: {}, marks: {}, settings: { ...DEFAULTS } });
 
 export let state = fresh();
 export const data = { levels: [], kanji: [], by: new Map(), aux: {}, sets: [], setOf: new Map() };
@@ -14,9 +16,35 @@ export const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)}
 export const dayKey = (d = new Date(Date.now() - (+state?.settings?.srs?.rollover >= 0 ? +state.settings.srs.rollover : 4) * 3600e3)) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
+/* ---------- Upgrading saved progress ----------
+   Each step takes saved progress from the version before it to its own version. Steps only add or convert:
+   they never drop anything. The copy from before an upgrade is kept for 30 days (see storage.js). */
+/** The format version of saved progress (1 = the first; saves before version 3 kept it in settings.v). */
+export const versionOf = raw => !raw || typeof raw !== 'object' ? SCHEMA : +raw.v >= 3 ? +raw.v : raw.settings?.v >= 2 ? 2 : 1;
+const MIGRATIONS = {
+  // Version 2: furigana that was on now hides over kanji you know, and anyone who already has reviews keeps
+  // the scheduler they were using (FSRS is the default only for new learners).
+  2: raw => {
+    const st = raw.settings = raw.settings && typeof raw.settings === 'object' ? raw.settings : {};
+    if (st.furigana === true) st.furigana = 'auto';
+    const reviewed = Object.values(raw.cards || {}).some(c => c && (c.type || c.reps));
+    if (reviewed && !st.srs?.algo) st.srs = { ...st.srs, algo: 'sm2' };
+    st.v = 2;
+  },
+  // Version 3: the item model (items.js). Kanji cards keep their ids ("r:日", "w:日"), which are already
+  // "skill:item" ids, so nothing is renamed; the version moves to the top level, next to the cards.
+  3: raw => { raw.v = 3; },
+};
+/** Bring saved progress up to the current format (changes raw). */
+export function upgrade(raw) {
+  if (!raw || typeof raw !== 'object') return raw;
+  for (let v = versionOf(raw); v < SCHEMA; v++) MIGRATIONS[v + 1](raw);
+  return raw;
+}
 function merge(raw) {
   const s = fresh();
   if (raw && typeof raw === 'object') {
+    upgrade(raw);
     if (raw.cards && typeof raw.cards === 'object') s.cards = raw.cards;
     if (raw.days && typeof raw.days === 'object') s.days = raw.days;
     if (raw.hist && typeof raw.hist === 'object') s.hist = raw.hist;
@@ -27,25 +55,31 @@ function merge(raw) {
     Object.assign(s.quiz, raw.quiz);
     Object.assign(s.games, raw.games);
     Object.assign(s.settings, raw.settings);
-    // Saves from before version 2: furigana that was on now hides over kanji you know, and anyone who
-    // already has reviews keeps the scheduler they were using (FSRS is the default only for new learners).
-    if (!(raw.settings?.v >= 2)) {
-      if (s.settings.furigana === true) s.settings.furigana = 'auto';
-      const reviewed = Object.values(s.cards).some(c => c && (c.type || c.reps));
-      if (reviewed && !raw.settings?.srs?.algo) s.settings.srs = { ...s.settings.srs, algo: 'sm2' };
-      s.settings.v = 2;
-    }
+    s.v = Math.max(SCHEMA, +raw.v || 0);
+    // Anything this version doesn't know (saved by a newer one) is kept as it is.
+    for (const k of Object.keys(raw)) if (!(k in s)) s[k] = raw[k];
   }
   return s;
 }
 const saveHooks = new Set();
 /** Run fn after every save (account sync uses this). Returns a function that removes it. */
 export const onSave = fn => { saveHooks.add(fn); return () => saveHooks.delete(fn); };
+let warned = false;
+const cantSave = () => { if (!warned) { warned = true; alert('Your progress could not be saved: browser storage is full or turned off.'); } };
+Disk.onFail(cantSave);
 export function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(state)); }
-  catch { alert('Your progress could not be saved: browser storage is full or turned off.'); return false; }
+  if (!Disk.writeProgress(JSON.stringify(state))) { cantSave(); return false; }
   saveHooks.forEach(f => { try { f(); } catch (e) { console.error(e); } });
   return true;
+}
+/** Wait until saving has finished (before reloading the page). */
+export const whenSaved = Disk.whenSaved;
+/** The copy kept from before the last upgrade, while it's under 30 days old: { at, from } or null. */
+export async function upgradeBackup() { const b = await Disk.getBackup(); return b && { at: b.at, from: b.from }; }
+/** Put back the progress exactly as it was before the last upgrade (anything studied since is lost). */
+export async function undoUpgrade() {
+  const b = await Disk.getBackup(); if (!b) return false;
+  replaceState(b.raw); await Disk.whenSaved(); return true;
 }
 export function replaceState(raw) { state = merge(raw); for (const id in state.cards) state.cards[id] = R.migrate(state.cards[id]); return save(); }
 /** Progress that came from the account: replace this browser's copy, then let the page redraw. */
@@ -101,7 +135,12 @@ export const load = name => (cache[name] ??= loadSet(name).then(d => (ready[name
 
 export async function makeScheduler() { await R.fsrsScheduler(+state.settings.retention || 0.9); }
 export async function init() {
-  try { state = merge(JSON.parse(localStorage.getItem(KEY))); } catch { state = fresh(); }
+  const raw = await Disk.readProgress(), from = versionOf(raw);
+  // Keep the old copy before upgrading it, so the upgrade can be undone.
+  if (raw && from < SCHEMA) await Disk.keepBackup(raw, from).catch(e => console.error(e));
+  state = merge(raw);
+  if (raw && from < SCHEMA) save();
+  Disk.tidy().catch(() => {});
   data.levels = await get('levels.json');
   const have = data.levels.map(l => l.level);
   if (!have.includes(state.settings.level)) state.settings.level = have.at(-1);
