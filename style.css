@@ -87,7 +87,8 @@ a.chip:hover { border-color: var(--ai); } .chip b { font: 1.35rem var(--jp); } .
 .sent .jp { font-size: 1.2rem; line-height: 2.1; } .sent .jp button { all: unset; cursor: pointer; border-bottom: 1px dotted var(--soft); }
 .sent .jp button:hover, .sent .jp button.on { background: var(--ai-soft); } .sent .jp button:focus-visible { outline: 2px solid var(--ai); }
 .sent .gloss { min-height: 1.4em; color: var(--ai); font-size: .9rem; } mark { background: none; color: var(--shu); }
-.hide-furi rt { visibility: hidden; }
+.hide-furi rt, [data-furi=none] rt, [data-furi=auto] ruby.kf rt { visibility: hidden; }
+.fc-cue { font-size: 1.15rem; margin: -.2rem 0 .4rem; } .fc-cue b { font-size: 1.6rem; font-weight: 500; margin-left: .25rem; }
 
 .stage { max-width: 36rem; margin: 0 auto; text-align: center; }
 .big { font: 7.5rem/1.25 var(--jp-serif); margin: .3rem 0; } .big.word { font-size: 3.6rem; line-height: 1.5; } .big.en { font: 600 1.9rem/1.35 "Segoe UI", system-ui; padding: 1.6rem 0; }

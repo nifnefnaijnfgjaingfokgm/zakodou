@@ -1,7 +1,7 @@
 // Data loading, saved progress (localStorage) and flashcard scheduling (see srs.js).
-import * as R from './srs.js?v=20261207182331';
+import * as R from './srs.js?v=20261207184143';
 const KEY = 'fude.v1';
-const DEFAULTS = { newPerDay: 20, retention: 0.9, writing: true, level: 'N5', set: null, studySet: null, studySets: null, furigana: true };
+const DEFAULTS = { newPerDay: 20, retention: 0.9, writing: true, level: 'N5', set: null, studySet: null, studySets: null, furigana: 'auto', v: 2 };
 export const ORDER = ['N5', 'N4', 'N3', 'N2', 'N1'];
 const fresh = () => ({ cards: {}, days: {}, quiz: { right: 0, total: 0 }, games: {}, hist: {}, challenge: { cur: null, log: [] }, learned: {}, notes: {}, marks: {}, settings: { ...DEFAULTS } });
 
@@ -27,6 +27,14 @@ function merge(raw) {
     Object.assign(s.quiz, raw.quiz);
     Object.assign(s.games, raw.games);
     Object.assign(s.settings, raw.settings);
+    // Saves from before version 2: furigana that was on now hides over kanji you know, and anyone who
+    // already has reviews keeps the scheduler they were using (FSRS is the default only for new learners).
+    if (!(raw.settings?.v >= 2)) {
+      if (s.settings.furigana === true) s.settings.furigana = 'auto';
+      const reviewed = Object.values(s.cards).some(c => c && (c.type || c.reps));
+      if (reviewed && !raw.settings?.srs?.algo) s.settings.srs = { ...s.settings.srs, algo: 'sm2' };
+      s.settings.v = 2;
+    }
   }
   return s;
 }
@@ -270,10 +278,11 @@ const isFresh = c => !c || (!c.type && !c.pri);
 /** What's left today: learning cards due now, reviews due today (within the daily limit), and new cards. */
 export function queue(now = Date.now()) {
   const cfg = srs(), t = today(), dn = dayOf(now), end = R.dayStart(dn + 1, roll()), learn = [], review = [], extra = [];
-  let learnToday = 0;
+  let learnToday = 0, week = 0;
   for (const id in state.cards) {
     if (!usable(id) || !active(id)) continue;
     const c = state.cards[id], due = dueOf(c);
+    if ((c.type === 2 || c.dayLearn) && dayOf(due) > dn && dayOf(due) <= dn + 7) week++;
     if ((c.type === 1 || c.type === 3) && c.dayLearn) { if (dayOf(due) <= dn) review.push(id); }
     else if (c.type === 1 || c.type === 3) { if (due <= now) learn.push(id); if (due < end) learnToday++; }
     else if (c.type === 2) { if (dayOf(due) <= dn) review.push(id); }
@@ -286,11 +295,15 @@ export function queue(now = Date.now()) {
   review.sort(sorts[cfg.reviewOrder] || sorts.due);
   const revLeft = Math.max(0, (+cfg.maxReviews || 0) + (t.xr || 0) - (t.rv || 0));
   review.splice(revLeft);
-  let newLeft = Math.max(0, (+state.settings.newPerDay || 0) + (t.xn || 0) - (t.n || 0));
+  // Each new card brings 5 to 10 reviews in its first month, so when the reviews due today or the daily
+  // average for the coming week pass 5 times the new-card limit, fewer new cards come (none at 10 times).
+  const perDay = +state.settings.newPerDay || 0, load = Math.max(review.length, Math.round(week / 7));
+  const slowed = cfg.newThrottle !== 'off' && perDay > 0 && load > perDay * 5 ? Math.max(0, Math.round(perDay * (2 - load / (perDay * 5)))) : perDay;
+  let newLeft = Math.max(0, slowed + (t.xn || 0) - (t.n || 0));
   if (cfg.newIgnoresLimit !== 'on') newLeft = Math.min(newLeft, Math.max(0, revLeft - review.length));
   const fresh = studyKanji().map(k => 'r:' + k.c).filter(id => isFresh(state.cards[id]) && active(id));
   if (cfg.newOrder === 'random') fresh.sort((a, b) => R.seeded(a) - R.seeded(b));
-  return { learn, review, neu: [...extra, ...fresh.slice(0, newLeft)], learnToday: Math.max(learnToday, learn.length) };
+  return { learn, review, neu: [...extra, ...fresh.slice(0, newLeft)], learnToday: Math.max(learnToday, learn.length), slowed: slowed < perDay ? { to: slowed, from: perDay, load } : null };
 }
 export const dueCards = () => { const q = queue(); return [...q.learn, ...q.review]; };
 export const newCards = () => queue().neu;
@@ -442,11 +455,31 @@ export function status(c) {
 }
 /** The key of a study day (a day starts at the rollover hour), counted from today: 0 today, -1 yesterday, 1 tomorrow. */
 export const dayKeyAt = offset => dayKey(new Date(R.dayStart(dayOf(Date.now()) + offset, roll()) + 3600e3));
-/** Days in a row with reviews, ending today (or yesterday, if nothing yet today). */
-export function streak() {
-  let i = state.days[dayKeyAt(0)]?.r ? 0 : -1, n = 0;
-  while (state.days[dayKeyAt(i)]?.r) { n++; i--; }
+/**
+ * Study days in a row, ending today (or yesterday, if nothing yet today). Forgiving: one rest day a week
+ * doesn't break it, but two missed days in a row, or two within a week, do. studied(key) says if a day counts.
+ */
+export function runOf(studied) {
+  let i = studied(dayKeyAt(0)) ? 0 : -1, n = 0, rest = null;
+  for (; i > -36500; i--) {
+    if (studied(dayKeyAt(i))) { n++; continue; }
+    if (!n || (rest !== null && rest - i < 7) || !studied(dayKeyAt(i - 1))) break;
+    rest = i;
+  }
   return n;
+}
+export const streak = () => runOf(k => state.days[k]?.r);
+// Share of newspaper kanji covered by the most common N kanji (widely cited counts: the top 500 cover
+// about 80%, the top 1,000 about 94%, the top 2,000 over 99%).
+const CURVE = [[0, 0], [10, 0.11], [100, 0.40], [200, 0.55], [500, 0.80], [1000, 0.94], [1500, 0.98], [2000, 0.995], [2500, 0.999]];
+const curveAt = r => { for (let i = 1; i < CURVE.length; i++) { const [r1, c1] = CURVE[i], [r0, c0] = CURVE[i - 1]; if (r <= r1) return c0 + (c1 - c0) * (r - r0) / (r1 - r0); } return CURVE.at(-1)[1]; };
+/** About how much of the kanji in everyday newspaper text the kanji passing pred cover, from each kanji's
+ *  newspaper frequency rank. Kanji without a rank share what's left (well under 1%). */
+export function coverage(pred) {
+  const unranked = data.kanji.filter(k => !k.f).length, rest = Math.max(0, 1 - curveAt(2500));
+  let mine = 0;
+  for (const k of data.kanji) if (pred(k)) mine += k.f ? curveAt(k.f) - curveAt(k.f - 1) : rest / Math.max(1, unranked);
+  return Math.min(1, mine);
 }
 /** Reviews due on each of the next days (study days), as the queue would show them: suspended, learned
  *  and turned-off cards are left out. */

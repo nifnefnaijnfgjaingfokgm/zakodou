@@ -1,12 +1,12 @@
 // Challenge mode: one kanji through a number of stages, picked at random (and in random order) from the
 // tests and games ticked in the challenge options. Stages can be skipped and come back to.
-import * as S from './store.js?v=20261207182331';
-import * as D from './draw.js?v=20261207182331';
-import { buildSearch } from './puzzles.js?v=20261207182331';
-import { bounceBoard } from './match.js?v=20261207182331';
-import { swimStage, fishingStage, chaseStage } from './fishgames.js?v=20261207182331';
-import * as Sim from './similar.js?v=20261207182331';
-import { layout } from './games.js?v=20261207182331';
+import * as S from './store.js?v=20261207184143';
+import * as D from './draw.js?v=20261207184143';
+import { buildSearch } from './puzzles.js?v=20261207184143';
+import { bounceBoard } from './match.js?v=20261207184143';
+import { swimStage, fishingStage, chaseStage } from './fishgames.js?v=20261207184143';
+import * as Sim from './similar.js?v=20261207184143';
+import { layout } from './games.js?v=20261207184143';
 const { data, esc, shuffle } = S;
 const toH = s => wanakana.toHiragana(s, { passRomaji: true });
 const toHira = S.typedKana;
@@ -104,11 +104,11 @@ export async function challenge({ app, link }) {
   const st = store(), cur = st.cur && !st.cur.finished ? st.cur : null;
   const log = st.log.slice(-12).reverse(), passed = st.log.filter(x => x.done).length, perfect = st.log.filter(x => x.done && x.perfect).length;
   const days = new Set(st.log.filter(x => x.done).map(x => x.date));
-  let streak = 0; for (let i = days.has(S.dayKeyAt(0)) ? 0 : -1; days.has(S.dayKeyAt(i)); i--) streak++;
+  const streak = S.runOf(k => days.has(k));
   const o = options(), q = new URLSearchParams(location.hash.split('?')[1] || '').get('k'), focus = q && data.by.has(q) ? q : null;
   app.innerHTML = `<h1>Challenge</h1>
     <p class="muted" id="cintro">${intro(o)}</p>
-    <div class="stats"><div class="stat"><b>${passed}</b>challenges passed</div><div class="stat"><b>${perfect}</b>with no mistakes</div><div class="stat"><b>${streak}</b>day streak</div></div>
+    <div class="stats"><div class="stat"><b>${passed}</b>challenges passed</div><div class="stat"><b>${perfect}</b>with no mistakes</div><div class="stat" title="Days in a row with a passed challenge. One rest day a week doesn't break it."><b>${streak}</b>day streak</div></div>
     <div class="card"><h2>${cur ? `Continue: <span lang="ja">${esc(cur.c)}</span>` : 'Start a challenge'}</h2>
       ${cur ? `<p>${cur.stages.filter(x => x.done).length} of ${cur.stages.length} stages done.</p>` : `<p class="muted">The kanji comes from your study sets (${esc(S.setsLabel())}), favouring ones you haven't been challenged on yet.</p>`}
       <p class="row">${focus && cur?.c !== focus ? `<button class="btn main" id="thisk">Challenge <span lang="ja">${esc(focus)}</span></button>` : ''}${cur ? `<button class="btn ${focus && cur.c !== focus ? '' : 'main'}" id="resume">Continue${focus && cur.c !== focus ? ` <span lang="ja">${esc(cur.c)}</span>` : ''}</button><button class="btn" id="fresh">Start a different one</button>`

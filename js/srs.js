@@ -1,9 +1,11 @@
-// Flashcard scheduling that works like Anki's default scheduler (SM-2 with learning steps, ease and
-// fuzz), with the same deck options. FSRS is available as an option, like Anki's FSRS switch.
+// Flashcard scheduling that works like Anki: FSRS (on by default, as the research recommends) or Anki's
+// older default scheduler (SM-2 with learning steps, ease and fuzz), with the same deck options.
 // Pure functions: no saved state lives here.
 
 export const SRS_DEFAULTS = {
-  algo: 'sm2', rollover: 4,
+  algo: 'fsrs', rollover: 4,
+  // Not in Anki: slow new cards when reviews pile up; show a common word on reading cards
+  newThrottle: 'on', cardWord: 'on',
   // Daily limits
   maxReviews: 200, newIgnoresLimit: 'off', loadBalancer: 'on',
   // New cards

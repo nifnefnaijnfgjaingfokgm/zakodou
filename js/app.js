@@ -1,16 +1,16 @@
-import * as S from './store.js?v=20261207182331';
-import * as D from './draw.js?v=20261207182331';
-import * as G from './games.js?v=20261207182331';
-import * as M from './match.js?v=20261207182331';
-import * as P from './puzzles.js?v=20261207182331';
-import * as H from './handwrite.js?v=20261207182331';
-import * as C from './challenge.js?v=20261207182331';
-import * as R from './srs.js?v=20261207182331';
-import * as Acc from './account.js?v=20261207182331';
-import * as F from './fish.js?v=20261207182331';
-import * as FG from './fishgames.js?v=20261207182331';
-import * as Sim from './similar.js?v=20261207182331';
-import * as Pf from './prefs.js?v=20261207182331';
+import * as S from './store.js?v=20261207184143';
+import * as D from './draw.js?v=20261207184143';
+import * as G from './games.js?v=20261207184143';
+import * as M from './match.js?v=20261207184143';
+import * as P from './puzzles.js?v=20261207184143';
+import * as H from './handwrite.js?v=20261207184143';
+import * as C from './challenge.js?v=20261207184143';
+import * as R from './srs.js?v=20261207184143';
+import * as Acc from './account.js?v=20261207184143';
+import * as F from './fish.js?v=20261207184143';
+import * as FG from './fishgames.js?v=20261207184143';
+import * as Sim from './similar.js?v=20261207184143';
+import * as Pf from './prefs.js?v=20261207184143';
 const { data, esc } = S;
 const app = document.getElementById('app'), qInput = document.getElementById('q');
 let keys = null, token = 0;
@@ -27,7 +27,13 @@ function confirmTwice(btn, yesText, say, warning, action) {
     clearTimeout(btn._t); btn._t = setTimeout(() => { delete btn.dataset.sure; btn.innerHTML = label; btn.classList.remove('danger'); }, 6000);
   };
 }
-const ruby = parts => parts.map(([t, r]) => r ? `<ruby>${esc(t)}<rt>${esc(r)}</rt></ruby>` : esc(t)).join('');
+const KANJI_RE = /[\u3400-\u9fff\uf900-\ufaff\u{20000}-\u{2ffff}々]/u;
+const knownText = t => [...t].every(ch => !KANJI_RE.test(ch) || ch === '々' || S.status(ch) === 'known');
+const ruby = parts => parts.map(([t, r]) => r ? `<ruby${knownText(t) ? ' class="kf"' : ''}>${esc(t)}<rt>${esc(r)}</rt></ruby>` : esc(t)).join('');
+/** Furigana setting: 'auto' (only over kanji you don't know yet), true (all), false (none). */
+const furiMode = () => S.state.settings.furigana === 'auto' ? 'auto' : S.state.settings.furigana ? 'all' : 'none';
+const FURI = [['auto', 'Only over kanji I don\'t know yet'], ['all', 'Over every kanji'], ['none', 'Hidden']];
+const setFuri = v => { S.state.settings.furigana = v === 'auto' ? 'auto' : v === 'all'; S.save(); };
 const link = c => `#/k/${encodeURIComponent(c)}`;
 const tile = (c, cls = '') => `<a class="tile ${S.status(c)} ${cls}" lang="ja" href="${link(c)}" title="${esc(data.by.get(c)?.m[0] || '')}">${esc(c)}</a>`;
 const say = t => `<button class="icon" data-say="${esc(t)}" aria-label="Listen to ${esc(t)}">🔊</button>`;
@@ -87,10 +93,11 @@ function home(jump) {
   <div class="card fishcard" id="fishcard">${fishCard()}</div>
   <div class="stats">
     <div class="stat"><b id="st-due">${due}</b>reviews due</div><div class="stat"><b id="st-new">${fresh}</b>new kanji ready</div>
-    <div class="stat"><b id="st-streak">${S.streak()}</b>day streak</div><div class="stat"><b id="st-done">${t.r}</b>reviews today</div>
+    <div class="stat" title="Days in a row you've reviewed. One rest day a week doesn't break it."><b id="st-streak">${S.streak()}</b>day streak</div><div class="stat"><b id="st-done">${t.r}</b>reviews today</div>
     <div class="stat"><b>${q.total ? Math.round(q.right / q.total * 100) + '%' : '—'}</b>quiz accuracy</div>
   </div>
   <div class="row fc-tools"><button class="btn small" id="cstudy">Custom study</button><a class="btn small" href="#/settings?s=cards">Options</a><span class="small muted fc-legend"><span class="cnt-n">New</span> + <span class="cnt-l">Learning</span> + <span class="cnt-r">To review</span></span></div>
+  ${slowNote()}
   <section id="fc" aria-label="Flashcards"></section>
   <div class="card row"><span class="muted small">More practice:</span>
     <a class="btn" href="#/challenge">Take a challenge</a><a class="btn" href="#/quiz">Take a quiz</a><a class="btn" href="#/games">Games</a><a class="btn" href="#/draw">Practise writing</a></div>
@@ -99,7 +106,8 @@ function home(jump) {
       <p class="small muted">${ks.length > shown.length ? `Showing ${shown.length} of ${ks.length} kanji not yet known. ` : ''}${p.known} known · ${p.learning} learning · ${p.fresh} not started. New flashcards come from here.</p>`; })()}</div>
   <div class="card"><h2>All levels</h2>
     <div class="bar" role="img" aria-label="${known} known, ${learning} learning, of ${total}"><i class="a" style="width:${known / total * 100}%"></i><i class="b" style="width:${learning / total * 100}%"></i></div>
-    <p class="small muted">${known} known (interval of 3+ weeks, or marked as learned) · ${learning} learning · ${total - known - learning} not started</p></div>
+    <p class="small muted">${known} known (interval of 3+ weeks, or marked as learned) · ${learning} learning · ${total - known - learning} not started</p>
+    <p>${coverageText()}</p></div>
   <div class="grid2"><div class="card"><h2>Last 26 weeks</h2><div class="heat">${cells.join('')}</div></div>
   <div class="card"><h2>Coming up</h2>${week.map(([n, c]) => `<div class="row" style="justify-content:space-between"><span>${n}</span><span class="muted">${c} review${c === 1 ? '' : 's'}</span></div>`).join('')}</div></div>`;
   // Flashcards run inside the page; the numbers at the top follow along.
@@ -146,8 +154,10 @@ async function kanjiPage(c) {
   if (me !== token) return;
   const d = det[c], i = data.kanji.indexOf(k), prev = data.kanji[i - 1], next = data.kanji[i + 1], st = S.status(c);
   S.viewed(c);
-  const look = data.kanji.filter(o => o !== k).map(o => [o.c, o.k.filter(p => k.k.includes(p)).length / new Set([...o.k, ...k.k]).size || 0])
-    .filter(x => x[1] >= 0.5).sort((a, b) => b[1] - a[1]).slice(0, 10).map(x => x[0]);
+  // Easy to confuse with: the closest stroke shapes first, then kanji that share most of their parts.
+  const parts = data.kanji.filter(o => o !== k).map(o => [o.c, o.k.filter(p => k.k.includes(p)).length / new Set([...o.k, ...k.k]).size || 0])
+    .filter(x => x[1] >= 0.5).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+  const look = [...new Set([...(k.v || []).slice(0, 8), ...parts])].filter(x => data.by.has(x)).slice(0, 10);
   const hi = html => html.replaceAll(c, `<mark>${c}</mark>`);
   app.innerHTML = `<div class="card hero"><div id="box"></div><div>
       <p class="meanings">${esc(k.m.join(', '))}</p>${readings(k)}
@@ -173,7 +183,7 @@ async function kanjiPage(c) {
      <p class="small muted">These share a part with this kanji and can also be read <span lang="ja">${esc(d.fam[1])}</span>.</p><div class="chips">${d.fam[2].map(chip).join('')}</div></div>` : ''}
   ${look.length ? `<div class="card"><h2>Easy to confuse with</h2><div class="chips">${look.map(chip).join('')}</div></div>` : ''}
   <div class="card"><h2>Words</h2>${d.w.length ? wordList(d.w) : '<p class="muted">No common words. This kanji is mostly used in names.</p>'}</div>
-  <div class="card" id="sents"><div class="row" style="justify-content:space-between"><h2>Sentences</h2><button class="btn small" id="furi"></button></div>
+  <div class="card" id="sents"><div class="row" style="justify-content:space-between"><h2>Sentences</h2><label class="small">Furigana <select id="furi">${FURI.map(([v, t]) => `<option value="${v}" ${v === furiMode() ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
     ${d.x.length ? '<p class="small muted">Select an underlined word for its meaning. Furigana is generated automatically and can be wrong.</p>' : '<p class="muted">No example sentences for this kanji.</p>'}
     ${d.x.map(id => { const s = sents[id], plain = s.j.map(t => typeof t === 'string' ? t : t[0].map(p => p[0]).join('')).join('');
       return `<div class="sent"><div class="jp" lang="ja">${s.j.map(t => typeof t === 'string' ? hi(esc(t)) : `<button data-gloss="${esc(`${t[1]}（${t[2]}）: ${t[3]}`)}">${hi(ruby(t[0]))}</button>`).join('')}${say(plain)}</div>
@@ -198,8 +208,8 @@ async function kanjiPage(c) {
   if (learnBtn) confirmTwice(learnBtn, 'Yes, mark as learned', t => S.tell(app.querySelector('#kmsg'), t), 'Learned kanji are left out of every exercise and review until you re-add them. Press again to confirm.', () => { S.learn(c); after('Marked as learned. It won\'t come up again until you re-add it.'); });
   app.querySelector('#relearn')?.addEventListener('click', () => { S.addKanji(c); after('Back in your study list.'); });
   const box = app.querySelector('#sents'), furi = app.querySelector('#furi');
-  const paint = () => { box.classList.toggle('hide-furi', !S.state.settings.furigana); furi.textContent = S.state.settings.furigana ? 'Hide furigana' : 'Show furigana'; };
-  furi.onclick = () => { S.state.settings.furigana = !S.state.settings.furigana; S.save(); paint(); }; paint();
+  const paint = () => { box.dataset.furi = furiMode(); };
+  furi.onchange = () => { setFuri(furi.value); paint(); }; paint();
   box.onclick = e => { const b = e.target.closest('[data-gloss]'); if (!b) return;
     const s = b.closest('.sent'); s.querySelectorAll('.on').forEach(x => x.classList.remove('on')); b.classList.add('on'); s.querySelector('.gloss').textContent = b.dataset.gloss; };
 }
@@ -327,6 +337,8 @@ async function study(root, onChange = () => {}, practice = null) {
       return;
     }
     const c = id.slice(2), k = data.by.get(c), write = id[0] === 'w', card = S.cardOf(id), type = card?.type || 0, cfg = S.srs();
+    // A common word with this kanji, rotating through the five most common, so readings are learned through words.
+    const cues = write || cfg.cardWord === 'off' ? [] : S.gameWords(c, det).filter(w => w.w.length > 1 && w.w.includes(c)).slice(0, 5), cue = cues.length ? cues[(card?.reps || 0) % cues.length] : null;
     const q = practice ? null : S.queue(), fl = card?.flag ? S.FLAGS[card.flag] : null, note = S.noteOf(c);
     const counts = practice ? `<span>${esc(practice.label)} · ${list.length} left</span>`
       : `<span class="cnt-n ${!type ? 'cur' : ''}" title="New">${q.neu.length}</span> + <span class="cnt-l ${type === 1 || type === 3 ? 'cur' : ''}" title="Learning">${q.learnToday}</span> + <span class="cnt-r ${type === 2 ? 'cur' : ''}" title="To review">${q.review.length}</span>`;
@@ -337,7 +349,7 @@ async function study(root, onChange = () => {}, practice = null) {
         <span class="row" style="gap:.5rem">${auto ? '<span class="tag green">Auto advance</span>' : ''}<span class="muted small fc-timer" id="timer" ${cfg.showTimer === 'on' ? '' : 'hidden'}>0:00</span></span></div>
       ${write ? `<p class="big en">${esc(k.m.slice(0, 3).join(', '))}</p><p lang="ja" class="muted">${esc([...k.on.map(S.kana), ...k.kun.map(S.kunText)].slice(0, 4).join('、'))}</p><div id="box"></div><p class="msg" id="msg" aria-live="polite"></p>
         <p class="row" style="justify-content:center" id="wtools"><button class="btn small" id="whint">Hint: next stroke</button><button class="btn small" id="wagain">Start over</button></p>`
-        : `<p class="big" lang="ja">${esc(c)}</p><p class="muted">What does it mean, and how is it read?</p>`}
+        : `<p class="big" lang="ja">${esc(c)}</p>${cue ? `<p class="fc-cue">as in <b lang="ja">${esc(cue.w)}</b></p>` : ''}<p class="muted">What does it mean, and how is it read${cue ? ' (here and in the word)' : ''}?</p>`}
       <div id="back"></div>
       <div class="fc-bar">
         <button class="btn small" id="edit" title="Your own note for this kanji (E)">Edit</button>
@@ -357,7 +369,7 @@ async function study(root, onChange = () => {}, practice = null) {
     if (write) { const msg = $('#msg'); svg = D.makeBox('Drawing area'); $('#box').append(svg);
       const wp = D.practice(svg, strokes[c], { guide: false, onMessage: (t, ok) => S.tell(msg, t, ok), onDone: () => flip() });
       $('#whint').onclick = () => wp.hint(); $('#wagain').onclick = () => wp.restart(true); }
-    const word = () => det[c]?.w?.[0]?.w || c;
+    const word = () => cue?.w || det[c]?.w?.[0]?.w || c;
     // After a menu action: the same card again (keeping the answer shown) or the next card.
     const after = (text, again) => show(again ? id : undefined, text, again && flipped);
     const grade = g => {
@@ -372,7 +384,7 @@ async function study(root, onChange = () => {}, practice = null) {
       if (cfg.stopTimer === 'on') stop();
       const labels = practice ? null : S.previewLabels(id);
       $('#back').innerHTML = `<p class="meanings">${esc(k.m.join(', '))}</p>
-        <div style="text-align:left">${readings(k)}${wordList(det[c].w.slice(0, 3))}</div>
+        <div style="text-align:left">${readings(k)}${wordList(cue ? [cue, ...det[c].w.filter(w => w.w !== cue.w)].slice(0, 3) : det[c].w.slice(0, 3))}</div>
         ${note ? `<div class="fc-note"><b>Your note</b><p>${esc(note).replace(/\n/g, '<br>')}</p></div>` : ''}
         <p class="small"><a href="${link(c)}">Full page</a></p>`;
       $('#ans').innerHTML = `<div class="grades">${['Again', 'Hard', 'Good', 'Easy'].map((n, i) => `<button class="btn g${i + 1}" data-g="${i + 1}"><small>${labels ? labels[i + 1] : practice ? (i ? 'done' : 'again') : ''}</small>${n} <kbd>${i + 1}</kbd></button>`).join('')}</div>`;
@@ -528,6 +540,18 @@ function customStudy(root, onChange) {
   };
 }
 
+/** How much everyday text your kanji cover: the honest measure of progress. */
+function coverageText() {
+  const known = S.coverage(k => S.status(k.c) === 'known'), started = S.coverage(k => S.status(k.c) !== 'new'), p = x => Math.round(x * 100) + '%';
+  return `The kanji you know cover <b>about ${p(known)}</b> of the kanji in everyday newspaper text${started > known + 0.005 ? ` (${p(started)} with the ones you're learning)` : ''}.
+    <span class="small muted">An estimate from how often each kanji appears in newspapers.</span>`;
+}
+/** Shown when new cards are slowed down because reviews are piling up. */
+function slowNote() {
+  const s = S.queue().slowed;
+  return s ? `<p class="card small" id="slow">Fewer new kanji today: <b>${s.to}</b> instead of ${s.from}, because about ${s.load} reviews a day are due. Clearing reviews brings new kanji back. <a href="#/settings?s=cards">Change this</a></p>` : '';
+}
+
 /* ---------- Quiz ---------- */
 export function makeQuestion(type, k, det) {
   // Wrong answers come from the same level, so an N1 quiz only shows N1 kanji and words.
@@ -605,6 +629,16 @@ async function quiz() {
 /* ---------- Settings and about ---------- */
 /* ---------- Flashcard options: the same groups and options as Anki's deck options ---------- */
 const ONOFF = [['on', 'On'], ['off', 'Off']];
+// FSRS's forgetting curve: the interval for retention r grows with r^(-2) - 1, so reviews per day shrink with it.
+const workload = r => (0.9 ** -2 - 1) / (r ** -2 - 1);
+const workText = r => r === 0.9 ? 'the usual number of reviews' : `about ${workload(r) < 1 ? Math.round((1 - workload(r)) * 100) + '% fewer' : Math.round((workload(r) - 1) * 100) + '% more'} reviews than 90%`;
+/** Reviews a day for the cards you have now, at retention r. Starts from today's intervals, assumed to be at 90%. */
+function retEstimate(r) {
+  let perDay = 0;
+  for (const id in S.state.cards) { const c = S.state.cards[id]; if (c?.type === 2 && !c.susp) perDay += 1 / Math.max(1, c.ivl || 1); }
+  if (perDay < 1) return 'Once you have review cards, this shows how many reviews a day each choice would mean for you.';
+  return `For your cards now: about ${Math.round(perDay * workload(r))} reviews a day at ${Math.round(r * 100)}% (an estimate; new cards add more).`;
+}
 function cardsSection() {
   const F = S.srs(), s = S.state.settings, sel = (id, opts, cur, attr = '') => `<select id="${id}" ${attr}>${opts.map(([v, t]) => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
   const field = (label, hint, ctl, id) => `<div class="field"><label ${id ? `for="${id}"` : ''}>${label}${hint ? `<br><span class="small muted">${hint}</span>` : ''}</label>${ctl}</div>`;
@@ -613,11 +647,12 @@ function cardsSection() {
   const steps = (key, label, hint) => field(label, hint, `<input type="text" id="o-${key}" data-srs="${key}" data-steps value="${esc(F[key])}" autocomplete="off" spellcheck="false" style="max-width:12rem">`, 'o-' + key);
   const group = (title, body, help) => `<h3>${title}</h3>${help ? `<p class="small muted">${help}</p>` : ''}${body}`;
   const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  return `<section class="card opts" id="s-cards"><h2>Flashcards</h2><p class="muted small">The same options as Anki's deck options. The defaults are Anki's defaults.</p>
+  return `<section class="card opts" id="s-cards"><h2>Flashcards</h2><p class="muted small">The same options as Anki's deck options, with Anki's defaults, except that FSRS is on (research shows it schedules better) and two extras marked “not in Anki”.</p>
     ${group('Daily limits', `
       ${field('New cards/day', 'New kanji started each day', `<span class="count"><input type="number" id="npd" min="0" max="9999" value="${+s.newPerDay}" inputmode="numeric"><span class="muted small">0 to 9999</span></span>`, 'npd')}
       ${num('maxReviews', 'Maximum reviews/day', 'Review cards shown each day at most', 0, 9999)}
-      ${pick('newIgnoresLimit', 'New cards ignore review limit', 'When off, new cards stop once the review limit is reached', ONOFF)}`)}
+      ${pick('newIgnoresLimit', 'New cards ignore review limit', 'When off, new cards stop once the review limit is reached', ONOFF)}
+      ${pick('newThrottle', 'Slow down new cards when reviews pile up', 'Not in Anki. When reviews due (today, or a day on average over the next week) pass 5 times your new cards/day, fewer new cards come, and none at 10 times', ONOFF)}`)}
     ${group('New cards', `
       ${steps('learnSteps', 'Learning steps', 'Delays before a new card graduates, like 1m 10m (s, m, h, d)')}
       ${num('graduating', 'Graduating interval', 'Days until the next review after the last learning step', 1, 365)}
@@ -631,10 +666,12 @@ function cardsSection() {
       ${pick('leechAction', 'Leech action', '', [['tag', 'Tag only'], ['suspend', 'Suspend card']])}`)}
     ${group('Display order', `
       ${pick('newReviewOrder', 'New/review order', '', [['mix', 'Mix with reviews'], ['after', 'Show after reviews'], ['before', 'Show before reviews']])}
-      ${pick('reviewOrder', 'Review sort order', '', [['due', 'Due date, then random'], ['random', 'Random'], ['asc', 'Ascending intervals'], ['desc', 'Descending intervals'], ['overdue', 'Relative overdueness']])}`)}
+      ${pick('reviewOrder', 'Review sort order', '', [['due', 'Due date, then random'], ['random', 'Random'], ['asc', 'Ascending intervals'], ['desc', 'Descending intervals'], ['overdue', 'Relative overdueness']])}
+      ${pick('cardWord', 'Word on reading cards', 'Not in Anki. Shows a common word with the kanji (without its reading), a different one each review, so you learn readings through words', ONOFF)}`)}
     ${group('FSRS', `
-      ${pick('algo', 'FSRS', 'Off uses Anki\'s default scheduler (SM-2). On uses FSRS, which gives longer intervals', ONOFF.map(([v, t]) => [v === 'on' ? 'fsrs' : 'sm2', t]))}
-      ${field('Desired retention', 'Used when FSRS is on. Higher means more reviews', sel('ret', [.8, .85, .9, .95].map(v => [v, v * 100 + '%']), s.retention), 'ret')}`)}
+      ${pick('algo', 'FSRS', 'On (recommended) predicts when you would forget each kanji, so you reach your target with fewer reviews. Off uses Anki\'s older default scheduler (SM-2)', ONOFF.map(([v, t]) => [v === 'on' ? 'fsrs' : 'sm2', t]))}
+      ${field('Desired retention', 'How much you want to remember when a card comes back. 85–90% is the most efficient range; higher costs many more reviews', sel('ret', [.8, .85, .9, .95].map(v => [v, `${v * 100}% · ${workText(v)}`]), s.retention), 'ret')}
+      <p class="small muted" id="ret-est">${retEstimate(+s.retention || 0.9)}</p>`)}
     ${group('Burying', pick('burySiblings', 'Bury siblings', 'After you answer a kanji\'s reading card, its writing card waits until tomorrow (and the other way round)', ONOFF))}
     ${group('Audio', pick('autoAudio', 'Read the answer aloud automatically', 'Says the kanji\'s first word when the answer is shown. R replays it', ONOFF))}
     ${group('Timers', `
@@ -662,7 +699,7 @@ function cardsSection() {
 function wireCards(app, settings) {
   const s = S.state.settings, $ = q => app.querySelector(q), msg = (t, ok = true) => S.tell($('#omsg'), t, ok);
   $('#npd').onchange = e => { s.newPerDay = Math.min(9999, Math.max(0, Math.round(+e.target.value) || 0)); e.target.value = s.newPerDay; S.save(); };
-  $('#ret').onchange = async e => { s.retention = +e.target.value; S.save(); await S.makeScheduler(); };
+  $('#ret').onchange = async e => { s.retention = +e.target.value; S.save(); $('#ret-est').textContent = retEstimate(s.retention); await S.makeScheduler(); };
   $('#wr').onchange = e => { s.writing = !!e.target.value; S.save(); };
   app.querySelectorAll('#s-cards [data-srs]').forEach(el => el.onchange = () => {
     const key = el.dataset.srs, label = el.closest('.field').querySelector('label').childNodes[0].textContent.trim();
@@ -714,7 +751,7 @@ function settings(jump, tab) {
    ${cardsSection()}
    <section class="card" id="s-display"><h2>Readings</h2><p class="muted small">How readings and sentences are shown and spoken.</p>
     <div class="field"><label for="hon">On'yomi readings<br><span class="small muted">Chinese-derived readings, like ニチ in 日</span></label>${sel('hon', [['', 'Katakana (ニチ)'], ['1', 'Hiragana (にち)']], s.hiraganaOn ? '1' : '')}</div>
-    <div class="field"><label for="fur">Furigana in example sentences<br><span class="small muted">Small readings above the kanji</span></label>${sel('fur', [['1', 'Show'], ['', 'Hide']], s.furigana ? '1' : '')}</div>
+    <div class="field"><label for="fur">Furigana in example sentences<br><span class="small muted">Small readings under the kanji. Over kanji you know (3+ week interval, or learned) they can be left off, so you practise reading them</span></label>${sel('fur', FURI, furiMode())}</div>
     <div class="field"><label for="g-speech">Pronunciation buttons<br><span class="small muted">The 🔊 buttons that read Japanese aloud</span></label>${sel('g-speech', [['on', 'On'], ['off', 'Off']], G.speech)}</div>
     <div class="field"><label for="g-rate">Speaking speed</label><span class="range"><input type="range" id="g-rate" min="0.5" max="1.5" step="0.1" value="${G.rate}"><output id="g-rate-v">${(+G.rate).toFixed(1)}×</output><button class="btn small" id="g-test" type="button">Try it</button></span></div>
     <div class="field"><label for="g-voice">Voice<br><span class="small muted">Japanese voices installed on this device</span></label><select id="g-voice"></select></div>
@@ -743,7 +780,7 @@ function settings(jump, tab) {
   app.querySelectorAll('[data-nav]').forEach(b => b.onchange = () => Pf.setGeneral('nav', [...app.querySelectorAll('[data-nav]')].filter(x => x.checked).map(x => x.dataset.nav)));
   $$('#g-strokes').onchange = e => Pf.setGeneral('strokeNums', e.target.value);
   $$('#g-reset').onclick = () => { Pf.resetGeneral(); settings('general'); S.tell(app.querySelector('#gmsg'), 'General settings are back to their defaults.', true); };
-  $$('#r-reset').onclick = () => { delete s.hiraganaOn; s.furigana = true; Pf.resetSpeech(); S.save(); settings('display'); S.tell(app.querySelector('#rmsg'), 'Reading settings are back to their defaults.', true); };
+  $$('#r-reset').onclick = () => { delete s.hiraganaOn; s.furigana = 'auto'; Pf.resetSpeech(); S.save(); settings('display'); S.tell(app.querySelector('#rmsg'), 'Reading settings are back to their defaults.', true); };
   // Appearance: each control applies at once
   for (const [id, key] of [['l-theme', 'theme'], ['l-kfont', 'kanjiFont'], ['l-jfont', 'jpFont'], ['l-width', 'width'], ['l-density', 'density'], ['l-corners', 'corners'], ['l-motion', 'motion'], ['l-keys', 'keys']])
     $$('#' + id).onchange = e => Pf.setLook(key, e.target.value);
@@ -762,12 +799,12 @@ function settings(jump, tab) {
   voices(); if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = voices;
   $$('#g-voice').onchange = e => Pf.setGeneral('voice', e.target.value);
   confirmTwice($$('#rset'), 'Yes, reset all settings', t => S.tell(app.querySelector('#msg'), t), 'Every setting goes back to its default. Your progress, study sets and study list are kept. Press again to confirm.', () => {
-    const keep = ['studySets', 'studySet', 'level', 'set', 'added', 'removed'];
+    const keep = ['studySets', 'studySet', 'level', 'set', 'added', 'removed', 'v'];
     for (const k of Object.keys(s)) if (!keep.includes(k)) delete s[k];
-    Object.assign(s, { newPerDay: 20, retention: 0.9, writing: true, furigana: true });
+    Object.assign(s, { newPerDay: 20, retention: 0.9, writing: true, furigana: 'auto', v: 2 });
     S.save(); S.makeScheduler(); Pf.apply(); settings('backup'); S.tell(app.querySelector('#msg'), 'All settings are back to their defaults.', true);
   });
-  app.querySelector('#fur').onchange = e => { s.furigana = !!e.target.value; S.save(); };
+  app.querySelector('#fur').onchange = e => setFuri(e.target.value);
   const $ = id => app.querySelector(id), msg = t => $('#msg').textContent = t;
   wireCards(app, settings);
   $('#hon').onchange = e => { s.hiraganaOn = !!e.target.value; S.save(); };
@@ -796,7 +833,7 @@ function about() {
    <li>Stroke data comes from ${a('https://kanjivg.tagaini.net/', 'KanjiVG')} © Ulrich Apel, ${a('https://creativecommons.org/licenses/by-sa/3.0/', 'CC BY-SA 3.0')}.</li>
    <li>Example sentences come from the Tanaka Corpus, maintained by the ${a('https://tatoeba.org/', 'Tatoeba')} project, ${a('https://creativecommons.org/licenses/by/2.0/fr/', 'CC BY 2.0 FR')}.</li>
    <li>JLPT levels come from ${a('https://github.com/davidluzgouveia/kanji-data', 'kanji-data')} (MIT). There is no official JLPT kanji list, so levels are a community estimate. The site has exactly the 2,136 kanji of the official jōyō list (2010, the current one), no more and no fewer. The 172 jōyō kanji that list leaves out were given their old-JLPT level (4 → N5, 2 → N3) or N1.</li>
-   <li>Flashcards are scheduled like Anki's default scheduler; the FSRS option uses ${a('https://github.com/open-spaced-repetition/ts-fsrs', 'ts-fsrs')} (MIT). Kana conversion uses ${a('https://wanakana.com/', 'WanaKana')} (MIT).</li>
+   <li>Flashcards are scheduled like Anki, with FSRS on by default (Anki's SM-2 is an option); FSRS uses ${a('https://github.com/open-spaced-repetition/ts-fsrs', 'ts-fsrs')} (MIT). Kana conversion uses ${a('https://wanakana.com/', 'WanaKana')} (MIT).</li>
    <li>Optional accounts use ${a('https://firebase.google.com/', 'Firebase')} Authentication and Cloud Firestore. Signed-in users' email address and progress are stored there; guests send nothing.</li></ul>
    <p class="muted">The data was filtered and reformatted for this site. The adapted CC BY-SA data in <code>site/data</code> stays under the same licenses.</p></div>`;
 }
@@ -941,6 +978,7 @@ function progress() {
   const hard = hs.filter(([, h]) => h.seen >= 3 && h.right < h.seen).sort((a, b) => a[1].right / a[1].seen - b[1].right / b[1].seen || b[1].seen - a[1].seen).slice(0, 16);
   const activeDays = Object.values(S.state.days).filter(d => d.r).length;
   app.innerHTML = `<h1>Progress</h1>
+    <div class="card"><p>${coverageText()}</p></div>
     <div class="stats"><div class="stat"><b>${tot.known}</b>kanji known</div><div class="stat"><b>${tot.learning}</b>learning</div><div class="stat"><b>${hs.length}</b>kanji practised</div>
       <div class="stat"><b>${answers}</b>answers</div><div class="stat"><b>${pct(right, answers)}</b>success rate</div><div class="stat"><b>${activeDays}</b>days studied</div></div>
     <div class="card"><h2>Every kanji, by level</h2><p class="small muted">Each square is one kanji: <span class="sw known"></span> known, <span class="sw learning"></span> learning, <span class="sw"></span> not started. Select one to open it.</p>
