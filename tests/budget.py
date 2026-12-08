@@ -6,11 +6,12 @@ from pathlib import Path
 
 SITE = Path(__file__).resolve().parent.parent
 KB = 1024
-# Budgets in KB, compressed. Set about a quarter above the sizes in December 2026.
+# Budgets in KB, compressed. Set about a quarter above the sizes in December 2026; data raised on purpose for
+# phase 1, when data/words.json (the 2,000 common words, about 96 KB) started loading with the kanji index.
 BUDGETS = {
     'code (HTML, CSS, JavaScript)': 250,
-    'data loaded at start': 290,
-    'first visit in total': 540,
+    'data loaded at start': 360,
+    'first visit in total': 600,
 }
 
 def gz(p): return len(gzip.compress(p.read_bytes(), 9))
@@ -27,7 +28,7 @@ def main():
     mods = set(); static_imports((SITE / 'js' / 'app.js').resolve(), mods)
     scripts = [SITE / s for s in re.findall(r'<script src="([^"?]+)', html.read_text(encoding='utf8'))]
     code = [html, SITE / 'style.css', *scripts, *sorted(mods)]
-    data = [SITE / 'data' / 'levels.json', *sorted((SITE / 'data').glob('*/index.json'))]
+    data = [SITE / 'data' / 'levels.json', SITE / 'data' / 'words.json', *sorted((SITE / 'data').glob('*/index.json'))]
     sizes = {'code (HTML, CSS, JavaScript)': sum(map(gz, code)), 'data loaded at start': sum(map(gz, data))}
     sizes['first visit in total'] = sum(sizes.values())
     bad = 0

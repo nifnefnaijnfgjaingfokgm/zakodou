@@ -1,27 +1,30 @@
 // Moved from app.js. The flashcards page, reviews and custom study.
-import * as S from '../store.js?v=20261207232006';
-import * as D from '../draw.js?v=20261207232006';
-import * as G from '../games.js?v=20261207232006';
-import * as M from '../match.js?v=20261207232006';
-import * as P from '../puzzles.js?v=20261207232006';
-import * as H from '../handwrite.js?v=20261207232006';
-import * as C from '../challenge.js?v=20261207232006';
-import * as R from '../srs.js?v=20261207232006';
-import * as Acc from '../account.js?v=20261207232006';
-import * as F from '../fish.js?v=20261207232006';
-import * as FG from '../fishgames.js?v=20261207232006';
-import * as Sim from '../similar.js?v=20261207232006';
-import * as Pf from '../prefs.js?v=20261207232006';
-import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261207232006';
-import { historyCard, kanjiPage } from './kanji.js?v=20261207232006';
-import { browse, searchPage, search } from './browse.js?v=20261207232006';
-import { drawPage } from './writing.js?v=20261207232006';
-import { quiz, makeQuestion } from './quiz.js?v=20261207232006';
-import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261207232006';
-import { sets, pickMode, myListCard } from './sets.js?v=20261207232006';
-import { progress } from './progress.js?v=20261207232006';
-import { GAMES, gamesHub } from './hub.js?v=20261207232006';
-import { FB_TYPES, feedbackPage } from './feedback.js?v=20261207232006';
+import * as S from '../store.js?v=20261207234609';
+import * as D from '../draw.js?v=20261207234609';
+import * as G from '../games.js?v=20261207234609';
+import * as M from '../match.js?v=20261207234609';
+import * as P from '../puzzles.js?v=20261207234609';
+import * as H from '../handwrite.js?v=20261207234609';
+import * as C from '../challenge.js?v=20261207234609';
+import * as R from '../srs.js?v=20261207234609';
+import * as Acc from '../account.js?v=20261207234609';
+import * as F from '../fish.js?v=20261207234609';
+import * as FG from '../fishgames.js?v=20261207234609';
+import * as Sim from '../similar.js?v=20261207234609';
+import * as Pf from '../prefs.js?v=20261207234609';
+import * as I from '../items.js?v=20261207234609';
+import { GROUP_NAMES } from '../kana.js?v=20261207234609';
+import { kanaPrompt } from './kanapage.js?v=20261207234609';
+import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261207234609';
+import { historyCard, kanjiPage } from './kanji.js?v=20261207234609';
+import { browse, searchPage, search } from './browse.js?v=20261207234609';
+import { drawPage } from './writing.js?v=20261207234609';
+import { quiz, makeQuestion } from './quiz.js?v=20261207234609';
+import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261207234609';
+import { sets, pickMode, myListCard } from './sets.js?v=20261207234609';
+import { progress } from './progress.js?v=20261207234609';
+import { GAMES, gamesHub } from './hub.js?v=20261207234609';
+import { FB_TYPES, feedbackPage } from './feedback.js?v=20261207234609';
 /* ---------- Flashcards (home page) ---------- */
 export function home(jump) {
   const due = S.dueCards().length, fresh = S.newCards().filter(id => id[0] === 'r').length, t = S.state.days[S.dayKey()] || { r: 0 };
@@ -36,12 +39,12 @@ export function home(jump) {
   app.innerHTML = `<h1>Flashcards</h1>
   <div class="card fishcard" id="fishcard">${fishCard()}</div>
   <div class="stats">
-    <div class="stat"><b id="st-due">${due}</b>reviews due</div><div class="stat"><b id="st-new">${fresh}</b>new kanji ready</div>
+    <div class="stat"><b id="st-due">${due}</b>reviews due</div><div class="stat"><b id="st-new">${fresh}</b>new cards ready</div>
     <div class="stat" title="Days in a row you've reviewed. One rest day a week doesn't break it."><b id="st-streak">${S.streak()}</b>day streak</div><div class="stat"><b id="st-done">${t.r}</b>reviews today</div>
     <div class="stat"><b>${q.total ? Math.round(q.right / q.total * 100) + '%' : '—'}</b>quiz accuracy</div>
   </div>
   <div class="row fc-tools"><button class="btn small" id="cstudy">Custom study</button><a class="btn small" href="#/settings?s=cards">Options</a><span class="small muted fc-legend"><span class="cnt-n">New</span> + <span class="cnt-l">Learning</span> + <span class="cnt-r">To review</span></span></div>
-  ${slowNote()}
+  ${slowNote()}${kanaPrompt()}
   <section id="fc" aria-label="Flashcards"></section>
   <div class="card row"><span class="muted small">More practice:</span>
     <a class="btn" href="#/challenge">Take a challenge</a><a class="btn" href="#/quiz">Take a quiz</a><a class="btn" href="#/games">Games</a><a class="btn" href="#/draw">Practise writing</a></div>
@@ -72,10 +75,12 @@ export const TYPES = ['New', 'Learning', 'Review', 'Relearning'];
 export const daysText = d => S.span(d * 864e5);
 export const when = t => dateText(t);
 export function cardInfo(id) {
-  const c = S.cardOf(id), k = data.by.get(id.slice(2));
+  const c = S.cardOf(id), p = I.parseCard(id), k = data.by.get(p.item), wd = S.wordOf(p.item), kn = S.kanaOf(p.item);
   if (!c || !c.type) return `<p class="muted">This card hasn't been studied yet.</p>`;
+  const what = p.type === 'word' && wd ? ['Word', `<span lang="ja">${esc(wd.w)}</span> (${esc(wd.r)}) ${esc(wd.g[0] || '')}`]
+    : p.type === 'kana' && kn ? ['Kana', `<span lang="ja">${esc(kn.c)}</span> ${esc(kn.r)}`] : ['Kanji', k ? `<span lang="ja">${esc(k.c)}</span> ${esc(k.m[0])}` : esc(p.item)];
   const log = c.log || [], time = log.reduce((s, x) => s + (x[4] || 0), 0), first = log[0]?.[0];
-  const rows = [['Kanji', `<span lang="ja">${esc(k.c)}</span> ${esc(k.m[0])}`], ['Card', id[0] === 'r' ? 'Read it (meaning and reading)' : 'Write it from memory'],
+  const rows = [what, ['Card', p.type === 'kana' ? 'Read it' : id[0] === 'r' ? 'Read it (meaning and reading)' : 'Write it from memory'],
     ['Added', c.addedAt ? when(c.addedAt) : '—'], ['First review', first ? when(first) : '—'], ['Latest review', c.lastAt ? when(c.lastAt) : '—'],
     ['Due', c.susp ? 'Suspended' : S.dueOf(c) <= Date.now() ? 'Now' : when(S.dueOf(c))], ['Interval', c.type === 2 ? daysText(c.ivl) : 'In learning steps'],
     ['Ease', `${Math.round((c.ease || 2.5) * 100)}%`], ['Reviews', c.reps || 0], ['Lapses', c.lapses || 0],
@@ -111,19 +116,23 @@ export async function study(root, onChange = () => {}, practice = null) {
       ctx.keys = e => (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !practice ? (doUndo(), true) : false; ctx.keys.mods = true;
       return;
     }
-    const c = id.slice(2), k = data.by.get(c), write = id[0] === 'w', card = S.cardOf(id), type = card?.type || 0, cfg = S.srs();
+    // A card is for a kanji, a word or a kana (see items.js); c is its item id ("日", "word:1234", "kana:あ").
+    const P = I.parseCard(id), kind = P.type, c = P.item, k = kind === 'kanji' ? data.by.get(c) : null, wd = kind === 'word' ? S.wordOf(c) : null, kn = kind === 'kana' ? S.kanaOf(c) : null;
+    const write = id[0] === 'w', card = S.cardOf(id), type = card?.type || 0, cfg = S.srs();
     // A common word with this kanji, rotating through the five most common, so readings are learned through words.
-    const cues = write || cfg.cardWord === 'off' ? [] : S.gameWords(c, det).filter(w => w.w.length > 1 && w.w.includes(c)).slice(0, 5), cue = cues.length ? cues[(card?.reps || 0) % cues.length] : null;
+    const cues = write || kind !== 'kanji' || cfg.cardWord === 'off' ? [] : S.gameWords(c, det).filter(w => w.w.length > 1 && w.w.includes(c)).slice(0, 5), cue = cues.length ? cues[(card?.reps || 0) % cues.length] : null;
     const q = practice ? null : S.queue(), fl = card?.flag ? S.FLAGS[card.flag] : null, note = S.noteOf(c);
     const counts = practice ? `<span>${esc(practice.label)} · ${list.length} left</span>`
       : `<span class="cnt-n ${!type ? 'cur' : ''}" title="New">${q.neu.length}</span> + <span class="cnt-l ${type === 1 || type === 3 ? 'cur' : ''}" title="Learning">${q.learnToday}</span> + <span class="cnt-r ${type === 2 ? 'cur' : ''}" title="To review">${q.review.length}</span>`;
     const started = Date.now();
     root.innerHTML = `<div class="stage card fc" data-flag="${card?.flag || 0}" style="${fl ? `--flag:${fl[1]}` : ''}">
-      <div class="fc-top"><span class="row" style="gap:.35rem"><span class="tag ${!type ? 'red' : ''}">${practice ? 'Practice' : TYPES[type]} · ${write ? 'write it' : 'read it'}</span>
+      <div class="fc-top"><span class="row" style="gap:.35rem"><span class="tag ${!type ? 'red' : ''}">${practice ? 'Practice' : TYPES[type]} · ${write ? 'write it' : kind === 'word' ? 'word' : kind === 'kana' ? 'kana' : 'read it'}</span>
         ${fl ? `<span class="tag" style="background:color-mix(in srgb, ${fl[1]} 18%, var(--card));color:${fl[1]}">⚑ ${fl[0]}</span>` : ''}${S.isMarked(c) ? '<span class="tag" title="Marked">★ Marked</span>' : ''}${card?.leech ? '<span class="tag red">Leech</span>' : ''}${card?.susp ? '<span class="tag">Suspended</span>' : ''}</span>
         <span class="row" style="gap:.5rem">${auto ? '<span class="tag green">Auto advance</span>' : ''}<span class="muted small fc-timer" id="timer" ${cfg.showTimer === 'on' ? '' : 'hidden'}>0:00</span></span></div>
       ${write ? `<p class="big en">${esc(k.m.slice(0, 3).join(', '))}</p><p lang="ja" class="muted">${esc([...k.on.map(S.kana), ...k.kun.map(S.kunText)].slice(0, 4).join('、'))}</p><div id="box"></div><p class="msg" id="msg" aria-live="polite"></p>
         <p class="row" style="justify-content:center" id="wtools"><button class="btn small" id="whint">Hint: next stroke</button><button class="btn small" id="wagain">Start over</button></p>`
+        : kind === 'word' ? `<p class="big fc-word" lang="ja">${esc(wd.w)}</p><p class="muted">What does it mean${wd.k ? ', and how is it read' : ''}?</p>`
+        : kind === 'kana' ? `<p class="big" lang="ja">${esc(kn.c)}</p><p class="muted">How is it read?</p>`
         : `<p class="big" lang="ja">${esc(c)}</p>${cue ? `<p class="fc-cue">as in <b lang="ja">${esc(cue.w)}</b></p>` : ''}<p class="muted">What does it mean, and how is it read${cue ? ' (here and in the word)' : ''}?</p>`}
       <div id="back"></div>
       <div class="fc-bar">
@@ -144,7 +153,7 @@ export async function study(root, onChange = () => {}, practice = null) {
     if (write) { const msg = $('#msg'); svg = D.makeBox('Drawing area'); $('#box').append(svg);
       const wp = D.practice(svg, strokes[c], { guide: false, onMessage: (t, ok) => S.tell(msg, t, ok), onDone: () => flip() });
       $('#whint').onclick = () => wp.hint(); $('#wagain').onclick = () => wp.restart(true); }
-    const word = () => cue?.w || det[c]?.w?.[0]?.w || c;
+    const word = () => kind === 'word' ? wd.r : kind === 'kana' ? kn.c : cue?.w || det[c]?.w?.[0]?.w || c;
     // After a menu action: the same card again (keeping the answer shown) or the next card.
     const after = (text, again) => show(again ? id : undefined, text, again && flipped);
     const grade = g => {
@@ -158,9 +167,15 @@ export async function study(root, onChange = () => {}, practice = null) {
       if (flipped) return; flipped = true; answeredAt = Date.now();
       if (cfg.stopTimer === 'on') stop();
       const labels = practice ? null : S.previewLabels(id);
-      $('#back').innerHTML = `<p class="meanings">${esc(k.m.join(', '))}</p>
+      const noteHtml = note ? `<div class="fc-note"><b>Your note</b><p>${esc(note).replace(/\n/g, '<br>')}</p></div>` : '';
+      $('#back').innerHTML = kind === 'word' ? `<p class="fc-word-ans" lang="ja">${ruby(wd.u)} ${say(wd.r)}</p>
+        <p class="meanings">${esc(wd.g[0] || '')}</p>${wd.g[1] ? `<p class="muted small">Also: ${esc(wd.g[1])}</p>` : ''}
+        <p class="small muted"><span lang="ja">${esc(wd.r)}</span>${wd.p ? ` · ${esc(wd.p)}` : ''} · common word #${wd.n}</p>
+        ${wd.k ? `<p class="row" style="justify-content:center;gap:.3rem">${[...wd.k].map(x => `<a class="tile sm" lang="ja" href="${link(x)}" title="${esc(data.by.get(x)?.m[0] || '')}">${esc(x)}</a>`).join('')}</p>` : ''}${noteHtml}`
+        : kind === 'kana' ? `<p class="big en">${esc(kn.r)} ${say(kn.c)}</p><p class="muted small">${kn.script === 'hiragana' ? 'Hiragana' : 'Katakana'} · ${GROUP_NAMES[kn.group]}</p>${noteHtml}`
+        : `<p class="meanings">${esc(k.m.join(', '))}</p>
         <div style="text-align:left">${readings(k)}${wordList(cue ? [cue, ...det[c].w.filter(w => w.w !== cue.w)].slice(0, 3) : det[c].w.slice(0, 3))}</div>
-        ${note ? `<div class="fc-note"><b>Your note</b><p>${esc(note).replace(/\n/g, '<br>')}</p></div>` : ''}
+        ${noteHtml}
         <p class="small"><a href="${link(c)}">Full page</a></p>`;
       $('#ans').innerHTML = `<div class="grades">${['Again', 'Hard', 'Good', 'Easy'].map((n, i) => `<button class="btn g${i + 1}" data-g="${i + 1}"><small>${labels ? labels[i + 1] : practice ? (i ? 'done' : 'again') : ''}</small>${n} <kbd>${i + 1}</kbd></button>`).join('')}</div>`;
       if (svg) { svg.onpointerdown = null; $('#msg').textContent = ''; D.drawStatic(svg, strokes[c], true); svg.style.width = '11rem'; }
@@ -210,7 +225,7 @@ export async function study(root, onChange = () => {}, practice = null) {
     const ITEMS = [
       ['flags'],
       ['Bury card', '-', () => { S.buryCard(id); after('Card buried until tomorrow.'); }],
-      ['Bury note', '=', () => { S.buryNote(id); after('Both cards of this kanji are buried until tomorrow.'); }],
+      ['Bury note', '=', () => { S.buryNote(id); after(kind === 'kanji' ? 'Both cards of this kanji are buried until tomorrow.' : 'Buried until tomorrow.'); }],
       ['Reset card…', 'Ctrl+Alt+N', () => confirmIt('Reset this card to a new card? Its interval and ease are cleared (you can undo).', () => { S.resetCard(id); after('Card reset to new.'); })],
       ['Set due date…', 'Ctrl+Shift+D', due],
       [card?.susp ? 'Unsuspend card' : 'Suspend card', '@', () => { S.suspendCard(id); after(card?.susp ? 'Card unsuspended.' : 'Card suspended. It won\'t come up until you unsuspend it (from its kanji page).'); }],
@@ -221,7 +236,7 @@ export async function study(root, onChange = () => {}, practice = null) {
       [S.isMarked(c) ? 'Unmark note' : 'Mark note', '*', () => { S.toggleMark(id); after(S.isMarked(c) ? 'Marked.' : 'Unmarked.', true); }],
       ['Bury note', null],
       [card?.susp ? 'Unsuspend note' : 'Suspend note', '!', () => { S.suspendNote(id); after(card?.susp ? 'Both cards unsuspended.' : 'Both cards of this kanji are suspended.'); }],
-      ['Mark as learned…', 'Ctrl+Delete', learned],
+      ['Mark as learned…', kind === 'kanji' ? 'Ctrl+Delete' : null, learned],
       ['-'],
       ['Replay audio', 'R', () => S.speak(word())],
       ['Record own voice', 'Shift+V', record],
@@ -250,7 +265,7 @@ export async function study(root, onChange = () => {}, practice = null) {
       if (ctrl && alt && low === 'n') return ITEMS.find(x => x[1] === 'Ctrl+Alt+N')[2](), true;
       if (ctrl && e.shiftKey && low === 'd') return due(), true;
       if (ctrl && alt && low === 'i') return info(prevCard), true;
-      if (ctrl && key === 'Delete') return learned(), true;
+      if (ctrl && key === 'Delete' && kind === 'kanji') return learned(), true;
       if (ctrl || alt) return false;
       const byKey = { '-': 0, '=': 0, '@': 0, '!': 0, '*': 0 };
       if (key in byKey) { ITEMS.find(x => x[1] === key)[2](); return true; }

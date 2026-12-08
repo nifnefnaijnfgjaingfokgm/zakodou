@@ -1,6 +1,8 @@
 // Data loading, saved progress (see storage.js and items.js) and flashcard scheduling (see srs.js).
-import * as R from './srs.js?v=20261207232006';
-import * as Disk from './storage.js?v=20261207232006';
+import * as R from './srs.js?v=20261207234609';
+import * as Disk from './storage.js?v=20261207234609';
+import * as I from './items.js?v=20261207234609';
+import { KANA, kanaBy } from './kana.js?v=20261207234609';
 const DEFAULTS = { newPerDay: 20, retention: 0.9, writing: true, level: 'N5', set: null, studySet: null, studySets: null, furigana: 'auto', v: 2 };
 export const ORDER = ['N5', 'N4', 'N3', 'N2', 'N1'];
 /** The format of saved progress. Bump it, and add a step to MIGRATIONS, whenever the format changes. */
@@ -8,7 +10,7 @@ export const SCHEMA = 3;
 const fresh = () => ({ v: SCHEMA, cards: {}, days: {}, quiz: { right: 0, total: 0 }, games: {}, hist: {}, challenge: { cur: null, log: [] }, learned: {}, notes: {}, marks: {}, settings: { ...DEFAULTS } });
 
 export let state = fresh();
-export const data = { levels: [], kanji: [], by: new Map(), aux: {}, sets: [], setOf: new Map() };
+export const data = { levels: [], kanji: [], by: new Map(), aux: {}, sets: [], setOf: new Map(), words: [], word: new Map() };
 const cache = {};
 
 export const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -68,6 +70,7 @@ let warned = false;
 const cantSave = () => { if (!warned) { warned = true; alert('Your progress could not be saved: browser storage is full or turned off.'); } };
 Disk.onFail(cantSave);
 export function save() {
+  saves++;
   if (!Disk.writeProgress(JSON.stringify(state))) { cantSave(); return false; }
   saveHooks.forEach(f => { try { f(); } catch (e) { console.error(e); } });
   return true;
@@ -146,7 +149,9 @@ export async function init() {
   if (!have.includes(state.settings.level)) state.settings.level = have.at(-1);
   if (state.settings.set) state.settings.set = ORDER.filter(l => have.includes(l) && state.settings.set.includes(l));
   document.title = 'Zakodou · JLPT kanji';
-  const idx = await load('index');
+  const [idx, words] = await Promise.all([load('index'), get('words.json').catch(e => { console.error(e); return []; })]);
+  // Common words, most common first. Item id "word:<JMdict number>".
+  data.words = words; data.word = new Map(words.map(w => [I.itemId('word', w.i), w]));
   data.kanji = idx.kanji; data.aux = idx.aux; data.by = new Map(idx.kanji.map(k => [k.c, k]));
   buildSets();
   if (!data.sets.some(x => x.id === state.settings.studySet)) state.settings.studySet = `${state.settings.level || 'N5'}-1`;
@@ -310,8 +315,64 @@ export function resetSrs() { delete state.settings.srs; save(); }
 const roll = () => +srs().rollover || 0;
 const dayOf = ms => R.dayNum(ms, roll());
 
+/* ---------- Words and kana ----------
+   Words come in just after their kanji: a word is ready once each of its kanji is past its first learning steps
+   (or marked as learned). Kana (the kana starter) come before everything else while the starter is on. */
+export const wordsOn = () => state.settings.words !== false;
+export const kanaOn = () => !!state.settings.kana;
+export const wordOf = item => data.word.get(item);
+export const kanaOf = item => kanaBy.get(I.parseItem(item).key);
+const kanjiReady = c => isLearned(c) || state.cards['r:' + c]?.type === 2;
+export const wordReady = w => [...w.k].every(kanjiReady);
+/** 'new', 'learning' or 'known' (an interval of 3 weeks or more), for any item's reading card. */
+export function itemStatus(item) {
+  const p = I.parseItem(item); if (p.type === 'kanji') return status(item);
+  const k = state.cards['r:' + item];
+  return isFresh(k) ? 'new' : k.type === 2 && k.ivl >= 21 ? 'known' : 'learning';
+}
+/** Words not started yet whose kanji you're ready for, most common first. */
+export const readyWords = () => data.words.filter(w => isFresh(state.cards['r:word:' + w.i]) && wordReady(w));
+export const kanaLeft = () => KANA.filter(k => isFresh(state.cards['r:kana:' + k.c]));
+
 /* ---------- Queues ---------- */
-const usable = id => data.by.has(id.slice(2)) && !isLearned(id.slice(2)) && (state.settings.writing || id[0] === 'r');
+function usable(id) {
+  const p = I.parseCard(id); if (!p) return false;
+  if (p.type === 'kanji') return data.by.has(p.key) && !isLearned(p.key) && (state.settings.writing || p.skill === 'reading');
+  if (p.skill !== 'reading') return false;
+  if (p.type === 'word') return wordsOn() && data.word.has(p.item);
+  if (p.type === 'kana') return kanaBy.has(p.key);
+  return false;
+}
+
+/* ---------- Daily time budget ----------
+   With a budget in minutes, the number of new cards comes from how long your answers take: the reviews due
+   today are counted first, and new cards fill the rest. Times are your own (from each card's review log) once
+   there are enough answers; until then, 10 s a review and 40 s a new card (all its learning steps). */
+const DEFAULT_SECS = { review: 10, fresh: 40 };
+let pace = null, paceAt = -1, saves = 0;
+export function answerTimes() {
+  if (pace && paceAt === saves) return pace;
+  const rev = [], fresh = [];
+  for (const id in state.cards) {
+    const log = state.cards[id].log; if (!log?.length) continue;
+    let first = 0, firstN = 0;
+    for (const [, , , ty, ms] of log) { if (!ms) continue; if (ty === 2 || ty === 3) rev.push(ms); else { first += ms; firstN++; } }
+    if (firstN && log[0][3] === 0) fresh.push(first);
+  }
+  const avg = (l, d) => l.length >= 10 ? Math.round(l.reduce((a, b) => a + b, 0) / l.length / 1000) : d;
+  pace = { review: avg(rev, DEFAULT_SECS.review), fresh: avg(fresh, DEFAULT_SECS.fresh), samples: rev.length + fresh.length };
+  paceAt = saves; return pace;
+}
+/** New cards that fit in today's time budget (null without a budget). */
+function newByTime(reviews) {
+  const min = +state.settings.minutes; if (!(min > 0)) return null;
+  const p = answerTimes(), t = today();
+  return Math.max(0, Math.floor((min * 60 - (reviews + (t.rv || 0)) * p.review) / p.fresh));
+}
+/** "About 9 s a review and 35 s a new card" (from your answers, or the starting guess). */
+export function paceText() { const p = answerTimes(); return `${p.samples >= 10 ? 'Your pace' : 'Until there are enough answers'}: ${p.review} s a review, ${p.fresh} s a new card`; }
+/** Minutes today's cards take, about: reviews left now, plus new cards. */
+export function minutesToday(q = queue()) { const p = answerTimes(); return Math.round(((q.review.length + q.learn.length) * p.review + q.neu.length * p.fresh) / 60); }
 const active = id => { const c = state.cards[id]; return !c || (!c.susp && c.bury !== dayKey()); };
 const isFresh = c => !c || (!c.type && !c.pri);
 /** What's left today: learning cards due now, reviews due today (within the daily limit), and new cards. */
@@ -336,13 +397,19 @@ export function queue(now = Date.now()) {
   review.splice(revLeft);
   // Each new card brings 5 to 10 reviews in its first month, so when the reviews due today or the daily
   // average for the coming week pass 5 times the new-card limit, fewer new cards come (none at 10 times).
-  const perDay = +state.settings.newPerDay || 0, load = Math.max(review.length, Math.round(week / 7));
+  const byTime = newByTime(review.length), perDay = byTime ?? (+state.settings.newPerDay || 0), load = Math.max(review.length, Math.round(week / 7));
   const slowed = cfg.newThrottle !== 'off' && perDay > 0 && load > perDay * 5 ? Math.max(0, Math.round(perDay * (2 - load / (perDay * 5)))) : perDay;
   let newLeft = Math.max(0, slowed + (t.xn || 0) - (t.n || 0));
   if (cfg.newIgnoresLimit !== 'on') newLeft = Math.min(newLeft, Math.max(0, revLeft - review.length));
   const fresh = studyKanji().map(k => 'r:' + k.c).filter(id => isFresh(state.cards[id]) && active(id));
   if (cfg.newOrder === 'random') fresh.sort((a, b) => R.seeded(a) - R.seeded(b));
-  return { learn, review, neu: [...extra, ...fresh.slice(0, newLeft)], learnToday: Math.max(learnToday, learn.length), slowed: slowed < perDay ? { to: slowed, from: perDay, load } : null };
+  // Kana first while the kana starter is on; then kanji and words take turns (a word only once its kanji are ready).
+  const kanaNew = kanaOn() ? kanaLeft().map(k => 'r:kana:' + k.c).filter(active) : [];
+  const words = wordsOn() ? readyWords().map(w => 'r:word:' + w.i).filter(active) : [], mixed = [];
+  // Which goes first follows the new cards started today, so the turns carry on from one card to the next.
+  const [one, two] = (t.n || 0) % 2 ? [words, fresh] : [fresh, words];
+  for (let i = 0; i < Math.max(one.length, two.length); i++) { if (one[i]) mixed.push(one[i]); if (two[i]) mixed.push(two[i]); }
+  return { learn, review, neu: [...extra, ...[...kanaNew, ...mixed].slice(0, newLeft)], learnToday: Math.max(learnToday, learn.length), slowed: slowed < perDay ? { to: slowed, from: perDay, load } : null, byTime };
 }
 export const dueCards = () => { const q = queue(); return [...q.learn, ...q.review]; };
 export const newCards = () => queue().neu;
@@ -367,7 +434,7 @@ export function nextLearningDue() {
 export const unstarted = () => studyKanji().filter(k => isFresh(state.cards['r:' + k.c]));
 // A writing card unlocks once its reading card has graduated to day-long intervals.
 export function unlockWriting(c) {
-  if (state.settings.writing && !state.cards['w:' + c] && status(c) !== 'new') {
+  if (data.by.has(c) && state.settings.writing && !state.cards['w:' + c] && status(c) !== 'new') {
     const r = state.cards['r:' + c];
     if (r && r.type === 2) state.cards['w:' + c] = R.newCard(Date.now() + 20 * 3600e3); // first asked the next day
   }
