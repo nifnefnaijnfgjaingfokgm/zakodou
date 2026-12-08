@@ -1,7 +1,7 @@
 // Flashcard timing. Most cases are Anki's own unit tests (rslib/src/scheduler: fuzz.rs, review.rs, steps.rs),
 // so the site schedules exactly like Anki.
-import { test, eq, ok } from './t.js?v=20261208110924';
-import * as R from '../js/srs.js?v=20261208110924';
+import { test, eq, ok } from './t.js?v=20261208131651';
+import * as R from '../js/srs.js?v=20261208131651';
 
 const cfg0 = { ...R.SRS_DEFAULTS, loadBalancer: 'off' };
 const now = new Date(2026, 11, 7, 12).getTime(), today = R.dayNum(now, 4), dueToday = new Date(R.dayStart(today, 4)).toISOString();
