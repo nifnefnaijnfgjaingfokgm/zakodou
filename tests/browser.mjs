@@ -1,8 +1,11 @@
 // Checks in a real browser (Chromium, through Playwright), run on GitHub before each upload:
 //   1. tests/index.html: every test, including the IndexedDB ones Node can't run;
 //   2. the home page on a slow mobile connection: it must show within the time budget, with no errors.
-// Run: npm install --no-save playwright && npx playwright install chromium && node tests/browser.mjs
-import { spawn } from 'node:child_process';
+// Run: npm install --no-save playwright && npx playwright install chromium && node tests/browser.mjs  (no Python needed)
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 const SITE = fileURLToPath(new URL('..', import.meta.url)), PORT = 8399, BASE = `http://127.0.0.1:${PORT}/`;
@@ -10,7 +13,19 @@ const LOAD_BUDGET_MS = 6000; // on the slow connection below
 // Roughly a slow 4G phone connection: 1.6 Mbit/s down, 750 kbit/s up, 150 ms round trip.
 const SLOW = { offline: false, latency: 150, downloadThroughput: 1.6e6 / 8, uploadThroughput: 750e3 / 8 };
 
-const server = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { cwd: SITE, stdio: 'ignore' });
+// A small server that compresses files the way GitHub Pages does, so the timing matches what visitors download.
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml' };
+const server = createServer(async (req, res) => {
+  let path = decodeURIComponent(new URL(req.url, BASE).pathname);
+  if (path.endsWith('/')) path += 'index.html';
+  const file = normalize(join(SITE, path));
+  if (!file.startsWith(normalize(SITE))) { res.writeHead(403); return res.end(); }
+  try {
+    let body = await readFile(file); const type = TYPES[extname(file)] || 'application/octet-stream', head = { 'Content-Type': type, 'Cache-Control': 'no-cache' };
+    if (/gzip/.test(req.headers['accept-encoding'] || '') && /text|json|javascript|svg/.test(type)) { body = gzipSync(body); head['Content-Encoding'] = 'gzip'; }
+    res.writeHead(200, head); res.end(body);
+  } catch { res.writeHead(404); res.end(); }
+}).listen(PORT, '127.0.0.1');
 let failed = 0;
 const annotate = msg => { if (process.env.GITHUB_ACTIONS) console.log('::error::' + String(msg).replace(/\r?\n/g, '%0A').slice(0, 1500)); };
 const fail = msg => { failed++; console.log('FAIL  ' + msg); annotate(msg); };
@@ -58,6 +73,6 @@ try {
   }
   await browser.close();
 } catch (e) { fail(String(e?.stack || e)); }
-finally { server.kill(); }
+finally { server.close(); }
 console.log(failed ? `\n${failed} problem(s)` : '\nAll browser checks passed');
 process.exit(failed ? 1 : 0);
