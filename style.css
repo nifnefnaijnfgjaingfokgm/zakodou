@@ -606,3 +606,10 @@ nav a.warn::after { content: ' !'; color: var(--shu); font-weight: 800; }
 .reader .rw.on { background: var(--ai-soft); box-shadow: 0 0 0 2px var(--ai); }
 .rd-pop { position: sticky; bottom: .5rem; z-index: 5; box-shadow: 0 6px 24px rgba(0,0,0,.25); }
 .rd-pop .rd-x { float: right; } .rd-pop .rd-w { font-size: 1.5rem; margin: 0 0 .2rem; }
+/* Grammar */
+.gram-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .4rem; }
+.gram-item { display: flex; flex-direction: column; padding: .5rem .7rem; border: 1px solid var(--line); border-radius: .6rem; text-decoration: none; color: inherit; }
+.gram-item:hover { border-color: var(--ai); } .gram-item.learning { border-color: color-mix(in srgb, var(--pink) 45%, var(--line)); } .gram-item.known { border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); }
+.gram-st { margin-top: .15rem; opacity: .8; }
+.gram-ex { margin: .2rem 0 .7rem; } .gram-ja { font-size: 1.2rem; margin: 0; } .gram-ja b { color: var(--ai); }
+.fc-gram { font-size: 1.45rem; line-height: 1.6; } .fc-gram b { color: var(--ai); }

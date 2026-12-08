@@ -1,11 +1,12 @@
 // The reader: graded texts and your own, split into words you can tap for their meaning. Each text shows how
 // many of its words you know and which few to learn to reach 95%. A tapped word can become a flashcard that
 // keeps the sentence you met it in; looking up a word you're reviewing brings its card back today.
-import * as S from '../store.js?v=20261207235832';
-import * as Disk from '../storage.js?v=20261207235832';
-import * as Rd from '../reader.js?v=20261207235832';
-import { LIBRARY } from '../library.js?v=20261207235832';
-import { app, ctx, esc, num, say, knownText, furiMode, FURI, setFuri, link, confirmTwice } from './ui.js?v=20261207235832';
+import * as S from '../store.js?v=20261208000404';
+import * as Disk from '../storage.js?v=20261208000404';
+import * as Rd from '../reader.js?v=20261208000404';
+import { LIBRARY } from '../library.js?v=20261208000404';
+import { findGrammar } from '../grammar.js?v=20261208000404';
+import { app, ctx, esc, num, say, knownText, furiMode, FURI, setFuri, link, confirmTwice } from './ui.js?v=20261208000404';
 
 let dictP = null;
 /** The reader's dictionary, loaded once (about 600 KB). */
@@ -36,7 +37,7 @@ function library(d, mine) {
   };
   app.innerHTML = `<h1>Reader <span class="tag">beta</span></h1>
   <div class="card"><p>Read real Japanese and tap any word for its meaning. Each text shows how many of its words you know,
-    and the few to learn to reach 95%, where reading starts to feel easy.</p>
+    and the few to learn to reach 95%, where reading starts to feel easy. The grammar in each text links to its <a href="#/grammar">lesson</a>.</p>
     <p class="small muted">Furigana shows only over words you don't know yet (change it inside a text). Words you add become flashcards that keep the sentence you met them in.</p></div>
   <h2>Your texts</h2>
   <div class="card row"><span class="muted small">Paste something you want to read: a news story, song lyrics, a page from a manga. It stays on this device.</span><a class="btn primary" href="#/read/new">Add a text</a></div>
@@ -62,7 +63,7 @@ function editor(mine) {
 }
 
 function reader(d, t, mine) {
-  const tokens = Rd.tokenize(d, t.text), own = !LIBRARY.includes(t);
+  const tokens = Rd.tokenize(d, t.text), own = !LIBRARY.includes(t), gram = findGrammar(t.text);
   // Where each token starts in the text, for the sentence around it.
   let at = 0; for (const tk of tokens) { tk.at = at; at += tk.t.length; }
   let open = null; // the token whose meaning is showing
@@ -86,6 +87,8 @@ function reader(d, t, mine) {
         <div class="read-need">${need.slice(0, 40).map(({ entry: e, n }) => `<span class="chip${started(e) ? ' on' : ''}" lang="ja" title="${esc(e.g)}">${esc(e.w)} <span class="muted small">${n > 1 ? '×' + n : ''}</span></span>`).join('')}${need.length > 40 ? ` <span class="muted small">and ${need.length - 40} more</span>` : ''}</div>
         <div class="row">${toAdd.length ? `<button class="btn small" id="rd-addall">Add ${toAdd.length === 1 ? 'it' : `${toAdd.length === need.length ? 'all ' : ''}${toAdd.length}${toAdd.length < need.length ? ' not yet added' : ''}`} as flashcards</button>` : '<span class="small muted">All of them are in your flashcards.</span>'}<span class="small muted" id="rd-msg"></span></div>`
         : `<p class="small muted">That's 95% or more: this text should read comfortably.</p>`}</div>
+    ${gram.length ? `<div class="card"><p class="small"><b>Grammar in this text</b> <span class="muted">(tap one for its lesson)</span></p><div class="read-need">${gram.map(({ g, n }) =>
+      `<a class="chip${S.itemStatus('grammar:' + g.id) !== 'new' ? ' on' : ''}" href="#/grammar/${g.id}" title="${esc(g.m)}"><span lang="ja">${esc(g.t)}</span>${n > 1 ? ` <span class="muted small">×${n}</span>` : ''}</a>`).join('')}</div></div>` : ''}
     <div class="row small"><label>Furigana <select id="rd-furi">${FURI.map(([v, l]) => `<option value="${v}"${furiMode() === v ? ' selected' : ''}>${l.replace("kanji I don't know yet", "words I don't know yet")}</option>`).join('')}</select></label>
       ${own ? '<button class="btn small" id="rd-del">Delete this text</button><span class="small" id="rd-dmsg"></span>' : ''}</div>
     <div class="card reader" lang="ja" data-furi="${furiMode()}">${tokens.map(wordHtml).join('')}</div>

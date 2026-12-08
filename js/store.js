@@ -1,8 +1,9 @@
 // Data loading, saved progress (see storage.js and items.js) and flashcard scheduling (see srs.js).
-import * as R from './srs.js?v=20261207235832';
-import * as Disk from './storage.js?v=20261207235832';
-import * as I from './items.js?v=20261207235832';
-import { KANA, kanaBy } from './kana.js?v=20261207235832';
+import * as R from './srs.js?v=20261208000404';
+import * as Disk from './storage.js?v=20261208000404';
+import * as I from './items.js?v=20261208000404';
+import { grammarBy } from './grammar.js?v=20261208000404';
+import { KANA, kanaBy } from './kana.js?v=20261208000404';
 const DEFAULTS = { newPerDay: 20, retention: 0.9, writing: true, level: 'N5', set: null, studySet: null, studySets: null, furigana: 'auto', v: 2 };
 export const ORDER = ['N5', 'N4', 'N3', 'N2', 'N1'];
 /** The format of saved progress. Bump it, and add a step to MIGRATIONS, whenever the format changes. */
@@ -351,6 +352,11 @@ export function saveWord({ i, w, r, g, p }, sentence = '', u = null) {
   const id = 'r:' + item; if (isFresh(state.cards[id])) { const x = ensure(id); x.pri = true; x.dueAt = new Date().toISOString(); }
   save();
 }
+/** Start studying a grammar point: its card comes next, outside the new-card limit. */
+export function studyGrammar(id) {
+  const c = 'r:grammar:' + id; if (!grammarBy.has(id) || !isFresh(state.cards[c])) return;
+  const x = ensure(c); x.pri = true; x.dueAt = new Date().toISOString(); save();
+}
 /** "I know this word": counts as known, and no card is made for it. */
 export function knowWord(item, yes = true) { if (yes) state.learned[item] = Date.now(); else delete state.learned[item]; save(); }
 /** A known word whose meaning you looked up: if its card is waiting for a later day, it's brought forward to today. */
@@ -374,6 +380,7 @@ function usable(id) {
   if (p.skill !== 'reading') return false;
   if (p.type === 'word') return !!state.saved?.[p.item] || (wordsOn() && data.word.has(p.item) && !isLearned(p.item));
   if (p.type === 'kana') return kanaBy.has(p.key);
+  if (p.type === 'grammar') return grammarBy.has(p.key);
   return false;
 }
 
