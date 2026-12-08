@@ -1,6 +1,6 @@
 // General and appearance preferences. They are applied to <html> as data attributes and CSS
 // variables, so every page picks them up without re-rendering.
-import * as S from './store.js?v=20261207234609';
+import * as S from './store.js?v=20261207235832';
 
 export const THEMES = { system: 'Ocean (follows my device)', ocean: 'Ocean · shallows (light)', deepsea: 'Ocean · deep sea (dark)', light: 'Paper (plain light)', dark: 'Ink (plain dark)', sepia: 'Sepia (warm paper)', black: 'Black (for OLED screens)', contrast: 'High contrast' };
 // Accent colour: [for light themes, for dark themes]
@@ -14,7 +14,7 @@ export const FONTS = {
   gothic: ['Gothic (plain)', '"Yu Gothic UI", "Yu Gothic", "Hiragino Sans", "Noto Sans JP", Meiryo, sans-serif'],
   ud: ['UD Gothic (easy to read)', '"BIZ UDPGothic", "BIZ UDGothic", "Yu Gothic UI", "Hiragino Sans", "Noto Sans JP", sans-serif'],
 };
-export const PAGES = { home: 'Flashcards', quiz: 'Quiz', games: 'Games', draw: 'Writing', browse: 'Browse', sets: 'Study sets', progress: 'Progress', challenge: 'Challenge' };
+export const PAGES = { home: 'Flashcards', read: 'Reader', quiz: 'Quiz', games: 'Games', draw: 'Writing', browse: 'Browse', sets: 'Study sets', progress: 'Progress', challenge: 'Challenge' };
 const NAV = ['home', 'quiz', 'games', 'draw', 'browse', 'sets', 'progress'];
 
 export const LOOK_DEFAULTS = { theme: 'system', accent: 'ocean', text: 100, kanjiFont: 'mincho', jpFont: 'gothic', width: 'normal', density: 'comfy', corners: 'round', motion: 'system', keys: 'on' };

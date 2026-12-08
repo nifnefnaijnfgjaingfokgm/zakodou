@@ -593,3 +593,16 @@ nav a.warn::after { content: ' !'; color: var(--shu); font-weight: 800; }
 .kana-chart .tile small { font-size: .62rem; color: var(--muted, #888); }
 .fc-word { font-size: clamp(2.2rem, 9vw, 3.6rem); }
 .fc-word-ans { font-size: 1.8rem; margin: .3rem 0; }
+.fc-sent { font-size: 1.05rem; opacity: .85; margin: .4rem 0; }
+/* Reader */
+.tag { font-size: .7rem; font-weight: 600; padding: .1rem .45rem; border-radius: 1rem; background: var(--ai-soft); vertical-align: middle; }
+.read-item { justify-content: space-between; text-decoration: none; color: inherit; }
+.read-pct { font-weight: 700; font-size: 1.2rem; } .read-pct.ok { color: var(--ok); }
+.read-need { display: flex; flex-wrap: wrap; gap: .3rem; margin: .3rem 0 .6rem; } .read-need .chip.on { opacity: .55; }
+.reader { font-size: 1.25rem; line-height: 2.3; word-break: break-all; }
+.reader .rw { cursor: pointer; border-radius: .25rem; }
+.reader .rw.new { text-decoration: underline dotted color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: .3em; }
+.reader .rw:hover, .reader .rw:focus-visible { background: var(--ai-soft); outline: none; }
+.reader .rw.on { background: var(--ai-soft); box-shadow: 0 0 0 2px var(--ai); }
+.rd-pop { position: sticky; bottom: .5rem; z-index: 5; box-shadow: 0 6px 24px rgba(0,0,0,.25); }
+.rd-pop .rd-x { float: right; } .rd-pop .rd-w { font-size: 1.5rem; margin: 0 0 .2rem; }

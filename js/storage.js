@@ -109,9 +109,25 @@ export async function tidy() {
   const moved = await idbGet('movedAt').catch(() => null);
   if (moved && Date.now() - moved >= KEEP_DAYS * 864e5) { try { localStorage.removeItem(LEGACY_KEY); } catch { /* ignore */ } await idbDel('movedAt').catch(() => {}); }
 }
+/* ---------- Other things kept on this device only (not synced): the reader's texts ---------- */
+const lsExtra = key => 'zakodou.' + key;
+/** A value kept under a name (JSON-able), or null. */
+export async function readExtra(key) {
+  if (where === 'memory') return parse(memory['x:' + key]);
+  if (where === 'idb') return parse(await idbGet('x:' + key).catch(() => null));
+  return parse(lsGet(lsExtra(key)));
+}
+/** Keep a value under a name. Returns false if there was no room. */
+export async function writeExtra(key, value) {
+  const text = JSON.stringify(value);
+  if (where === 'memory') { memory['x:' + key] = text; return true; }
+  if (where === 'idb') return idbPut('x:' + key, text).then(() => true, () => false);
+  try { localStorage.setItem(lsExtra(key), text); return true; } catch { return false; }
+}
+const EXTRAS = ['texts'];
 /** Erase everything this file keeps (tests, and "erase everything"). */
 export async function eraseAll() {
   if (where === 'memory') { memory = { progress: null }; return; }
-  try { localStorage.removeItem(LEGACY_KEY); localStorage.removeItem(lsBackupKey); } catch { /* ignore */ }
-  if (where === 'idb') { await whenSaved(); for (const k of ['progress', 'backup', 'movedAt']) await idbDel(k).catch(() => {}); }
+  try { localStorage.removeItem(LEGACY_KEY); localStorage.removeItem(lsBackupKey); EXTRAS.forEach(k => localStorage.removeItem(lsExtra(k))); } catch { /* ignore */ }
+  if (where === 'idb') { await whenSaved(); for (const k of ['progress', 'backup', 'movedAt', ...EXTRAS.map(k => 'x:' + k)]) await idbDel(k).catch(() => {}); }
 }

@@ -1,13 +1,13 @@
 // Data loading, saved progress (see storage.js and items.js) and flashcard scheduling (see srs.js).
-import * as R from './srs.js?v=20261207234609';
-import * as Disk from './storage.js?v=20261207234609';
-import * as I from './items.js?v=20261207234609';
-import { KANA, kanaBy } from './kana.js?v=20261207234609';
+import * as R from './srs.js?v=20261207235832';
+import * as Disk from './storage.js?v=20261207235832';
+import * as I from './items.js?v=20261207235832';
+import { KANA, kanaBy } from './kana.js?v=20261207235832';
 const DEFAULTS = { newPerDay: 20, retention: 0.9, writing: true, level: 'N5', set: null, studySet: null, studySets: null, furigana: 'auto', v: 2 };
 export const ORDER = ['N5', 'N4', 'N3', 'N2', 'N1'];
 /** The format of saved progress. Bump it, and add a step to MIGRATIONS, whenever the format changes. */
 export const SCHEMA = 3;
-const fresh = () => ({ v: SCHEMA, cards: {}, days: {}, quiz: { right: 0, total: 0 }, games: {}, hist: {}, challenge: { cur: null, log: [] }, learned: {}, notes: {}, marks: {}, settings: { ...DEFAULTS } });
+const fresh = () => ({ v: SCHEMA, cards: {}, days: {}, quiz: { right: 0, total: 0 }, games: {}, hist: {}, challenge: { cur: null, log: [] }, learned: {}, notes: {}, marks: {}, saved: {}, settings: { ...DEFAULTS } });
 
 export let state = fresh();
 export const data = { levels: [], kanji: [], by: new Map(), aux: {}, sets: [], setOf: new Map(), words: [], word: new Map() };
@@ -53,6 +53,7 @@ function merge(raw) {
     if (raw.learned && typeof raw.learned === 'object') s.learned = raw.learned;
     if (raw.notes && typeof raw.notes === 'object') s.notes = raw.notes;
     if (raw.marks && typeof raw.marks === 'object') s.marks = raw.marks;
+    if (raw.saved && typeof raw.saved === 'object') s.saved = raw.saved;
     if (raw.challenge && typeof raw.challenge === 'object') s.challenge = { cur: raw.challenge.cur || null, log: Array.isArray(raw.challenge.log) ? raw.challenge.log : [] };
     Object.assign(s.quiz, raw.quiz);
     Object.assign(s.games, raw.games);
@@ -103,6 +104,7 @@ export function mergeStates(local, remote) {
   for (const [c, at] of Object.entries(b.learned)) a.learned[c] = Math.max(a.learned[c] || 0, at);
   for (const [c, at] of Object.entries(b.marks)) a.marks[c] ??= at;
   for (const [c, n] of Object.entries(b.notes)) a.notes[c] ??= n;
+  for (const [w, x] of Object.entries(b.saved)) a.saved[w] ??= x;
   a.quiz = { right: Math.max(a.quiz.right || 0, b.quiz.right || 0), total: Math.max(a.quiz.total || 0, b.quiz.total || 0) };
   for (const [k, v] of Object.entries(b.games)) if (typeof v === 'number') a.games[k] = Math.max(+a.games[k] || 0, v); else a.games[k] ??= v;
   const ids = new Set(a.challenge.log.map(x => x.id)); a.challenge.log.push(...b.challenge.log.filter(x => !ids.has(x.id)));
@@ -320,18 +322,49 @@ const dayOf = ms => R.dayNum(ms, roll());
    (or marked as learned). Kana (the kana starter) come before everything else while the starter is on. */
 export const wordsOn = () => state.settings.words !== false;
 export const kanaOn = () => !!state.settings.kana;
-export const wordOf = item => data.word.get(item);
+/** A word's data: from the common-word list, or saved from the reader ({ i, w, r, g, p, k, u, s: the sentence it was met in }). */
+export function wordOf(item) {
+  const w = data.word.get(item), x = state.saved?.[item];
+  if (!x) return w;
+  return { ...(w || { i: +I.parseItem(item).key, w: x.w, r: x.r, g: x.g, p: x.p, k: [...new Set(x.w.match(KANJI_G) || [])].join(''), u: x.u || [[x.w, x.r]] }), s: x.s };
+}
+const KANJI_G = /[㐀-鿿豈-﫿]/g;
 export const kanaOf = item => kanaBy.get(I.parseItem(item).key);
 const kanjiReady = c => isLearned(c) || state.cards['r:' + c]?.type === 2;
 export const wordReady = w => [...w.k].every(kanjiReady);
 /** 'new', 'learning' or 'known' (an interval of 3 weeks or more), for any item's reading card. */
 export function itemStatus(item) {
   const p = I.parseItem(item); if (p.type === 'kanji') return status(item);
+  if (isLearned(item)) return 'known';
   const k = state.cards['r:' + item];
   return isFresh(k) ? 'new' : k.type === 2 && k.ivl >= 21 ? 'known' : 'learning';
 }
 /** Words not started yet whose kanji you're ready for, most common first. */
-export const readyWords = () => data.words.filter(w => isFresh(state.cards['r:word:' + w.i]) && wordReady(w));
+export const readyWords = () => data.words.filter(w => isFresh(state.cards['r:word:' + w.i]) && !isLearned('word:' + w.i) && wordReady(w));
+
+/* ---------- Words from the reader ---------- */
+/** Save a word met in a text as a flashcard, with the sentence; it's shown next, outside the new-card limit. */
+export function saveWord({ i, w, r, g, p }, sentence = '', u = null) {
+  const item = 'word:' + i;
+  state.saved[item] = { w, r, g: Array.isArray(g) ? g : [g], p, s: sentence, at: Date.now(), ...(u ? { u } : {}) };
+  delete state.learned[item];
+  const id = 'r:' + item; if (isFresh(state.cards[id])) { const x = ensure(id); x.pri = true; x.dueAt = new Date().toISOString(); }
+  save();
+}
+/** "I know this word": counts as known, and no card is made for it. */
+export function knowWord(item, yes = true) { if (yes) state.learned[item] = Date.now(); else delete state.learned[item]; save(); }
+/** A known word whose meaning you looked up: if its card is waiting for a later day, it's brought forward to today. */
+export function lookedUp(item) {
+  const c = state.cards['r:' + item];
+  if (!c || c.type !== 2 || c.susp || dayOf(dueOf(c)) <= dayOf(Date.now())) return false;
+  c.dueAt = new Date().toISOString(); c.looked = (c.looked || 0) + 1; save(); return true;
+}
+/** Do you know a word, for the reader's score: marked as known, its card is past its first steps, or (for a one-kanji word) you know the kanji. */
+export function knowsWord(e) {
+  const item = 'word:' + e.i;
+  if (isLearned(item) || state.cards['r:' + item]?.type === 2) return true;
+  return [...e.w].length === 1 && data.by.has(e.w) && status(e.w) === 'known';
+}
 export const kanaLeft = () => KANA.filter(k => isFresh(state.cards['r:kana:' + k.c]));
 
 /* ---------- Queues ---------- */
@@ -339,7 +372,7 @@ function usable(id) {
   const p = I.parseCard(id); if (!p) return false;
   if (p.type === 'kanji') return data.by.has(p.key) && !isLearned(p.key) && (state.settings.writing || p.skill === 'reading');
   if (p.skill !== 'reading') return false;
-  if (p.type === 'word') return wordsOn() && data.word.has(p.item);
+  if (p.type === 'word') return !!state.saved?.[p.item] || (wordsOn() && data.word.has(p.item) && !isLearned(p.item));
   if (p.type === 'kana') return kanaBy.has(p.key);
   return false;
 }
