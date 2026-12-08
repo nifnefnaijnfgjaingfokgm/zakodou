@@ -1,10 +1,10 @@
 // Shadowing: hear a sentence (normal or slow), record yourself saying it, then play both and look at the
 // pitch of your voice. Loaded only when the page opens. The recording never leaves the device.
 // (The browser's speech voice can't be recorded, so only your own pitch line is drawn; compare by ear.)
-import * as S from '../store.js?v=20261208000706';
-import { GRAMMAR, plain } from '../grammar.js?v=20261208000706';
-import { LIBRARY } from '../library.js?v=20261208000706';
-import { app, esc } from './ui.js?v=20261208000706';
+import * as S from '../store.js?v=20261208082041';
+import { GRAMMAR, plain } from '../grammar.js?v=20261208082041';
+import { LIBRARY } from '../library.js?v=20261208082041';
+import { app, esc } from './ui.js?v=20261208082041';
 
 const sentencesOf = text => text.split(/(?<=[。！？])\s*|\n+/).map(x => x.replace(/^[「」\s]+|[「」\s]+$/g, '')).filter(x => x.length > 3);
 const SOURCES = {

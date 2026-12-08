@@ -1,12 +1,12 @@
 // The reader: graded texts and your own, split into words you can tap for their meaning. Each text shows how
 // many of its words you know and which few to learn to reach 95%. A tapped word can become a flashcard that
 // keeps the sentence you met it in; looking up a word you're reviewing brings its card back today.
-import * as S from '../store.js?v=20261208000706';
-import * as Disk from '../storage.js?v=20261208000706';
-import * as Rd from '../reader.js?v=20261208000706';
-import { LIBRARY } from '../library.js?v=20261208000706';
-import { findGrammar } from '../grammar.js?v=20261208000706';
-import { app, ctx, esc, num, say, knownText, furiMode, FURI, setFuri, link, confirmTwice } from './ui.js?v=20261208000706';
+import * as S from '../store.js?v=20261208082041';
+import * as Disk from '../storage.js?v=20261208082041';
+import * as Rd from '../reader.js?v=20261208082041';
+import { LIBRARY } from '../library.js?v=20261208082041';
+import { findGrammar } from '../grammar.js?v=20261208082041';
+import { app, ctx, esc, num, say, knownText, furiMode, FURI, setFuri, link, confirmTwice } from './ui.js?v=20261208082041';
 
 let dictP = null;
 /** The reader's dictionary, loaded once (about 600 KB). */
@@ -71,7 +71,7 @@ function reader(d, t, mine) {
   const wordHtml = (tk, n) => {
     if (!tk.entry) return esc(tk.t).replace(/\n/g, '<br>');
     const e = tk.entry, known = S.knowsWord(e), grammar = Rd.isGrammar(e);
-    const parts = Rd.rubyParts(tk.t, tk.base, e.r);
+    const parts = tk.read ? [[tk.t, tk.read]] : Rd.rubyParts(tk.t, tk.base, e.r);
     const html = parts.map(([x, r]) => r ? `<ruby${known || knownText(x) ? ' class="kf"' : ''}>${esc(x)}<rt>${esc(r)}</rt></ruby>` : esc(x)).join('');
     return `<span class="rw${known || grammar ? '' : ' new'}${n === open ? ' on' : ''}" data-n="${n}" role="button" tabindex="0">${html}</span>`;
   };
@@ -107,7 +107,8 @@ function reader(d, t, mine) {
     pop.hidden = false;
     pop.innerHTML = `<button class="icon rd-x" aria-label="Close">✕</button>
       <p class="rd-w"><span lang="ja">${esc(e.w)}</span> <span class="muted" lang="ja">${esc(e.r)}</span> ${say(e.r)}</p>
-      ${tk.t !== e.w ? `<p class="small muted">Written here as <span lang="ja">${esc(tk.t)}</span> (from <span lang="ja">${esc(tk.base)}</span>)</p>` : ''}
+      ${tk.read ? `<p class="small muted"><span lang="ja">${esc(tk.t)}</span> is read <span lang="ja">${esc(tk.read)}</span> ${say(tk.read)}</p>`
+        : tk.t !== e.w ? `<p class="small muted">Written here as <span lang="ja">${esc(tk.t)}</span> (from <span lang="ja">${esc(tk.base)}</span>)</p>` : ''}
       <p>${esc(e.g)}</p><p class="small muted">${esc(e.p || '')}${known ? ' · you know this' : started ? ' · in your flashcards' : ''}</p>
       ${brought ? '<p class="small">You looked it up, so its flashcard comes back today.</p>' : ''}
       ${kanji.length ? `<p class="row" style="gap:.3rem">${kanji.map(c => `<a class="tile sm ${S.status(c)}" lang="ja" href="${link(c)}" title="${esc(S.data.by.get(c).m[0])}">${esc(c)}</a>`).join('')}</p>` : ''}

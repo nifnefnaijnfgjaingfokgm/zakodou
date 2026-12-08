@@ -28,6 +28,8 @@ export const RULES = [
     [a + 'ない', u, ['any', 'adj'], 'v5'], [i + 'たい', u, ['any', 'adj'], 'v5'], [o + 'う', u, ANY, 'v5'], [e + 'ば', u, ANY, 'v5'],
     [a + 'れる', u, VERB_IN, 'v5'], [a + 'せる', u, VERB_IN, 'v5'], [e + 'る', u, VERB_IN, 'v5'], [e, u, ANY, 'v5'],
     ...POLITE.map(p => [i + p, u, ANY, 'v5']), ...(PAST5[u] || []).map(x => [x, u, ANY, 'v5'])]),
+  // Adjective stems with すぎる and そう (難しすぎる, 高そう)
+  ['すぎる', 'い', VERB_IN, 'adj'], ['そう', 'い', ANY, 'adj'],
   // くる and する
   ['きた', 'くる', ANY, 'vk'], ['きて', 'くる', ANY, 'vk'], ['こない', 'くる', ['any', 'adj'], 'vk'], ['こよう', 'くる', ANY, 'vk'], ['これる', 'くる', VERB_IN, 'vk'], ['こられる', 'くる', VERB_IN, 'vk'],
   ...POLITE.map(p => ['き' + p, 'くる', ANY, 'vk']),
@@ -66,14 +68,20 @@ const TYPES = cls => cls.startsWith('v1') ? ['v1'] : cls === 'v5k-s' ? ['v5', 'v
  * A dictionary from data/dict.json's entries ([id, forms, reading, gloss, pos, cls], most common first).
  * prefer: ids of words to choose when several are written the same way (the site's common-word list).
  */
+const SKIP_FORMS = new Set(['今日は', '今晩は']);
 export function makeDict(entries, prefer = new Set()) {
   const by = new Map(), items = entries.map(([i, forms, r, g, p, cls], n) => ({ i, forms: forms.split('|'), w: forms.split('|')[0], r, g, p, cls, rank: GRAMMAR.includes(p) ? 0 : n / entries.length, fav: prefer.has(i),
     types: ['です', 'だ'].includes(forms.split('|')[0]) ? ['cop'] : TYPES(cls) }));
-  for (const e of items) for (const f of e.forms) by.has(f) ? by.get(f).push(e) : by.set(f, [e]);
+  // 今日は and 今晩は are also spellings of the greetings, but in a text they're nearly always 今日 + は.
+  for (const e of items) for (const f of e.forms) if (!SKIP_FORMS.has(f)) by.has(f) ? by.get(f).push(e) : by.set(f, [e]);
   return { items, by, byId: new Map(items.map(e => [e.i, e])) };
 }
 // Where two common words are written the same way in kana, the one meant more often (いる "to be", not 要る).
-const PREFER = new Set([1577980, 1375610, 2137720, 1579260, 1580640, 1245290]); // 居る 成る そう 昨日 人(ひと) 空(そら)
+const PREFER = new Set([1577980, 1375610, 2137720, 1579260, 1580640, 1245290, // 居る 成る そう 昨日 人(ひと) 空(そら)
+  // Kanji on their own, read the everyday way (the dictionary lists a rarer reading first): 前 まえ, 字 じ, 頭 あたま, 下 した,
+  // 風 かぜ, 石 いし, 他 ほか, 床 ゆか, 羽 はね, 文 ぶん, 帯 おび, 象 ぞう, 市 し, 度 ど, 仏 ほとけ, 分 ぶん, 背 せ, 実 み, 面 めん, 旬 しゅん
+  1392580, 1315130, 1582310, 1184140, 1499720, 1382440, 1203260, 1349380, 1171680, 1505090, 1410410, 1351830, 1308090, 1445160,
+  1501760, 1502860, 2147990, 1320810, 1584695, 1341350]);
 /**
  * The best entry for a piece of text, or null: words usually written this way come first, then the most common.
  * { entry, base, strong }: strong is false when the text only matches a kanji word's reading written in kana
@@ -92,6 +100,77 @@ export function lookup(dict, text) {
   return weak;
 }
 
+/* ---------- Numbers with counters ---------- */
+// A number in kanji (or 何) and a counter are read together, with the sound changes: 一分 いっぷん, 三本 さんぼん,
+// 十個 じゅっこ, 何分 なんぷん. h3: what は-row counters become after 三 and 何 (b: さんぼん, p: さんぷん).
+// o: readings of the last digit and counter together; whole: readings of the whole number and counter.
+const COUNTERS = {
+  分: { r: 'ふん', h3: 'p', o: { 4: 'よんぷん' } }, 本: { r: 'ほん', h3: 'b' }, 杯: { r: 'はい', h3: 'b' }, 匹: { r: 'ひき', h3: 'b' },
+  個: { r: 'こ' }, 回: { r: 'かい' }, 階: { r: 'かい', o: { 3: 'さんがい', 何: 'なんがい' } }, 冊: { r: 'さつ' }, 枚: { r: 'まい' },
+  台: { r: 'だい' }, 度: { r: 'ど' }, 番: { r: 'ばん' }, 秒: { r: 'びょう' }, 歳: { r: 'さい', whole: { 20: 'はたち' } },
+  才: { r: 'さい', whole: { 20: 'はたち' } }, 円: { r: 'えん', o: { 4: 'よえん' } }, 年: { r: 'ねん', o: { 4: 'よねん' } },
+  週間: { r: 'しゅうかん' }, ヶ月: { r: 'かげつ' }, か月: { r: 'かげつ' }, カ月: { r: 'かげつ' }, 箇月: { r: 'かげつ' },
+  時: { r: 'じ', o: { 4: 'よじ', 7: 'しちじ', 9: 'くじ' } }, 時間: { r: 'じかん', o: { 4: 'よじかん', 7: 'しちじかん', 9: 'くじかん' } },
+  人: { r: 'にん', o: { 4: 'よにん', 7: 'しちにん' }, whole: { 1: 'ひとり', 2: 'ふたり' } },
+  月: { r: 'がつ', o: { 4: 'しがつ', 7: 'しちがつ', 9: 'くがつ' }, max: 12 },
+  日: { r: 'にち', o: { 4: 'よっか', 7: 'しちにち', 9: 'くにち' }, whole: { 1: 'いちにち', 2: 'ふつか', 3: 'みっか', 4: 'よっか', 5: 'いつか', 6: 'むいか', 7: 'なのか', 8: 'ようか', 9: 'ここのか', 10: 'とおか', 20: 'はつか' }, max: 31 },
+};
+const DIGIT = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 }, UNIT = { 十: 10, 百: 100, 千: 1000 };
+const ONES = ['', 'いち', 'に', 'さん', 'よん', 'ご', 'ろく', 'なな', 'はち', 'きゅう'];
+const UNIT_R = { 10: ['じゅう'], 100: ['ひゃく', 'さんびゃく', 'ろっぴゃく', 'はっぴゃく'], 1000: ['せん', 'さんぜん', 'はっせん'] };
+// The short forms before k/s/t/h counters (いっ, ろっ, はっ, じゅっ, ひゃっ) and which rows they come before.
+const SHORT = { 1: ['いっ', 'ksth'], 6: ['ろっ', 'kh'], 8: ['はっ', 'ksth'], 10: ['じゅっ', 'ksth'], 100: ['ひゃっ', 'kh'] };
+const ROW = c => 'かきくけこ'.includes(c) ? 'k' : 'さしすせそ'.includes(c) ? 's' : 'たちつてと'.includes(c) ? 't' : 'はひふへほ'.includes(c) ? 'h' : '';
+const SHIFT = (c, to) => String.fromCharCode(c.charCodeAt(0) + (to === 'p' ? 2 : 1)); // は → ぱ (p) or ば (b)
+
+/** The reading of a kanji number and a counter (十五分 → じゅうごふん), or null if it isn't one. */
+export function counterReading(num, ctr) {
+  const C = COUNTERS[ctr]; if (!C) return null;
+  const row = ROW(C.r[0]);
+  const join = (head, last, lastR) => {
+    if (C.o?.[last]) return head + C.o[last];
+    let r = C.r;
+    const sh = SHORT[last];
+    if (sh && row && sh[1].includes(row)) { lastR = sh[0]; if (row === 'h') r = SHIFT(r[0], 'p') + r.slice(1); }
+    else if ((last === 3 || last === '何' || last === 1000) && row === 'h' && C.h3) r = SHIFT(r[0], last === 1000 ? 'b' : C.h3) + r.slice(1);
+    return head + lastR + r;
+  };
+  if (num === '何') return join('', '何', 'なん');
+  // Parse up to 9999 (and 万 in front), keeping the pieces so the last one can change with the counter.
+  let value = 0, pieces = [], d = 0, man = 0;
+  for (const ch of num) {
+    if (ch in DIGIT) { if (d) return null; d = DIGIT[ch]; }
+    else if (ch in UNIT) {
+      const u = UNIT[ch], k = d || 1;
+      const r = u === 100 ? (k === 3 ? 'さんびゃく' : k === 6 ? 'ろっぴゃく' : k === 8 ? 'はっぴゃく' : (k > 1 ? ONES[k] : '') + 'ひゃく')
+        : u === 1000 ? (k === 3 ? 'さんぜん' : k === 8 ? 'はっせん' : (k > 1 ? ONES[k] : '') + 'せん') : (k > 1 ? ONES[k] : '') + 'じゅう';
+      pieces.push({ r, last: k > 1 && u !== 10 ? null : u, head: k > 1 && u === 10 ? ONES[k] : '' }); value += k * u; d = 0;
+    } else if (ch === '万') { const k = value + d; if (!k) return null; man = k; pieces = [{ r: (k === 1 ? 'いち' : '') + 'まん', last: null }]; value = 0; d = 0; }
+    else return null;
+  }
+  if (d) { pieces.push({ r: ONES[d], last: d }); value += d; }
+  const total = man * 10000 + value;
+  if (!total || (C.max && total > C.max)) return null;
+  if (C.whole?.[total]) return C.whole[total];
+  const end = pieces.pop(), head = pieces.map(p => p.r).join('');
+  if (end.last == null) return head + end.r + C.r; // 二百, 三千, 一万: no change before the counter
+  return join(head + (end.head || ''), end.last, end.last >= 10 ? UNIT_R[end.last][0] : end.r);
+}
+const NUM_CTR = new RegExp(`([一二三四五六七八九十百千万]+|何)(${Object.keys(COUNTERS).sort((a, b) => b.length - a.length).join('|')})`, 'g');
+// 十分 on its own is usually じゅうぶん ("enough"); it's ten minutes before ぐらい, 前, 後, 間 and the like.
+const TEN_MIN = /^(ぐらい|くらい|ほど|前|後|間|かか|待|遅|早)/;
+/** Numbers with counters in a text: Map from start position to { len, read, ctr }. */
+function countersIn(text) {
+  const out = new Map();
+  for (const m of text.matchAll(NUM_CTR)) {
+    const [all, num, ctr] = m, at = m.index;
+    if (/[一二三四五六七八九十百千万何]/.test(text[at - 1] || '')) continue; // not the start of the number
+    if (all === '十分' && !TEN_MIN.test(text.slice(at + 2))) continue;
+    const read = counterReading(num, ctr); if (read) out.set(at, { len: all.length, read, ctr });
+  }
+  return out;
+}
+
 /* ---------- Splitting text into words ---------- */
 const JA = /[぀-ヿ㐀-鿿豈-﫿々ー〆ヶ]/;
 export const KANJI = /[㐀-鿿豈-﫿々]/;
@@ -106,8 +185,15 @@ export function tokenize(dict, text) {
   // costs 1.5. So 日本語 beats 日本 + 語, わたし (私) beats わた + し, and に + なって beats になって (担う).
   const n = text.length, best = new Array(n + 1).fill(Infinity), from = new Array(n + 1);
   best[0] = 0;
+  const ctrs = countersIn(text);
   for (let i = 0; i < n; i++) {
     if (best[i] === Infinity) continue;
+    const nc = ctrs.get(i);
+    if (nc && best[i] + 0.5 < best[i + nc.len]) {
+      // A number and its counter: one word, read together; the entry shown is the counter's.
+      const m = lookup(dict, nc.ctr), entry = m && (m.alts.find(e => e.r === COUNTERS[nc.ctr].r) || m.alts.find(e => e.p === 'counter') || m.entry);
+      if (entry) { best[i + nc.len] = best[i] + 0.5; from[i + nc.len] = { i, t: text.slice(i, i + nc.len), entry, base: nc.ctr, read: nc.read }; }
+    }
     if (!JA.test(text[i])) { let j = i; while (j < n && !JA.test(text[j])) j++; if (best[i] < best[j]) { best[j] = best[i]; from[j] = { i, t: text.slice(i, j) }; } continue; }
     if (best[i] + 1.5 < best[i + 1]) { best[i + 1] = best[i] + 1.5; from[i + 1] = { i, t: text[i] }; }
     for (let len = 1; len <= MAX && i + len <= n && JA.test(text[i + len - 1]); len++) {
@@ -125,9 +211,13 @@ export function tokenize(dict, text) {
     const prev = merged.at(-1);
     if (!tk.entry && prev && !prev.entry) { prev.t += tk.t; continue; }
     if (tk.entry && prev && /[0-9０-９一二三四五六七八九十百千万何]$/.test(prev.t)) {
-      const ctr = tk.alts?.find(e => e.p === 'counter') || tk.alts?.find(e => e.p === 'suffix'); if (ctr) tk.entry = ctr;
+      const ctr = tk.alts?.find(e => e.r === COUNTERS[tk.t]?.r) || tk.alts?.find(e => e.p === 'counter') || tk.alts?.find(e => e.p === 'suffix'); if (ctr) tk.entry = ctr;
     }
-    merged.push({ t: tk.t, ...(tk.entry ? { entry: tk.entry, base: tk.base } : {}) });
+    // 降り is 降る (fall) after rain or snow (雪が降りました), not 降りる (get off).
+    if (tk.base === '降りる' && /[雨雪]が?$/.test(merged.slice(-2).map(x => x.t).join(''))) {
+      const fall = lookup(dict, '降る')?.entry; if (fall) { tk.entry = fall; tk.base = '降る'; }
+    }
+    merged.push({ t: tk.t, ...(tk.entry ? { entry: tk.entry, base: tk.base } : {}), ...(tk.read ? { read: tk.read } : {}) });
   }
   return merged;
 }
@@ -164,11 +254,24 @@ export function rubyParts(t, base, reading) {
   if (tailB && rd.endsWith(hira(tailB))) rd = rd.slice(0, rd.length - tailB.length);
   else if (tailB) return [[t, '']]; // can't line the reading up: leave it bare
   const rest = t.slice(p);
+  // 来る changes its kanji's reading as it bends: 来る・来れば く, 来た・来ます・来て き, 来ない・来よう・来い こ.
+  if (base.endsWith('来る') && reading.endsWith('くる') && stem.endsWith('来')) {
+    const after = t.slice(stem.length);
+    rd = rd.slice(0, -1) + (/^(る|れば)/.test(after) ? 'く' : /^[たてまちすそ]/.test(after) ? 'き' : 'こ');
+  }
   // Kana at the ends of the stem are written as they are.
   let a = 0; while (a < stem.length && !KANJI.test(stem[a]) && hira(stem[a]) === rd[a]) a++;
   let b = 0; while (b < stem.length - a && !KANJI.test(stem.at(-1 - b)) && hira(stem.at(-1 - b)) === rd.at(-1 - b)) b++;
   const mid = stem.slice(a, stem.length - b), midR = rd.slice(a, rd.length - b);
-  return [[stem.slice(0, a), ''], [mid, midR], [stem.slice(stem.length - b) + rest, '']].filter(([x]) => x);
+  return [[stem.slice(0, a), ''], ...inner(mid, midR), [stem.slice(stem.length - b) + rest, '']].filter(([x]) => x);
+}
+// Kana inside a word (雨が降, 乗り場): give each run of kanji its own reading, if the kana line up with the reading.
+function inner(mid, midR) {
+  const runs = mid.match(/[㐀-鿿豈-﫿々]+|[^㐀-鿿豈-﫿々]+/g) || [];
+  if (runs.length < 2) return [[mid, midR]];
+  const re = new RegExp('^' + runs.map(r => KANJI.test(r[0]) ? '(.+?)' : '(' + hira(r) + ')').join('') + '$');
+  const m = midR.match(re); if (!m) return [[mid, midR]];
+  return runs.map((r, n) => [r, KANJI.test(r[0]) ? m[n + 1] : '']);
 }
 const hira = s => s.replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
 

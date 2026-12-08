@@ -1,8 +1,8 @@
 // Phase 2: the reader's word splitting, scoring and furigana, and words saved from it. Uses a tiny made-up
 // dictionary (the real one is data/dict.json), so it runs anywhere.
-import { test, eq, ok } from './t.js?v=20261208000706';
-import * as R from '../js/reader.js?v=20261208000706';
-import * as S from '../js/store.js?v=20261208000706';
+import { test, eq, ok } from './t.js?v=20261208082041';
+import * as R from '../js/reader.js?v=20261208082041';
+import * as S from '../js/store.js?v=20261208082041';
 
 const D = R.makeDict([
   [1, '私|わたし', 'わたし', 'I; me', 'pronoun', ''],
@@ -48,6 +48,12 @@ test('reader: furigana sits over the kanji only', () => {
   eq(R.rubyParts('食べた', '食べる', 'たべる'), [['食', 'た'], ['べた', '']]);
   eq(R.rubyParts('日本語', '日本語', 'にほんご'), [['日本語', 'にほんご']]);
   eq(R.rubyParts('わたし', 'わたし', 'わたし'), [['わたし', '']]);
+  eq(R.rubyParts('雨が降って', '雨が降る', 'あめがふる'), [['雨', 'あめ'], ['が', ''], ['降', 'ふ'], ['って', '']], 'kana inside a word');
+  eq(R.rubyParts('乗り場', '乗り場', 'のりば'), [['乗', 'の'], ['り', ''], ['場', 'ば']]);
+  // 来る: the kanji's reading changes with the form
+  const ku = t => R.rubyParts(t, '来る', 'くる')[0][1];
+  eq(['来る', '来れば', '来た', '来て', '来ます', '来たい', '来よう', '来ない', '来い', '来られる'].map(ku), ['く', 'く', 'き', 'き', 'き', 'き', 'こ', 'こ', 'こ', 'こ']);
+  eq(R.rubyParts('出来ない', '出来る', 'できる'), [['出来', 'でき'], ['ない', '']], '出来る is not 来る');
   eq(R.sentenceAt('一つ目。二つ目の文です。三', 6), '二つ目の文です。');
 });
 
@@ -67,4 +73,17 @@ test('reader: a saved word becomes a card with its sentence; "I know this" and l
   const m = S.mergeStates({ saved: { 'word:1': { w: 'a' } } }, { saved: { 'word:2': { w: 'b' } } });
   eq(Object.keys(m.saved).sort(), ['word:1', 'word:2'], 'saved words merge across devices');
   Object.assign(S.data, saved);
+});
+
+test('reader: numbers and counters are read together, with the sound changes', () => {
+  const cases = {
+    一分: 'いっぷん', 三分: 'さんぷん', 四分: 'よんぷん', 十分: 'じゅっぷん', 十五分: 'じゅうごふん', 二十分: 'にじゅっぷん', 何分: 'なんぷん',
+    一本: 'いっぽん', 三本: 'さんぼん', 六本: 'ろっぽん', 何本: 'なんぼん', 十個: 'じゅっこ', 八個: 'はっこ', 三階: 'さんがい', 一階: 'いっかい',
+    四時: 'よじ', 七時: 'しちじ', 九時: 'くじ', 十一時: 'じゅういちじ', 四時間: 'よじかん', 一人: 'ひとり', 二人: 'ふたり', 四人: 'よにん', 十人: 'じゅうにん',
+    一日: 'いちにち', 三日: 'みっか', 十四日: 'じゅうよっか', 二十日: 'はつか', 四月: 'しがつ', 九月: 'くがつ', 十二月: 'じゅうにがつ', 四年: 'よねん',
+    六時: 'ろくじ', 一年: 'いちねん', 八月: 'はちがつ', 一歳: 'いっさい', 二十歳: 'はたち', 三百円: 'さんびゃくえん', 千円: 'せんえん', 一万円: 'いちまんえん', 一週間: 'いっしゅうかん', 六ヶ月: 'ろっかげつ',
+  };
+  const got = Object.fromEntries(Object.keys(cases).map(k => { const m = k.match(/^([一二三四五六七八九十百千万]+|何)(.+)$/); return [k, R.counterReading(m[1], m[2])]; }));
+  eq(got, cases);
+  eq(R.counterReading('十三', '月'), null, 'no 13th month');
 });
