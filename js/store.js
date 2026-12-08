@@ -1,9 +1,9 @@
 // Data loading, saved progress (see storage.js and items.js) and flashcard scheduling (see srs.js).
-import * as R from './srs.js?v=20261208082041';
-import * as Disk from './storage.js?v=20261208082041';
-import * as I from './items.js?v=20261208082041';
-import { grammarBy } from './grammar.js?v=20261208082041';
-import { KANA, kanaBy } from './kana.js?v=20261208082041';
+import * as R from './srs.js?v=20261208091448';
+import * as Disk from './storage.js?v=20261208091448';
+import * as I from './items.js?v=20261208091448';
+import { grammarBy } from './grammar.js?v=20261208091448';
+import { KANA, kanaBy } from './kana.js?v=20261208091448';
 const DEFAULTS = { newPerDay: 20, retention: 0.9, writing: true, level: 'N5', set: null, studySet: null, studySets: null, furigana: 'auto', v: 2 };
 export const ORDER = ['N5', 'N4', 'N3', 'N2', 'N1'];
 /** The format of saved progress. Bump it, and add a step to MIGRATIONS, whenever the format changes. */
@@ -152,9 +152,7 @@ export async function init() {
   if (!have.includes(state.settings.level)) state.settings.level = have.at(-1);
   if (state.settings.set) state.settings.set = ORDER.filter(l => have.includes(l) && state.settings.set.includes(l));
   document.title = 'Zakodou · JLPT kanji';
-  const [idx, words] = await Promise.all([load('index'), get('words.json').catch(e => { console.error(e); return []; })]);
-  // Common words, most common first. Item id "word:<JMdict number>".
-  data.words = words; data.word = new Map(words.map(w => [I.itemId('word', w.i), w]));
+  const idx = await load('index');
   data.kanji = idx.kanji; data.aux = idx.aux; data.by = new Map(idx.kanji.map(k => [k.c, k]));
   buildSets();
   if (!data.sets.some(x => x.id === state.settings.studySet)) state.settings.studySet = `${state.settings.level || 'N5'}-1`;
@@ -164,8 +162,22 @@ export async function init() {
   state.settings.studySets = ids.length ? ids : [state.settings.studySet];
   // Cards saved by the older FSRS-only version get Anki-style fields (their FSRS data is kept).
   for (const id in state.cards) state.cards[id] = R.migrate(state.cards[id]);
-  await makeScheduler();
+  // Words up to your hardest study level before the first page; the other levels just after it.
+  await Promise.all([makeScheduler(), ...ORDER.slice(0, studyMax() + 1).map(wordsFile)]);
+  setTimeout(allWords, 1500);
 }
+
+/* ---------- Words: one file per JLPT level (data/words/N5.json …), N5 first, most common first in each ---------- */
+// Item id "word:<JMdict number>". Each word: { i, w, r, g, p, u, k, l: level, n: order, x: [sentence, English], a: pitch }.
+const wordFiles = {};
+const wordsFile = lv => wordFiles[lv] ??= get(`words/${lv}.json`).then(ws => {
+  for (const w of ws) data.word.set(I.itemId('word', w.i), w);
+  data.words = [...data.word.values()].sort((a, b) => a.n - b.n);
+}).catch(e => { delete wordFiles[lv]; console.error(e); });
+/** Every level's words (the reader uses them all). */
+export const allWords = () => Promise.all(ORDER.map(wordsFile)).then(() => data.words);
+/** The hardest JLPT level in your study sets, as an index into ORDER (0 = N5). */
+const studyMax = () => Math.max(0, ...studySets().map(x => ORDER.indexOf(x.lv)));
 
 // Card ids: "r:衛" = read it (meaning + reading), "w:衛" = write it from memory.
 /* ---------- Study sets: each level cut into small sets, most common kanji first ---------- */
@@ -341,8 +353,12 @@ export function itemStatus(item) {
   const k = state.cards['r:' + item];
   return isFresh(k) ? 'new' : k.type === 2 && k.ivl >= 21 ? 'known' : 'learning';
 }
-/** Words not started yet whose kanji you're ready for, most common first. */
-export const readyWords = () => data.words.filter(w => isFresh(state.cards['r:word:' + w.i]) && !isLearned('word:' + w.i) && wordReady(w));
+/** Words not started yet whose kanji you're ready for, by level and then most common first. */
+// A word also waits for its JLPT level: only words at or below the hardest level you're studying come.
+export const readyWords = () => {
+  const max = studyMax();
+  return data.words.filter(w => (!w.l || ORDER.indexOf(w.l) <= max) && isFresh(state.cards['r:word:' + w.i]) && !isLearned('word:' + w.i) && wordReady(w));
+};
 
 /* ---------- Words from the reader ---------- */
 /** Save a word met in a text as a flashcard, with the sentence; it's shown next, outside the new-card limit. */

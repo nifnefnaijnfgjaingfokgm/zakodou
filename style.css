@@ -617,3 +617,11 @@ nav a.warn::after { content: ' !'; color: var(--shu); font-weight: 800; }
 .fc-listen { margin: 1.2rem 0 .6rem; }
 .sh-ja { font-size: 1.6rem; line-height: 1.6; margin: .3rem 0; }
 .sh-pitch svg { width: 100%; height: 8rem; color: var(--ai); background: color-mix(in srgb, var(--ai) 6%, transparent); border-radius: .5rem; }
+
+/* Pitch accent: a line over high morae, a rise where it goes up, a drop after the accented mora. */
+.pitch { display: inline-flex; padding-top: 3px; }
+.pitch span { padding: 0 .02em; border-top: 2px solid transparent; }
+.pitch .h { border-top-color: currentColor; }
+.pitch .up { box-shadow: inset 2px 0 0 currentColor; }
+.pitch .dn { box-shadow: inset -2px 0 0 currentColor; }
+.pitch .up.dn { box-shadow: inset 2px 0 0 currentColor, inset -2px 0 0 currentColor; }

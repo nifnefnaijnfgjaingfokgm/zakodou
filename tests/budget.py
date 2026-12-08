@@ -7,11 +7,14 @@ from pathlib import Path
 SITE = Path(__file__).resolve().parent.parent
 KB = 1024
 # Budgets in KB, compressed. Set about a quarter above the sizes in December 2026; data raised on purpose for
-# phase 1, when data/words.json (the 2,000 common words, about 96 KB) started loading with the kanji index.
+# phase 1, when data/words.json (the 2,000 common words, about 96 KB) started loading with the kanji index. Since the
+# JLPT word lists came in, only data/words/N5.json loads at start (more for learners at higher levels, from their
+# second visit); the other levels load just after the first page, under their own budget.
 BUDGETS = {
     'code (HTML, CSS, JavaScript)': 250,
     'data loaded at start': 360,
     'first visit in total': 600,
+    'words for N4 to N1 (loaded after the first page)': 1000,
 }
 
 def gz(p): return len(gzip.compress(p.read_bytes(), 9))
@@ -28,9 +31,10 @@ def main():
     mods = set(); static_imports((SITE / 'js' / 'app.js').resolve(), mods)
     scripts = [SITE / s for s in re.findall(r'<script src="([^"?]+)', html.read_text(encoding='utf8'))]
     code = [html, SITE / 'style.css', *scripts, *sorted(mods)]
-    data = [SITE / 'data' / 'levels.json', SITE / 'data' / 'words.json', *sorted((SITE / 'data').glob('*/index.json'))]
+    data = [SITE / 'data' / 'levels.json', SITE / 'data' / 'words' / 'N5.json', *sorted((SITE / 'data').glob('*/index.json'))]
     sizes = {'code (HTML, CSS, JavaScript)': sum(map(gz, code)), 'data loaded at start': sum(map(gz, data))}
     sizes['first visit in total'] = sum(sizes.values())
+    sizes['words for N4 to N1 (loaded after the first page)'] = sum(gz(SITE / 'data' / 'words' / f'{lv}.json') for lv in ('N4', 'N3', 'N2', 'N1'))
     bad = 0
     for name, size in sizes.items():
         over = size > BUDGETS[name] * KB; bad += over

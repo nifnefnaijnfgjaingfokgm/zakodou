@@ -1,7 +1,7 @@
 // Phase 3: grammar lessons and their cards.
-import { test, eq, ok } from './t.js?v=20261208082041';
-import { GRAMMAR, grammarBy, blankOf, plain, findGrammar } from '../js/grammar.js?v=20261208082041';
-import * as S from '../js/store.js?v=20261208082041';
+import { test, eq, ok } from './t.js?v=20261208091448';
+import { GRAMMAR, grammarBy, blankOf, plain, findGrammar } from '../js/grammar.js?v=20261208091448';
+import * as S from '../js/store.js?v=20261208091448';
 
 test('grammar: every point is complete, with a blank in each example', () => {
   eq(grammarBy.size, GRAMMAR.length, 'ids are unique');

@@ -1,17 +1,17 @@
 // The reader: graded texts and your own, split into words you can tap for their meaning. Each text shows how
 // many of its words you know and which few to learn to reach 95%. A tapped word can become a flashcard that
 // keeps the sentence you met it in; looking up a word you're reviewing brings its card back today.
-import * as S from '../store.js?v=20261208082041';
-import * as Disk from '../storage.js?v=20261208082041';
-import * as Rd from '../reader.js?v=20261208082041';
-import { LIBRARY } from '../library.js?v=20261208082041';
-import { findGrammar } from '../grammar.js?v=20261208082041';
-import { app, ctx, esc, num, say, knownText, furiMode, FURI, setFuri, link, confirmTwice } from './ui.js?v=20261208082041';
+import * as S from '../store.js?v=20261208091448';
+import * as Disk from '../storage.js?v=20261208091448';
+import * as Rd from '../reader.js?v=20261208091448';
+import { LIBRARY } from '../library.js?v=20261208091448';
+import { findGrammar } from '../grammar.js?v=20261208091448';
+import { app, ctx, esc, num, say, knownText, furiMode, FURI, setFuri, link, confirmTwice } from './ui.js?v=20261208091448';
 
 let dictP = null;
 /** The reader's dictionary, loaded once (about 600 KB). */
-const dict = () => dictP ??= fetch('data/dict.json').then(r => { if (!r.ok) throw new Error(`Could not load the dictionary (${r.status})`); return r.json(); })
-  .then(e => Rd.makeDict(e, new Set(S.data.words.map(w => w.i)))).catch(e => { dictP = null; throw e; });
+const dict = () => dictP ??= Promise.all([fetch('data/dict.json').then(r => { if (!r.ok) throw new Error(`Could not load the dictionary (${r.status})`); return r.json(); }), S.allWords()])
+  .then(([e, words]) => Rd.makeDict(e, new Set(words.map(w => w.i)))).catch(e => { dictP = null; throw e; });
 const myTexts = async () => (await Disk.readExtra('texts')) || [];
 const saveTexts = list => Disk.writeExtra('texts', list);
 const pctText = p => Math.floor(p * 100) + '%';

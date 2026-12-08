@@ -1,27 +1,27 @@
 // Shared page helpers and the state pages share (moved from app.js).
-import * as S from '../store.js?v=20261208082041';
-import * as D from '../draw.js?v=20261208082041';
-import * as G from '../games.js?v=20261208082041';
-import * as M from '../match.js?v=20261208082041';
-import * as P from '../puzzles.js?v=20261208082041';
-import * as H from '../handwrite.js?v=20261208082041';
-import * as C from '../challenge.js?v=20261208082041';
-import * as R from '../srs.js?v=20261208082041';
-import * as Acc from '../account.js?v=20261208082041';
-import * as F from '../fish.js?v=20261208082041';
-import * as FG from '../fishgames.js?v=20261208082041';
-import * as Sim from '../similar.js?v=20261208082041';
-import * as Pf from '../prefs.js?v=20261208082041';
-import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261208082041';
-import { historyCard, kanjiPage } from './kanji.js?v=20261208082041';
-import { browse, searchPage, search } from './browse.js?v=20261208082041';
-import { drawPage } from './writing.js?v=20261208082041';
-import { quiz, makeQuestion } from './quiz.js?v=20261208082041';
-import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261208082041';
-import { sets, pickMode, myListCard } from './sets.js?v=20261208082041';
-import { progress } from './progress.js?v=20261208082041';
-import { GAMES, gamesHub } from './hub.js?v=20261208082041';
-import { FB_TYPES, feedbackPage } from './feedback.js?v=20261208082041';
+import * as S from '../store.js?v=20261208091448';
+import * as D from '../draw.js?v=20261208091448';
+import * as G from '../games.js?v=20261208091448';
+import * as M from '../match.js?v=20261208091448';
+import * as P from '../puzzles.js?v=20261208091448';
+import * as H from '../handwrite.js?v=20261208091448';
+import * as C from '../challenge.js?v=20261208091448';
+import * as R from '../srs.js?v=20261208091448';
+import * as Acc from '../account.js?v=20261208091448';
+import * as F from '../fish.js?v=20261208091448';
+import * as FG from '../fishgames.js?v=20261208091448';
+import * as Sim from '../similar.js?v=20261208091448';
+import * as Pf from '../prefs.js?v=20261208091448';
+import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261208091448';
+import { historyCard, kanjiPage } from './kanji.js?v=20261208091448';
+import { browse, searchPage, search } from './browse.js?v=20261208091448';
+import { drawPage } from './writing.js?v=20261208091448';
+import { quiz, makeQuestion } from './quiz.js?v=20261208091448';
+import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261208091448';
+import { sets, pickMode, myListCard } from './sets.js?v=20261208091448';
+import { progress } from './progress.js?v=20261208091448';
+import { GAMES, gamesHub } from './hub.js?v=20261208091448';
+import { FB_TYPES, feedbackPage } from './feedback.js?v=20261208091448';
 export const { data, esc } = S;
 export const app = document.getElementById('app'), qInput = document.getElementById('q');
 // keys: the current page's keyboard handler. token: bumped on every page change, so slow loads for an old page stop.
@@ -49,6 +49,24 @@ export const FURI = [['auto', 'Only over kanji I don\'t know yet'], ['all', 'Ove
 export const setFuri = v => { S.state.settings.furigana = v === 'auto' ? 'auto' : v === 'all'; S.save(); };
 export const link = c => `#/k/${encodeURIComponent(c)}`;
 export const tile = (c, cls = '') => `<a class="tile ${S.status(c)} ${cls}" lang="ja" href="${link(c)}" title="${esc(data.by.get(c)?.m[0] || '')}">${esc(c)}</a>`;
+/** A sentence with its word in bold (a verb or adjective may be bent, so its stem is enough: 書いた has 書). */
+export function markWord(sent, w) {
+  const at = [w, w.slice(0, -1)].filter(Boolean).map(x => [x, sent.indexOf(x)]).find(([, i]) => i >= 0);
+  if (!at) return esc(sent);
+  const [x, i] = at;
+  return esc(sent.slice(0, i)) + `<b>${esc(x)}</b>` + esc(sent.slice(i + x.length));
+}
+/**
+ * A reading with its pitch drawn over it (Tokyo pitch accent): a line over the high morae and a drop after the
+ * accented one. a = 0: low then high, with no drop (heiban); 1: high then low; n: low, high up to mora n, then low.
+ */
+export function pitch(reading, a) {
+  const m = reading.match(/.[ゃゅょぁぃぅぇぉャュョァィゥェォヮゎ]?/g) || [];
+  const high = i => a === 0 ? i > 0 : a === 1 ? i === 0 : i > 0 && i < a;
+  const parts = m.map((x, i) => `<span class="${high(i) ? 'h' : 'l'}${high(i) && !high(i - 1) && i ? ' up' : ''}${a && i === a - 1 ? ' dn' : ''}">${esc(x)}</span>`);
+  const name = a === 0 ? 'flat (heiban)' : a === 1 ? 'high first, then falls (atamadaka)' : a >= m.length ? 'falls after the word (odaka)' : `falls after mora ${a} (nakadaka)`;
+  return `<span class="pitch" lang="ja" title="Pitch: ${name}" aria-label="${esc(reading)}, pitch ${name}">${parts.join('')}</span>`;
+}
 export const say = t => `<button class="icon" data-say="${esc(t)}" aria-label="Listen to ${esc(t)}">🔊</button>`;
 export const readings = k => `<dl class="read"><dt>On</dt><dd lang="ja">${k.on.map(r => `<span>${esc(S.kana(r))}</span>`).join('') || '—'}</dd>
   <dt>Kun</dt><dd lang="ja">${k.kun.map(r => `<span>${esc(S.kunText(r))}</span>`).join('') || '—'}</dd></dl>`;

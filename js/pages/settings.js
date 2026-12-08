@@ -1,27 +1,27 @@
 // Moved from app.js. Settings, about and the account box.
-import * as S from '../store.js?v=20261208082041';
-import * as D from '../draw.js?v=20261208082041';
-import * as G from '../games.js?v=20261208082041';
-import * as M from '../match.js?v=20261208082041';
-import * as P from '../puzzles.js?v=20261208082041';
-import * as H from '../handwrite.js?v=20261208082041';
-import * as C from '../challenge.js?v=20261208082041';
-import * as R from '../srs.js?v=20261208082041';
-import * as Acc from '../account.js?v=20261208082041';
-import * as F from '../fish.js?v=20261208082041';
-import * as FG from '../fishgames.js?v=20261208082041';
-import * as Sim from '../similar.js?v=20261208082041';
-import * as Pf from '../prefs.js?v=20261208082041';
-import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261208082041';
-import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261208082041';
-import { historyCard, kanjiPage } from './kanji.js?v=20261208082041';
-import { browse, searchPage, search } from './browse.js?v=20261208082041';
-import { drawPage } from './writing.js?v=20261208082041';
-import { quiz, makeQuestion } from './quiz.js?v=20261208082041';
-import { sets, pickMode, myListCard } from './sets.js?v=20261208082041';
-import { progress } from './progress.js?v=20261208082041';
-import { GAMES, gamesHub } from './hub.js?v=20261208082041';
-import { FB_TYPES, feedbackPage } from './feedback.js?v=20261208082041';
+import * as S from '../store.js?v=20261208091448';
+import * as D from '../draw.js?v=20261208091448';
+import * as G from '../games.js?v=20261208091448';
+import * as M from '../match.js?v=20261208091448';
+import * as P from '../puzzles.js?v=20261208091448';
+import * as H from '../handwrite.js?v=20261208091448';
+import * as C from '../challenge.js?v=20261208091448';
+import * as R from '../srs.js?v=20261208091448';
+import * as Acc from '../account.js?v=20261208091448';
+import * as F from '../fish.js?v=20261208091448';
+import * as FG from '../fishgames.js?v=20261208091448';
+import * as Sim from '../similar.js?v=20261208091448';
+import * as Pf from '../prefs.js?v=20261208091448';
+import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261208091448';
+import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261208091448';
+import { historyCard, kanjiPage } from './kanji.js?v=20261208091448';
+import { browse, searchPage, search } from './browse.js?v=20261208091448';
+import { drawPage } from './writing.js?v=20261208091448';
+import { quiz, makeQuestion } from './quiz.js?v=20261208091448';
+import { sets, pickMode, myListCard } from './sets.js?v=20261208091448';
+import { progress } from './progress.js?v=20261208091448';
+import { GAMES, gamesHub } from './hub.js?v=20261208091448';
+import { FB_TYPES, feedbackPage } from './feedback.js?v=20261208091448';
 /* ---------- Settings and about ---------- */
 /* ---------- Flashcard options: the same groups and options as Anki's deck options ---------- */
 export const ONOFF = [['on', 'On'], ['off', 'Off']];
@@ -56,7 +56,7 @@ export function cardsSection() {
       ${num('easyIvl', 'Easy interval', 'Days until the next review when a new card is answered Easy', 1, 365)}
       ${pick('newOrder', 'Insertion order', 'Which new kanji come first', [['set', 'Sequential (study set order, most common first)'], ['random', 'Random']])}
       ${field('Writing cards', 'Write-it-from-memory cards, added once you can read a kanji', sel('wr', [['1', 'On'], ['', 'Off']], s.writing ? '1' : ''), 'wr')}
-      ${field('Word cards', `Not in Anki. The ${data.words.length.toLocaleString("en")} most common words, each one once you've learned its kanji, taking turns with new kanji`, sel('wds', [['1', 'On'], ['', 'Off']], S.wordsOn() ? '1' : ''), 'wds')}
+      ${field('Word cards', `Not in Anki. About 8,000 JLPT words, N5 to N1, each with an example sentence. A word comes once you've learned its kanji and are studying its level, taking turns with new kanji`, sel('wds', [['1', 'On'], ['', 'Off']], S.wordsOn() ? '1' : ''), 'wds')}
       ${field('Listening cards', 'Not in Anki. Once the card for a word has graduated, a second card plays the word aloud for you to recognise by ear, with a slower button', sel('lis', [['1', 'On'], ['', 'Off']], S.listeningOn() ? '1' : ''), 'lis')}`)}
     ${group('Lapses', `
       ${steps('relearnSteps', 'Relearning steps', 'Delays after you forget a review card, like 10m')}
@@ -244,7 +244,9 @@ export function about() {
   app.innerHTML = `<h1>Data sources and licenses</h1><p class="muted">Zakodou (雑魚道, "the way of the small fry") is a free kanji study site: start as a tiny zako and grow into a bigger fish as you learn.</p><div class="card"><ul>
    <li>Kanji, vocabulary and component data come from KANJIDIC2, JMdict and KRADFILE, the property of the ${a('https://www.edrdg.org/', 'Electronic Dictionary Research and Development Group')}, used under the Group's ${a('https://www.edrdg.org/edrdg/licence.html', 'licence')} (CC BY-SA 4.0).</li>
    <li>Stroke data comes from ${a('https://kanjivg.tagaini.net/', 'KanjiVG')} © Ulrich Apel, ${a('https://creativecommons.org/licenses/by-sa/3.0/', 'CC BY-SA 3.0')}.</li>
-   <li>Example sentences come from the Tanaka Corpus, maintained by the ${a('https://tatoeba.org/', 'Tatoeba')} project, ${a('https://creativecommons.org/licenses/by/2.0/fr/', 'CC BY 2.0 FR')}.</li>
+   <li>Example sentences and their English translations come from the ${a('https://tatoeba.org/', 'Tatoeba')} project, including the Tanaka Corpus it maintains, ${a('https://creativecommons.org/licenses/by/2.0/fr/', 'CC BY 2.0 FR')}.</li>
+   <li>Word levels come from Jonathan Waller's JLPT vocabulary lists (${a('https://web.archive.org/web/2019/http://www.tanos.co.uk/jlpt/', 'tanos.co.uk')}), ${a('https://creativecommons.org/licenses/by/4.0/', 'CC BY')}, as collected in ${a('https://github.com/elzup/jlpt-word-list', 'jlpt-word-list')}. Like the kanji levels, they are an estimate: there is no official list.</li>
+   <li>Pitch accent: "The pitch accent notation, verb particle data, phonetics, homonyms and other additions or modifications to EDICT, KANJIDIC or KRADFILE were provided by Uros O. through his free database." From ${a('https://github.com/mifunetoshiro/kanjium', 'Kanjium')}, ${a('https://creativecommons.org/licenses/by-sa/4.0/', 'CC BY-SA 4.0')}.</li>
    <li>JLPT levels come from ${a('https://github.com/davidluzgouveia/kanji-data', 'kanji-data')} (MIT). There is no official JLPT kanji list, so levels are a community estimate. The site has exactly the 2,136 kanji of the official jōyō list (2010, the current one), no more and no fewer. The 172 jōyō kanji that list leaves out were given their old-JLPT level (4 → N5, 2 → N3) or N1.</li>
    <li>Flashcards are scheduled like Anki, with FSRS on by default (Anki's SM-2 is an option); FSRS uses ${a('https://github.com/open-spaced-repetition/ts-fsrs', 'ts-fsrs')} (MIT). Kana conversion uses ${a('https://wanakana.com/', 'WanaKana')} (MIT).</li>
    <li>Optional accounts use ${a('https://firebase.google.com/', 'Firebase')} Authentication and Cloud Firestore. Signed-in users' email address and progress are stored there; guests send nothing.</li></ul>

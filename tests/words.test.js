@@ -1,7 +1,7 @@
 // Phase 1: word cards come after their kanji, kana come first while the starter is on, and a daily time
 // budget sets how many new cards there are. Uses a tiny made-up word list, so no data files are needed.
-import { test, eq, ok } from './t.js?v=20261208082041';
-import * as S from '../js/store.js?v=20261208082041';
+import { test, eq, ok } from './t.js?v=20261208091448';
+import * as S from '../js/store.js?v=20261208091448';
 
 const K = [{ c: '日', m: ['day'] }, { c: '本', m: ['book'] }, { c: '人', m: ['person'] }];
 const W = [{ i: 1, w: '日本', r: 'にほん', g: ['Japan'], k: '日本', n: 1 }, { i: 2, w: 'これ', r: 'これ', g: ['this'], k: '', n: 2 }, { i: 3, w: '人', r: 'ひと', g: ['person'], k: '人', n: 3 }];
@@ -61,4 +61,17 @@ test('answer times come from the review log once there are enough', () => {
   eq(S.answerTimes().review, 6, '6 s a review');
   ok(/Your pace/.test(S.paceText()), 'the settings text says it is your pace');
   restore();
+});
+
+test('a word also waits for its JLPT level: only levels up to your hardest study set', () => {
+  setup();
+  const saveSets = S.data.sets;
+  const W2 = [{ i: 10, w: 'これ', r: 'これ', g: ['this'], k: '', n: 1, l: 'N5' }, { i: 11, w: 'あやふや', r: 'あやふや', g: ['vague'], k: '', n: 2, l: 'N1' }];
+  S.data.words = W2; S.data.word = new Map(W2.map(w => ['word:' + w.i, w]));
+  S.data.sets = [{ id: 'N5-1', lv: 'N5', kanji: K }, { id: 'N1-1', lv: 'N1', kanji: [] }];
+  S.replaceState({ v: S.SCHEMA, cards: {}, settings: { studySets: ['N5-1'], newPerDay: 20 } });
+  eq(S.readyWords().map(w => w.i), [10], 'studying N5: the N1 word waits');
+  S.state.settings.studySets = ['N5-1', 'N1-1'];
+  eq(S.readyWords().map(w => w.i), [10, 11], 'with an N1 set, it comes');
+  S.data.sets = saveSets; restore();
 });

@@ -1,27 +1,27 @@
 // Moved from app.js. The quiz.
-import * as S from '../store.js?v=20261208082041';
-import * as D from '../draw.js?v=20261208082041';
-import * as G from '../games.js?v=20261208082041';
-import * as M from '../match.js?v=20261208082041';
-import * as P from '../puzzles.js?v=20261208082041';
-import * as H from '../handwrite.js?v=20261208082041';
-import * as C from '../challenge.js?v=20261208082041';
-import * as R from '../srs.js?v=20261208082041';
-import * as Acc from '../account.js?v=20261208082041';
-import * as F from '../fish.js?v=20261208082041';
-import * as FG from '../fishgames.js?v=20261208082041';
-import * as Sim from '../similar.js?v=20261208082041';
-import * as Pf from '../prefs.js?v=20261208082041';
-import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261208082041';
-import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261208082041';
-import { historyCard, kanjiPage } from './kanji.js?v=20261208082041';
-import { browse, searchPage, search } from './browse.js?v=20261208082041';
-import { drawPage } from './writing.js?v=20261208082041';
-import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261208082041';
-import { sets, pickMode, myListCard } from './sets.js?v=20261208082041';
-import { progress } from './progress.js?v=20261208082041';
-import { GAMES, gamesHub } from './hub.js?v=20261208082041';
-import { FB_TYPES, feedbackPage } from './feedback.js?v=20261208082041';
+import * as S from '../store.js?v=20261208091448';
+import * as D from '../draw.js?v=20261208091448';
+import * as G from '../games.js?v=20261208091448';
+import * as M from '../match.js?v=20261208091448';
+import * as P from '../puzzles.js?v=20261208091448';
+import * as H from '../handwrite.js?v=20261208091448';
+import * as C from '../challenge.js?v=20261208091448';
+import * as R from '../srs.js?v=20261208091448';
+import * as Acc from '../account.js?v=20261208091448';
+import * as F from '../fish.js?v=20261208091448';
+import * as FG from '../fishgames.js?v=20261208091448';
+import * as Sim from '../similar.js?v=20261208091448';
+import * as Pf from '../prefs.js?v=20261208091448';
+import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261208091448';
+import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261208091448';
+import { historyCard, kanjiPage } from './kanji.js?v=20261208091448';
+import { browse, searchPage, search } from './browse.js?v=20261208091448';
+import { drawPage } from './writing.js?v=20261208091448';
+import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261208091448';
+import { sets, pickMode, myListCard } from './sets.js?v=20261208091448';
+import { progress } from './progress.js?v=20261208091448';
+import { GAMES, gamesHub } from './hub.js?v=20261208091448';
+import { FB_TYPES, feedbackPage } from './feedback.js?v=20261208091448';
 /* ---------- Quiz ---------- */
 export function makeQuestion(type, k, det) {
   // Wrong answers come from the same level, so an N1 quiz only shows N1 kanji and words.
