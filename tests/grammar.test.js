@@ -1,17 +1,19 @@
 // Phase 3: grammar lessons and their cards.
-import { test, eq, ok } from './t.js?v=20261208131651';
-import { GRAMMAR, GRAMMAR_FILES, grammarBy, blankOf, plain, marked, findGrammar, addGrammar, loadGrammar } from '../js/grammar.js?v=20261208131651';
+import { test, eq, ok } from './t.js?v=20261208184825';
+import { GRAMMAR, GRAMMAR_FILES, grammarBy, blankOf, plain, marked, findGrammar, addGrammar, loadGrammar } from '../js/grammar.js?v=20261208184825';
 
-// The N3+ lessons are JSON files: fetched in a browser, read from disk in Node.
+// The data-file lessons are JSON files: fetched in a browser, read from disk in Node.
 const loadAll = async () => {
   if (typeof window !== 'undefined') return loadGrammar();
   const { readFileSync } = await import('node:fs');
   for (const lv of GRAMMAR_FILES) addGrammar(JSON.parse(readFileSync(new URL(`../data/grammar/${lv}.json`, import.meta.url), 'utf8')));
 };
-import * as S from '../js/store.js?v=20261208131651';
+import * as S from '../js/store.js?v=20261208184825';
 
 test('grammar: every point is complete, with a blank in each example', async () => {
   await loadAll();
+  ok(grammarBy.has('dake') && grammarBy.get('dake').lv === 'N5', 'N5 file lessons loaded');
+  ok(grammarBy.has('sonkeigo') && grammarBy.get('sonkeigo').lv === 'N4', 'N4 file lessons loaded');
   ok(GRAMMAR.some(g => g.lv === 'N3'), 'N3 lessons loaded');
   ok(GRAMMAR.some(g => g.lv === 'N2'), 'N2 lessons loaded');
   ok(GRAMMAR.some(g => g.lv === 'N1'), 'N1 lessons loaded');

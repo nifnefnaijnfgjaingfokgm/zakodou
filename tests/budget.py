@@ -15,7 +15,7 @@ BUDGETS = {
     'data loaded at start': 360,
     'first visit in total': 600,
     'words for N4 to N1 (loaded after the first page)': 1000,
-    'grammar lessons N3+ (loaded after the first page)': 150,
+    'grammar lessons in data files (loaded after the first page)': 150,
 }
 
 def gz(p): return len(gzip.compress(p.read_bytes(), 9))
@@ -36,7 +36,7 @@ def main():
     sizes = {'code (HTML, CSS, JavaScript)': sum(map(gz, code)), 'data loaded at start': sum(map(gz, data))}
     sizes['first visit in total'] = sum(sizes.values())
     sizes['words for N4 to N1 (loaded after the first page)'] = sum(gz(SITE / 'data' / 'words' / f'{lv}.json') for lv in ('N4', 'N3', 'N2', 'N1'))
-    sizes['grammar lessons N3+ (loaded after the first page)'] = sum(gz(f) for f in (SITE / 'data' / 'grammar').glob('*.json'))
+    sizes['grammar lessons in data files (loaded after the first page)'] = sum(gz(f) for f in (SITE / 'data' / 'grammar').glob('*.json'))
     bad = 0
     for name, size in sizes.items():
         over = size > BUDGETS[name] * KB; bad += over

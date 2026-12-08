@@ -1,7 +1,7 @@
-// Grammar points, written for Zakodou. N5–N4 are here; N3 and above are in data/grammar/<level>.json and load when
-// needed (loadGrammar). Each: id (item "grammar:<id>"), lv, t (the pattern), m (meaning), e (how it works),
+// Grammar points, written for Zakodou. The first N5–N4 lessons are here; the rest (more N5–N4, and N3 and above) are in
+// data/grammar/<level>.json and load when needed (loadGrammar). Each: id (item "grammar:<id>"), lv, t (the pattern), m (meaning), e (how it works),
 // x (examples: Japanese with the grammar in 【】, and English), re (how to spot it in the reader, or null for
-// particles too common to mark). From N3: f (what it attaches to), c (look-alikes and how they differ), and
+// particles too common to mark). In the data files: f (what it attaches to), c (look-alikes and how they differ), and
 // chk (the reference sites it was checked against). Fill-in-the-blank cards hide the 【】 part.
 export const GRAMMAR = [
   // ---------- N5: sentences and particles
@@ -95,17 +95,17 @@ export const GRAMMAR = [
 ];
 export const grammarBy = new Map(GRAMMAR.map(g => [g.id, g]));
 /** The levels kept in data files (only these are fetched, so there are no failed requests for levels not written yet). */
-export const GRAMMAR_FILES = ['N3', 'N2', 'N1'];
+export const GRAMMAR_FILES = ['N5', 'N4', 'N3', 'N2', 'N1'];
 const files = {};
 /** Add lessons to GRAMMAR and grammarBy (ids already there are skipped). */
 export const addGrammar = list => { for (const g of list) if (!grammarBy.has(g.id)) { GRAMMAR.push(g); grammarBy.set(g.id, g); } };
-/** Load the N3+ lessons into GRAMMAR and grammarBy (once; safe to call often). */
+/** Load the lessons kept in data files into GRAMMAR and grammarBy (once; safe to call often). */
 export const loadGrammar = () => Promise.all(GRAMMAR_FILES.map(lv => files[lv] ??= fetch(new URL(`../data/grammar/${lv}.json`, import.meta.url))
   .then(r => { if (!r.ok) throw new Error(`Could not load the ${lv} grammar (${r.status})`); return r.json(); })
   .then(addGrammar)
   .catch(e => { delete files[lv]; throw e; }))).then(() => GRAMMAR);
 /** The sentence with the 【】 part hidden, and the hidden text. */
-// N3+ examples carry furigana as ｜漢字《かんじ》.
+// Examples from the data files carry furigana as ｜漢字《かんじ》.
 const RUBY = /｜([^｜《》]+)《([^《》]+)》/g;
 const bare = ja => ja.replace(RUBY, '$1');
 /** Text with furigana as HTML (esc: an escaping function). */
