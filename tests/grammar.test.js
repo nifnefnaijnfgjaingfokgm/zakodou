@@ -1,18 +1,28 @@
 // Phase 3: grammar lessons and their cards.
-import { test, eq, ok } from './t.js?v=20261208091448';
-import { GRAMMAR, grammarBy, blankOf, plain, findGrammar } from '../js/grammar.js?v=20261208091448';
-import * as S from '../js/store.js?v=20261208091448';
+import { test, eq, ok } from './t.js?v=20261208101934';
+import { GRAMMAR, GRAMMAR_FILES, grammarBy, blankOf, plain, marked, findGrammar, addGrammar, loadGrammar } from '../js/grammar.js?v=20261208101934';
 
-test('grammar: every point is complete, with a blank in each example', () => {
+// The N3+ lessons are JSON files: fetched in a browser, read from disk in Node.
+const loadAll = async () => {
+  if (typeof window !== 'undefined') return loadGrammar();
+  const { readFileSync } = await import('node:fs');
+  for (const lv of GRAMMAR_FILES) addGrammar(JSON.parse(readFileSync(new URL(`../data/grammar/${lv}.json`, import.meta.url), 'utf8')));
+};
+import * as S from '../js/store.js?v=20261208101934';
+
+test('grammar: every point is complete, with a blank in each example', async () => {
+  await loadAll();
+  ok(GRAMMAR.some(g => g.lv === 'N3'), 'N3 lessons loaded');
   eq(grammarBy.size, GRAMMAR.length, 'ids are unique');
   for (const g of GRAMMAR) {
-    ok(g.t && g.m && g.e && ['N5', 'N4'].includes(g.lv), g.id + ': fields');
+    ok(g.t && g.m && g.e && ['N5', 'N4', 'N3'].includes(g.lv), g.id + ': fields');
     ok(g.x.length >= 1, g.id + ': an example');
     for (const [ja, en] of g.x) { ok(/【[^】]+】/.test(ja), `${g.id}: blank in ${ja}`); ok(en, g.id + ': English'); }
   }
 });
 
-test('grammar: the reader finds each point in its own examples', () => {
+test('grammar: the reader finds each point in its own examples', async () => {
+  await loadAll();
   const missed = [];
   for (const g of GRAMMAR) if (g.re) { new RegExp(g.re); if (!g.x.some(([ja]) => new RegExp(g.re, 'm').test(plain(ja)))) missed.push(g.id); }
   eq(missed, [], 'patterns that miss their own examples');
@@ -22,6 +32,11 @@ test('grammar: the reader finds each point in its own examples', () => {
 
 test('grammar: blanks, and a card for a point you study', () => {
   eq(blankOf('雨が降っ【ても】行きます。'), { q: '雨が降っ＿＿行きます。', a: ['ても'] });
+  // Furigana (｜漢字《かんじ》) shows as ruby, and is left out of the plain text and the answers.
+  const f = '｜彼《かれ》は【｜決《けっ》して】来ない。';
+  eq(plain(f), '彼は決して来ない。');
+  eq(blankOf(f).a, ['決して']);
+  eq(marked(f, s => s), '<ruby>彼<rt>かれ</rt></ruby>は<b><ruby>決<rt>けっ</rt></ruby>して</b>来ない。');
   const sets = S.data.sets; S.data.sets = [{ id: 'none', kanji: [] }];
   S.replaceState({ v: S.SCHEMA, cards: {}, settings: {} });
   S.studyGrammar('temo');

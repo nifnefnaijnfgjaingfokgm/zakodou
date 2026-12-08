@@ -1,6 +1,8 @@
-// Grammar points for N5–N4, written for Zakodou. Each: id (item "grammar:<id>"), lv, t (the pattern), m (meaning),
-// e (how it works), x (examples: Japanese with the grammar in 【】, and English), re (how to spot it in the reader, or
-// null for particles too common to mark). Fill-in-the-blank cards hide the 【】 part.
+// Grammar points, written for Zakodou. N5–N4 are here; N3 and above are in data/grammar/<level>.json and load when
+// needed (loadGrammar). Each: id (item "grammar:<id>"), lv, t (the pattern), m (meaning), e (how it works),
+// x (examples: Japanese with the grammar in 【】, and English), re (how to spot it in the reader, or null for
+// particles too common to mark). From N3: f (what it attaches to), c (look-alikes and how they differ), and
+// chk (the reference sites it was checked against). Fill-in-the-blank cards hide the 【】 part.
 export const GRAMMAR = [
   // ---------- N5: sentences and particles
   { id: 'wa', lv: 'N5', t: 'は', m: 'topic marker', e: 'Marks what the sentence is about. Written は, said "wa".', x: [['わたし【は】学生です。', 'I am a student.'], ['今日【は】暑いですね。', "It's hot today, isn't it."]], re: null },
@@ -92,11 +94,26 @@ export const GRAMMAR = [
   { id: 'toki', lv: 'N4', t: '～時', m: 'when', e: 'Plain form + 時 (noun + の時). Dictionary form: before the action; た-form: after it.', x: [['子どもの【時】、よく泳ぎました。', 'When I was a child, I often went swimming.'], ['日本へ行った【時】、富士山を見ました。', 'When I went to Japan, I saw Mt Fuji.']], re: '時[、,に]' },
 ];
 export const grammarBy = new Map(GRAMMAR.map(g => [g.id, g]));
+/** The levels kept in data files (only these are fetched, so there are no failed requests for levels not written yet). */
+export const GRAMMAR_FILES = ['N3'];
+const files = {};
+/** Add lessons to GRAMMAR and grammarBy (ids already there are skipped). */
+export const addGrammar = list => { for (const g of list) if (!grammarBy.has(g.id)) { GRAMMAR.push(g); grammarBy.set(g.id, g); } };
+/** Load the N3+ lessons into GRAMMAR and grammarBy (once; safe to call often). */
+export const loadGrammar = () => Promise.all(GRAMMAR_FILES.map(lv => files[lv] ??= fetch(new URL(`../data/grammar/${lv}.json`, import.meta.url))
+  .then(r => { if (!r.ok) throw new Error(`Could not load the ${lv} grammar (${r.status})`); return r.json(); })
+  .then(addGrammar)
+  .catch(e => { delete files[lv]; throw e; }))).then(() => GRAMMAR);
 /** The sentence with the 【】 part hidden, and the hidden text. */
-export const blankOf = ja => ({ q: ja.replace(/【([^】]*)】/g, '＿＿'), a: [...ja.matchAll(/【([^】]*)】/g)].map(m => m[1]) });
+// N3+ examples carry furigana as ｜漢字《かんじ》.
+const RUBY = /｜([^｜《》]+)《([^《》]+)》/g;
+const bare = ja => ja.replace(RUBY, '$1');
+/** Text with furigana as HTML (esc: an escaping function). */
+export const withRuby = (ja, esc) => esc(ja).replace(RUBY, '<ruby>$1<rt>$2</rt></ruby>');
+export const blankOf = ja => ({ q: ja.replace(/【([^】]*)】/g, '＿＿'), a: [...bare(ja).matchAll(/【([^】]*)】/g)].map(m => m[1]) });
 /** The sentence as plain text, and as HTML with the grammar in bold (esc: an escaping function). */
-export const plain = ja => ja.replace(/[【】]/g, '');
-export const marked = (ja, esc) => esc(ja).replace(/【([^】]*)】/g, '<b>$1</b>');
+export const plain = ja => bare(ja).replace(/[【】]/g, '');
+export const marked = (ja, esc) => withRuby(ja, esc).replace(/【([^】]*)】/g, '<b>$1</b>');
 /** Grammar points found in a text: [{ g, n }], most frequent first. */
 export function findGrammar(text) {
   const out = [];

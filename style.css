@@ -625,3 +625,5 @@ nav a.warn::after { content: ' !'; color: var(--shu); font-weight: 800; }
 .pitch .up { box-shadow: inset 2px 0 0 currentColor; }
 .pitch .dn { box-shadow: inset -2px 0 0 currentColor; }
 .pitch .up.dn { box-shadow: inset 2px 0 0 currentColor, inset -2px 0 0 currentColor; }
+.gram-form { font-size: .95rem; }
+.gram-form b { margin-right: .4rem; }

@@ -1,9 +1,9 @@
 // Data loading, saved progress (see storage.js and items.js) and flashcard scheduling (see srs.js).
-import * as R from './srs.js?v=20261208091448';
-import * as Disk from './storage.js?v=20261208091448';
-import * as I from './items.js?v=20261208091448';
-import { grammarBy } from './grammar.js?v=20261208091448';
-import { KANA, kanaBy } from './kana.js?v=20261208091448';
+import * as R from './srs.js?v=20261208101934';
+import * as Disk from './storage.js?v=20261208101934';
+import * as I from './items.js?v=20261208101934';
+import { grammarBy, loadGrammar } from './grammar.js?v=20261208101934';
+import { KANA, kanaBy } from './kana.js?v=20261208101934';
 const DEFAULTS = { newPerDay: 20, retention: 0.9, writing: true, level: 'N5', set: null, studySet: null, studySets: null, furigana: 'auto', v: 2 };
 export const ORDER = ['N5', 'N4', 'N3', 'N2', 'N1'];
 /** The format of saved progress. Bump it, and add a step to MIGRATIONS, whenever the format changes. */
@@ -163,8 +163,10 @@ export async function init() {
   // Cards saved by the older FSRS-only version get Anki-style fields (their FSRS data is kept).
   for (const id in state.cards) state.cards[id] = R.migrate(state.cards[id]);
   // Words up to your hardest study level before the first page; the other levels just after it.
-  await Promise.all([makeScheduler(), ...ORDER.slice(0, studyMax() + 1).map(wordsFile)]);
-  setTimeout(allWords, 1500);
+  // Grammar from N3 up is in data files: wait for it only if you have cards for it.
+  const needGrammar = Object.keys(state.cards).some(id => id.startsWith('r:grammar:') && !grammarBy.has(id.slice(10)));
+  await Promise.all([makeScheduler(), ...ORDER.slice(0, studyMax() + 1).map(wordsFile), needGrammar && loadGrammar().catch(e => console.error(e))]);
+  setTimeout(() => { allWords(); loadGrammar().catch(e => console.error(e)); }, 1500);
 }
 
 /* ---------- Words: one file per JLPT level (data/words/N5.json …), N5 first, most common first in each ---------- */

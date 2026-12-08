@@ -1,35 +1,35 @@
 // Moved from app.js. Feedback and suggestions.
-import * as S from '../store.js?v=20261208091448';
-import * as D from '../draw.js?v=20261208091448';
-import * as G from '../games.js?v=20261208091448';
-import * as M from '../match.js?v=20261208091448';
-import * as P from '../puzzles.js?v=20261208091448';
-import * as H from '../handwrite.js?v=20261208091448';
-import * as C from '../challenge.js?v=20261208091448';
-import * as R from '../srs.js?v=20261208091448';
-import * as Acc from '../account.js?v=20261208091448';
-import * as F from '../fish.js?v=20261208091448';
-import * as FG from '../fishgames.js?v=20261208091448';
-import * as Sim from '../similar.js?v=20261208091448';
-import * as Pf from '../prefs.js?v=20261208091448';
-import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261208091448';
-import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261208091448';
-import { historyCard, kanjiPage } from './kanji.js?v=20261208091448';
-import { browse, searchPage, search } from './browse.js?v=20261208091448';
-import { drawPage } from './writing.js?v=20261208091448';
-import { quiz, makeQuestion } from './quiz.js?v=20261208091448';
-import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261208091448';
-import { sets, pickMode, myListCard } from './sets.js?v=20261208091448';
-import { progress } from './progress.js?v=20261208091448';
-import { GAMES, gamesHub } from './hub.js?v=20261208091448';
+import * as S from '../store.js?v=20261208101934';
+import * as D from '../draw.js?v=20261208101934';
+import * as G from '../games.js?v=20261208101934';
+import * as M from '../match.js?v=20261208101934';
+import * as P from '../puzzles.js?v=20261208101934';
+import * as H from '../handwrite.js?v=20261208101934';
+import * as C from '../challenge.js?v=20261208101934';
+import * as R from '../srs.js?v=20261208101934';
+import * as Acc from '../account.js?v=20261208101934';
+import * as F from '../fish.js?v=20261208101934';
+import * as FG from '../fishgames.js?v=20261208101934';
+import * as Sim from '../similar.js?v=20261208101934';
+import * as Pf from '../prefs.js?v=20261208101934';
+import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261208101934';
+import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261208101934';
+import { historyCard, kanjiPage } from './kanji.js?v=20261208101934';
+import { browse, searchPage, search } from './browse.js?v=20261208101934';
+import { drawPage } from './writing.js?v=20261208101934';
+import { quiz, makeQuestion } from './quiz.js?v=20261208101934';
+import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261208101934';
+import { sets, pickMode, myListCard } from './sets.js?v=20261208101934';
+import { progress } from './progress.js?v=20261208101934';
+import { GAMES, gamesHub } from './hub.js?v=20261208101934';
 /* ---------- Feedback and suggestions ---------- */
-export const FB_TYPES = [['suggestion', 'Suggestion or idea'], ['bug', 'Something isn\'t working'], ['data', 'A kanji, reading or meaning looks wrong'], ['other', 'Something else']];
-export function feedbackPage() {
+export const FB_TYPES = [['suggestion', 'Suggestion or idea'], ['bug', 'Something isn\'t working'], ['data', 'A kanji, word, reading, meaning or grammar lesson looks wrong'], ['other', 'Something else']];
+export function feedbackPage(type) {
   const from = ctx.lastPage.startsWith('#/feedback') ? '#/' : ctx.lastPage;
   app.innerHTML = `<h1>Feedback and suggestions</h1>
     <p class="muted">Ideas for new games, things that don't work, mistakes in a kanji's data: all of it helps Zakodou grow. Thank you!</p>
     <form class="card fbform" id="fbf" novalidate>
-      <div class="field"><label for="fbt">What is it about?</label><select id="fbt">${FB_TYPES.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></div>
+      <div class="field"><label for="fbt">What is it about?</label><select id="fbt">${FB_TYPES.map(([v, t]) => `<option value="${v}"${v === type ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
       <label for="fbx"><b>Your message</b> <span class="small muted">(5 to 2000 characters)</span></label>
       <textarea id="fbx" rows="7" maxlength="2000" placeholder="For example: a game where…, or: on the 衛 page, the reading … is wrong" required></textarea>
       <p class="small muted right" id="fbn">0 / 2000</p>

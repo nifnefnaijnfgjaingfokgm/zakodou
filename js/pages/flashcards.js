@@ -1,31 +1,31 @@
 // Moved from app.js. The flashcards page, reviews and custom study.
-import * as S from '../store.js?v=20261208091448';
-import * as D from '../draw.js?v=20261208091448';
-import * as G from '../games.js?v=20261208091448';
-import * as M from '../match.js?v=20261208091448';
-import * as P from '../puzzles.js?v=20261208091448';
-import * as H from '../handwrite.js?v=20261208091448';
-import * as C from '../challenge.js?v=20261208091448';
-import * as R from '../srs.js?v=20261208091448';
-import * as Acc from '../account.js?v=20261208091448';
-import * as F from '../fish.js?v=20261208091448';
-import * as FG from '../fishgames.js?v=20261208091448';
-import * as Sim from '../similar.js?v=20261208091448';
-import * as Pf from '../prefs.js?v=20261208091448';
-import * as I from '../items.js?v=20261208091448';
-import { GROUP_NAMES } from '../kana.js?v=20261208091448';
-import { grammarBy, blankOf, marked, plain } from '../grammar.js?v=20261208091448';
-import { kanaPrompt } from './kanapage.js?v=20261208091448';
-import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote, markWord, pitch } from './ui.js?v=20261208091448';
-import { historyCard, kanjiPage } from './kanji.js?v=20261208091448';
-import { browse, searchPage, search } from './browse.js?v=20261208091448';
-import { drawPage } from './writing.js?v=20261208091448';
-import { quiz, makeQuestion } from './quiz.js?v=20261208091448';
-import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261208091448';
-import { sets, pickMode, myListCard } from './sets.js?v=20261208091448';
-import { progress } from './progress.js?v=20261208091448';
-import { GAMES, gamesHub } from './hub.js?v=20261208091448';
-import { FB_TYPES, feedbackPage } from './feedback.js?v=20261208091448';
+import * as S from '../store.js?v=20261208101934';
+import * as D from '../draw.js?v=20261208101934';
+import * as G from '../games.js?v=20261208101934';
+import * as M from '../match.js?v=20261208101934';
+import * as P from '../puzzles.js?v=20261208101934';
+import * as H from '../handwrite.js?v=20261208101934';
+import * as C from '../challenge.js?v=20261208101934';
+import * as R from '../srs.js?v=20261208101934';
+import * as Acc from '../account.js?v=20261208101934';
+import * as F from '../fish.js?v=20261208101934';
+import * as FG from '../fishgames.js?v=20261208101934';
+import * as Sim from '../similar.js?v=20261208101934';
+import * as Pf from '../prefs.js?v=20261208101934';
+import * as I from '../items.js?v=20261208101934';
+import { GROUP_NAMES } from '../kana.js?v=20261208101934';
+import { grammarBy, blankOf, marked, plain, withRuby } from '../grammar.js?v=20261208101934';
+import { kanaPrompt } from './kanapage.js?v=20261208101934';
+import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote, markWord, pitch } from './ui.js?v=20261208101934';
+import { historyCard, kanjiPage } from './kanji.js?v=20261208101934';
+import { browse, searchPage, search } from './browse.js?v=20261208101934';
+import { drawPage } from './writing.js?v=20261208101934';
+import { quiz, makeQuestion } from './quiz.js?v=20261208101934';
+import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261208101934';
+import { sets, pickMode, myListCard } from './sets.js?v=20261208101934';
+import { progress } from './progress.js?v=20261208101934';
+import { GAMES, gamesHub } from './hub.js?v=20261208101934';
+import { FB_TYPES, feedbackPage } from './feedback.js?v=20261208101934';
 /* ---------- Flashcards (home page) ---------- */
 export function home(jump) {
   const due = S.dueCards().length, fresh = S.newCards().filter(id => id[0] === 'r').length, t = S.state.days[S.dayKey()] || { r: 0 };
@@ -138,7 +138,7 @@ export async function study(root, onChange = () => {}, practice = null) {
         : listen ? `<p class="fc-listen"><button class="btn main" data-say="${esc(wd.r)}">🔊 Play</button> <button class="btn" data-say="${esc(wd.r)}" data-rate="0.55">🐢 Slower</button></p><p class="muted">What word did you hear, and what does it mean?</p>`
         : kind === 'word' ? `<p class="big fc-word" lang="ja">${esc(wd.w)}</p><p class="muted">What does it mean${wd.k ? ', and how is it read' : ''}?</p>`
         : kind === 'kana' ? `<p class="big" lang="ja">${esc(kn.c)}</p><p class="muted">How is it read?</p>`
-        : kind === 'grammar' ? `<p class="fc-gram" lang="ja">${esc(blankOf(gx[0]).q)}</p><p class="muted">${esc(gx[1])}</p><p class="small muted">Fill in the blank (${esc(gr.m)}).</p>`
+        : kind === 'grammar' ? `<p class="fc-gram" lang="ja">${withRuby(blankOf(gx[0]).q, esc)}</p><p class="muted">${esc(gx[1])}</p><p class="small muted">Fill in the blank (${esc(gr.m)}).</p>`
         : `<p class="big" lang="ja">${esc(c)}</p>${cue ? `<p class="fc-cue">as in <b lang="ja">${esc(cue.w)}</b></p>` : ''}<p class="muted">What does it mean, and how is it read${cue ? ' (here and in the word)' : ''}?</p>`}
       <div id="back"></div>
       <div class="fc-bar">
