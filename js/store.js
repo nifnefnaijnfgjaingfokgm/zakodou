@@ -1,9 +1,9 @@
 // Data loading, saved progress (see storage.js and items.js) and flashcard scheduling (see srs.js).
-import * as R from './srs.js?v=20261208000404';
-import * as Disk from './storage.js?v=20261208000404';
-import * as I from './items.js?v=20261208000404';
-import { grammarBy } from './grammar.js?v=20261208000404';
-import { KANA, kanaBy } from './kana.js?v=20261208000404';
+import * as R from './srs.js?v=20261208000643';
+import * as Disk from './storage.js?v=20261208000643';
+import * as I from './items.js?v=20261208000643';
+import { grammarBy } from './grammar.js?v=20261208000643';
+import { KANA, kanaBy } from './kana.js?v=20261208000643';
 const DEFAULTS = { newPerDay: 20, retention: 0.9, writing: true, level: 'N5', set: null, studySet: null, studySets: null, furigana: 'auto', v: 2 };
 export const ORDER = ['N5', 'N4', 'N3', 'N2', 'N1'];
 /** The format of saved progress. Bump it, and add a step to MIGRATIONS, whenever the format changes. */
@@ -323,6 +323,7 @@ const dayOf = ms => R.dayNum(ms, roll());
    (or marked as learned). Kana (the kana starter) come before everything else while the starter is on. */
 export const wordsOn = () => state.settings.words !== false;
 export const kanaOn = () => !!state.settings.kana;
+export const listeningOn = () => state.settings.listening !== false;
 /** A word's data: from the common-word list, or saved from the reader ({ i, w, r, g, p, k, u, s: the sentence it was met in }). */
 export function wordOf(item) {
   const w = data.word.get(item), x = state.saved?.[item];
@@ -377,6 +378,7 @@ export const kanaLeft = () => KANA.filter(k => isFresh(state.cards['r:kana:' + k
 function usable(id) {
   const p = I.parseCard(id); if (!p) return false;
   if (p.type === 'kanji') return data.by.has(p.key) && !isLearned(p.key) && (state.settings.writing || p.skill === 'reading');
+  if (p.type === 'word' && p.skill === 'listening') return listeningOn() && (!!state.saved?.[p.item] || data.word.has(p.item));
   if (p.skill !== 'reading') return false;
   if (p.type === 'word') return !!state.saved?.[p.item] || (wordsOn() && data.word.has(p.item) && !isLearned(p.item));
   if (p.type === 'kana') return kanaBy.has(p.key);
@@ -426,7 +428,7 @@ export function queue(now = Date.now()) {
     if ((c.type === 1 || c.type === 3) && c.dayLearn) { if (dayOf(due) <= dn) review.push(id); }
     else if (c.type === 1 || c.type === 3) { if (due <= now) learn.push(id); if (due < end) learnToday++; }
     else if (c.type === 2) { if (dayOf(due) <= dn) review.push(id); }
-    else if ((id[0] === 'w' || c.pri) && due <= now) extra.push(id); // writing cards and kanji added by hand skip the new-card limit
+    else if ((id[0] === 'w' || id[0] === 'l' || c.pri) && due <= now) extra.push(id); // writing and listening cards, and cards added by hand, skip the new-card limit
   }
   learn.sort((a, b) => dueOf(state.cards[a]) - dueOf(state.cards[b]));
   const C = id => state.cards[id], rnd = id => R.seeded(id + dayKey()), over = id => (dn - dayOf(dueOf(C(id))) + 1) / Math.max(1, C(id).ivl);
@@ -473,6 +475,11 @@ export function nextLearningDue() {
 /** Kanji in your study sets that you haven't started yet. */
 export const unstarted = () => studyKanji().filter(k => isFresh(state.cards['r:' + k.c]));
 // A writing card unlocks once its reading card has graduated to day-long intervals.
+// A listening card (hear it, say what it means) unlocks once a word's reading card graduates, like writing for kanji.
+export function unlockListening(item) {
+  if (I.parseItem(item).type !== 'word' || !listeningOn() || state.cards['l:' + item]) return;
+  if (state.cards['r:' + item]?.type === 2) state.cards['l:' + item] = R.newCard(Date.now() + 20 * 3600e3);
+}
 export function unlockWriting(c) {
   if (data.by.has(c) && state.settings.writing && !state.cards['w:' + c] && status(c) !== 'new') {
     const r = state.cards['r:' + c];
@@ -536,7 +543,7 @@ export function review(id, grade, ms = 0) {
   t.r++; if (!before.type && id[0] === 'r') t.n++; if (before.type === 2) t.rv = (t.rv || 0) + 1;
   if (cfg.burySiblings === 'on' && state.cards[sib] && (!state.cards[sib].type || state.cards[sib].type === 2)) state.cards[sib].bury = dayKey();
   record(c, id[0] === 'r' ? 'flash' : 'write', grade > 1);
-  if (id[0] === 'r') unlockWriting(c);
+  if (id[0] === 'r') { unlockWriting(c); unlockListening(c); }
   save();
   return n;
 }
@@ -639,11 +646,11 @@ export function forecast(days = 7) {
 }
 /** A time in Anki's short style ("10m", "4d", "1.1mo"), the same as on the answer buttons. */
 export const span = ms => R.shortSpan(Math.max(0, ms) / 1000);
-export function speak(text) {
+export function speak(text, rate = 0) {
   if (!('speechSynthesis' in window)) return;
   speechSynthesis.cancel();
   const g = state.settings.general || {}; if (g.speech === 'off') return;
-  const u = new SpeechSynthesisUtterance(text); u.lang = 'ja-JP'; u.rate = +g.rate || 0.9;
+  const u = new SpeechSynthesisUtterance(text); u.lang = 'ja-JP'; u.rate = +rate || +g.rate || 0.9;
   const ja = speechSynthesis.getVoices().filter(v => v.lang.replace('_', '-').startsWith('ja')), v = ja.find(v => v.name === g.voice) || ja[0]; if (v) u.voice = v;
   speechSynthesis.speak(u);
 }

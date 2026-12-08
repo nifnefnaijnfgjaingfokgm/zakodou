@@ -1,27 +1,27 @@
 // Moved from app.js. Settings, about and the account box.
-import * as S from '../store.js?v=20261208000404';
-import * as D from '../draw.js?v=20261208000404';
-import * as G from '../games.js?v=20261208000404';
-import * as M from '../match.js?v=20261208000404';
-import * as P from '../puzzles.js?v=20261208000404';
-import * as H from '../handwrite.js?v=20261208000404';
-import * as C from '../challenge.js?v=20261208000404';
-import * as R from '../srs.js?v=20261208000404';
-import * as Acc from '../account.js?v=20261208000404';
-import * as F from '../fish.js?v=20261208000404';
-import * as FG from '../fishgames.js?v=20261208000404';
-import * as Sim from '../similar.js?v=20261208000404';
-import * as Pf from '../prefs.js?v=20261208000404';
-import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261208000404';
-import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261208000404';
-import { historyCard, kanjiPage } from './kanji.js?v=20261208000404';
-import { browse, searchPage, search } from './browse.js?v=20261208000404';
-import { drawPage } from './writing.js?v=20261208000404';
-import { quiz, makeQuestion } from './quiz.js?v=20261208000404';
-import { sets, pickMode, myListCard } from './sets.js?v=20261208000404';
-import { progress } from './progress.js?v=20261208000404';
-import { GAMES, gamesHub } from './hub.js?v=20261208000404';
-import { FB_TYPES, feedbackPage } from './feedback.js?v=20261208000404';
+import * as S from '../store.js?v=20261208000643';
+import * as D from '../draw.js?v=20261208000643';
+import * as G from '../games.js?v=20261208000643';
+import * as M from '../match.js?v=20261208000643';
+import * as P from '../puzzles.js?v=20261208000643';
+import * as H from '../handwrite.js?v=20261208000643';
+import * as C from '../challenge.js?v=20261208000643';
+import * as R from '../srs.js?v=20261208000643';
+import * as Acc from '../account.js?v=20261208000643';
+import * as F from '../fish.js?v=20261208000643';
+import * as FG from '../fishgames.js?v=20261208000643';
+import * as Sim from '../similar.js?v=20261208000643';
+import * as Pf from '../prefs.js?v=20261208000643';
+import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261208000643';
+import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261208000643';
+import { historyCard, kanjiPage } from './kanji.js?v=20261208000643';
+import { browse, searchPage, search } from './browse.js?v=20261208000643';
+import { drawPage } from './writing.js?v=20261208000643';
+import { quiz, makeQuestion } from './quiz.js?v=20261208000643';
+import { sets, pickMode, myListCard } from './sets.js?v=20261208000643';
+import { progress } from './progress.js?v=20261208000643';
+import { GAMES, gamesHub } from './hub.js?v=20261208000643';
+import { FB_TYPES, feedbackPage } from './feedback.js?v=20261208000643';
 /* ---------- Settings and about ---------- */
 /* ---------- Flashcard options: the same groups and options as Anki's deck options ---------- */
 export const ONOFF = [['on', 'On'], ['off', 'Off']];
@@ -56,7 +56,8 @@ export function cardsSection() {
       ${num('easyIvl', 'Easy interval', 'Days until the next review when a new card is answered Easy', 1, 365)}
       ${pick('newOrder', 'Insertion order', 'Which new kanji come first', [['set', 'Sequential (study set order, most common first)'], ['random', 'Random']])}
       ${field('Writing cards', 'Write-it-from-memory cards, added once you can read a kanji', sel('wr', [['1', 'On'], ['', 'Off']], s.writing ? '1' : ''), 'wr')}
-      ${field('Word cards', `Not in Anki. The ${data.words.length.toLocaleString("en")} most common words, each one once you've learned its kanji, taking turns with new kanji`, sel('wds', [['1', 'On'], ['', 'Off']], S.wordsOn() ? '1' : ''), 'wds')}`)}
+      ${field('Word cards', `Not in Anki. The ${data.words.length.toLocaleString("en")} most common words, each one once you've learned its kanji, taking turns with new kanji`, sel('wds', [['1', 'On'], ['', 'Off']], S.wordsOn() ? '1' : ''), 'wds')}
+      ${field('Listening cards', 'Not in Anki. Once the card for a word has graduated, a second card plays the word aloud for you to recognise by ear, with a slower button', sel('lis', [['1', 'On'], ['', 'Off']], S.listeningOn() ? '1' : ''), 'lis')}`)}
     ${group('Lapses', `
       ${steps('relearnSteps', 'Relearning steps', 'Delays after you forget a review card, like 10m')}
       ${num('minIvl', 'Minimum interval', 'Smallest interval, in days, after a forgotten card is relearned', 1, 365)}
@@ -99,6 +100,7 @@ export function wireCards(app, settings) {
   $('#npd').onchange = e => { s.newPerDay = Math.min(9999, Math.max(0, Math.round(+e.target.value) || 0)); e.target.value = s.newPerDay; S.save(); };
   $('#mpd').onchange = e => { const m = Math.min(600, Math.max(0, Math.round(+e.target.value) || 0)); e.target.value = m; m ? s.minutes = m : delete s.minutes; S.save();
     msg(m ? `About ${m} minutes a day. Today that leaves room for ${S.queue().byTime ?? 0} new cards.` : 'No study time set: the new-card limit is used.'); };
+  $('#lis').onchange = e => { s.listening = !!e.target.value; S.save(); msg(s.listening ? 'Listening cards on.' : 'Listening cards off.'); };
   $('#wds').onchange = e => { s.words = !!e.target.value; S.save(); msg(s.words ? 'Word cards on.' : 'Word cards off. Words you started stay in your reviews only while this is on.'); };
   $('#ret').onchange = async e => { s.retention = +e.target.value; S.save(); $('#ret-est').textContent = retEstimate(s.retention); await S.makeScheduler(); };
   $('#wr').onchange = e => { s.writing = !!e.target.value; S.save(); };
@@ -117,7 +119,7 @@ export function wireCards(app, settings) {
     S.setSrs(key, el.value); msg(`${label} saved.`);
   });
   app.querySelectorAll('#s-cards [data-ed]').forEach(el => el.onchange = () => { const d = [...S.srs().easyDays]; d[+el.dataset.ed] = +el.value; S.setSrs('easyDays', d); msg('Easy days saved.'); });
-  $('#o-reset').onclick = () => { S.resetSrs(); s.newPerDay = 20; s.writing = true; delete s.minutes; delete s.words; s.retention = 0.9; S.save(); S.makeScheduler(); settings('cards'); S.tell(app.querySelector('#omsg'), 'Flashcard options are back to their defaults.', true); };
+  $('#o-reset').onclick = () => { S.resetSrs(); s.newPerDay = 20; s.writing = true; delete s.minutes; delete s.words; delete s.listening; s.retention = 0.9; S.save(); S.makeScheduler(); settings('cards'); S.tell(app.querySelector('#omsg'), 'Flashcard options are back to their defaults.', true); };
 }
 
 export function settings(jump, tab) {

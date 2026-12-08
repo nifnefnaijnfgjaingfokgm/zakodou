@@ -64,7 +64,7 @@ try {
     console.log(`${ms <= LOAD_BUDGET_MS ? 'ok  ' : 'OVER'}  home page shows in ${(ms / 1000).toFixed(1)} s on a slow connection (budget ${LOAD_BUDGET_MS / 1000} s)`);
     if (ms > LOAD_BUDGET_MS) fail(`home page took ${ms} ms (budget ${LOAD_BUDGET_MS} ms)`);
     // A few pages, to catch errors from the page modules.
-    for (const h of ['#/quiz', '#/games', '#/browse', '#/sets', '#/progress', '#/settings', '#/k/日']) {
+    for (const h of ['#/quiz', '#/games', '#/browse', '#/sets', '#/progress', '#/settings', '#/k/日', '#/kana', '#/grammar', '#/grammar/temo', '#/shadow', '#/read']) {
       await page.evaluate(x => { location.hash = x; }, h);
       await page.waitForTimeout(600);
     }

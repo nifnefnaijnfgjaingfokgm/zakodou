@@ -613,3 +613,7 @@ nav a.warn::after { content: ' !'; color: var(--shu); font-weight: 800; }
 .gram-st { margin-top: .15rem; opacity: .8; }
 .gram-ex { margin: .2rem 0 .7rem; } .gram-ja { font-size: 1.2rem; margin: 0; } .gram-ja b { color: var(--ai); }
 .fc-gram { font-size: 1.45rem; line-height: 1.6; } .fc-gram b { color: var(--ai); }
+/* Listening and shadowing */
+.fc-listen { margin: 1.2rem 0 .6rem; }
+.sh-ja { font-size: 1.6rem; line-height: 1.6; margin: .3rem 0; }
+.sh-pitch svg { width: 100%; height: 8rem; color: var(--ai); background: color-mix(in srgb, var(--ai) 6%, transparent); border-radius: .5rem; }
