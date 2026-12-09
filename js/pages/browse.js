@@ -1,33 +1,33 @@
 // Moved from app.js. Browse and search.
-import * as S from '../store.js?v=20261209014113';
-import * as D from '../draw.js?v=20261209014113';
-import * as G from '../games.js?v=20261209014113';
-import * as M from '../match.js?v=20261209014113';
-import * as P from '../puzzles.js?v=20261209014113';
-import * as H from '../handwrite.js?v=20261209014113';
-import * as C from '../challenge.js?v=20261209014113';
-import * as R from '../srs.js?v=20261209014113';
-import * as Acc from '../account.js?v=20261209014113';
-import * as F from '../fish.js?v=20261209014113';
-import * as FG from '../fishgames.js?v=20261209014113';
-import * as Sim from '../similar.js?v=20261209014113';
-import * as Pf from '../prefs.js?v=20261209014113';
-import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261209014113';
-import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261209014113';
-import { historyCard, kanjiPage } from './kanji.js?v=20261209014113';
-import { drawPage } from './writing.js?v=20261209014113';
-import { quiz, makeQuestion } from './quiz.js?v=20261209014113';
-import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261209014113';
-import { sets, pickMode, myListCard } from './sets.js?v=20261209014113';
-import { progress } from './progress.js?v=20261209014113';
-import { GAMES, gamesHub } from './hub.js?v=20261209014113';
-import { FB_TYPES, feedbackPage } from './feedback.js?v=20261209014113';
+import * as S from '../store.js?v=20261209015403';
+import * as D from '../draw.js?v=20261209015403';
+import * as G from '../games.js?v=20261209015403';
+import * as M from '../match.js?v=20261209015403';
+import * as P from '../puzzles.js?v=20261209015403';
+import * as H from '../handwrite.js?v=20261209015403';
+import * as C from '../challenge.js?v=20261209015403';
+import * as R from '../srs.js?v=20261209015403';
+import * as Acc from '../account.js?v=20261209015403';
+import * as F from '../fish.js?v=20261209015403';
+import * as FG from '../fishgames.js?v=20261209015403';
+import * as Sim from '../similar.js?v=20261209015403';
+import * as Pf from '../prefs.js?v=20261209015403';
+import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261209015403';
+import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261209015403';
+import { historyCard, kanjiPage } from './kanji.js?v=20261209015403';
+import { drawPage } from './writing.js?v=20261209015403';
+import { quiz, makeQuestion } from './quiz.js?v=20261209015403';
+import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261209015403';
+import { sets, pickMode, myListCard } from './sets.js?v=20261209015403';
+import { progress } from './progress.js?v=20261209015403';
+import { GAMES, gamesHub } from './hub.js?v=20261209015403';
+import { FB_TYPES, feedbackPage } from './feedback.js?v=20261209015403';
 /* ---------- Browse and search ---------- */
 export function browse() {
   const parts = [...new Set(data.kanji.flatMap(k => k.k))], count = p => data.kanji.filter(k => k.k.includes(p)).length;
   parts.sort((a, b) => count(b) - count(a));
   const sel = new Set(); let show = 'all', sort = 'freq';
-  app.innerHTML = `<h1>Browse all kanji</h1><div class="card"><h2>Find by parts</h2><div class="tiles parts" id="parts"></div></div>
+  app.innerHTML = `<h1>All kanji</h1><div class="card"><h2>Find by parts</h2><div class="tiles parts" id="parts"></div></div>
    <div class="card"><div class="row" style="margin-bottom:.9rem"><label>Show <select id="show" style="width:auto"><option value="all">all</option><option value="new">not started</option><option value="learning">learning</option><option value="known">known</option></select></label>
    <label>Sort by <select id="sort" style="width:auto"><option value="freq">most used</option><option value="s">stroke count</option></select></label><span class="muted" id="n"></span></div><div class="tiles" id="list"></div></div>`;
   const paint = () => {

@@ -1,8 +1,8 @@
 // Accounts (optional). Firebase Authentication handles sign-in, email verification and password resets;
 // Firestore keeps a copy of each verified user's progress so it syncs between devices.
 // Firebase is only loaded for people who open the account page or are already signed in.
-import * as S from './store.js?v=20261209014113';
-import * as Ch from './chunks.js?v=20261209014113';
+import * as S from './store.js?v=20261209015403';
+import * as Ch from './chunks.js?v=20261209015403';
 
 const SDK = 'https://www.gstatic.com/firebasejs/13.4.0/';
 // A Firebase web config is public by design: access is controlled by the security rules (users/{uid}, own data only, verified email).
@@ -42,7 +42,7 @@ export const signedIn = () => !!acct.user;
 export const wasSignedIn = () => !!localStorage.getItem(FLAG);
 
 /* ---------- Sign-in and account actions ---------- */
-const back = () => ({ url: location.origin + location.pathname + '#/settings?s=account' });
+const back = () => ({ url: location.origin + location.pathname + '#/account' });
 const MESSAGES = {
   'auth/invalid-email': 'That email address doesn\'t look right.',
   'auth/missing-password': 'Type your password.',

@@ -1,12 +1,12 @@
 // The reader: graded texts and your own, split into words you can tap for their meaning. Each text shows how
 // many of its words you know and which few to learn to reach 95%. A tapped word can become a flashcard that
 // keeps the sentence you met it in; looking up a word you're reviewing brings its card back today.
-import * as S from '../store.js?v=20261209014113';
-import * as Disk from '../storage.js?v=20261209014113';
-import * as Rd from '../reader.js?v=20261209014113';
-import { LIBRARY, loadLibrary } from '../library.js?v=20261209014113';
-import { findGrammar, loadGrammar } from '../grammar.js?v=20261209014113';
-import { app, ctx, esc, num, say, knownText, furiMode, FURI, setFuri, link, confirmTwice } from './ui.js?v=20261209014113';
+import * as S from '../store.js?v=20261209015403';
+import * as Disk from '../storage.js?v=20261209015403';
+import * as Rd from '../reader.js?v=20261209015403';
+import { LIBRARY, loadLibrary } from '../library.js?v=20261209015403';
+import { findGrammar, loadGrammar } from '../grammar.js?v=20261209015403';
+import { app, ctx, esc, num, say, knownText, furiMode, FURI, setFuri, link, confirmTwice } from './ui.js?v=20261209015403';
 
 let dictP = null;
 /** The reader's dictionary, loaded once (about 600 KB). */
@@ -68,6 +68,10 @@ function reader(d, t, mine) {
   // Where each token starts in the text, for the sentence around it.
   let at = 0; for (const tk of tokens) { tk.at = at; at += tk.t.length; }
   let open = null; // the token whose meaning is showing
+  // Sentences, for reading aloud: each ends after 。！？ or a line break.
+  const sents = []; { let from = 0; tokens.forEach((tk, i) => { if (/[。！？!?\n]/.test(tk.t) || i === tokens.length - 1) { sents.push({ from, to: i, text: tokens.slice(from, i + 1).map(x => x.t).join('') }); from = i + 1; } }); }
+  tokens.forEach((tk, i) => { tk.s = sents.findIndex(x => i >= x.from && i <= x.to); });
+  const voice = { at: -1, run: 0, paused: false }, me = ctx.token, rs = S.state.settings;
   const item = e => 'word:' + e.i;
   const wordHtml = (tk, n) => {
     if (!tk.entry) return esc(tk.t).replace(/\n/g, '<br>');
@@ -82,18 +86,22 @@ function reader(d, t, mine) {
     const y = scrollY;
     app.innerHTML = `<p class="small"><a href="#/read">← All texts</a></p>
     <h1 lang="ja">${esc(t.title)}</h1>
-    <div class="card"><div class="row" style="justify-content:space-between"><b>You know ${pctText(sc.pct)} of the words</b><span class="muted small">${num(sc.known)} of ${num(sc.total)}, not counting particles</span></div>
+    <div class="card rd-extra"><div class="row" style="justify-content:space-between"><b>You know ${pctText(sc.pct)} of the words</b><span class="muted small">${num(sc.known)} of ${num(sc.total)}, not counting particles</span></div>
       <div class="bar" role="img" aria-label="${pctText(sc.pct)} known"><i class="a" style="width:${sc.pct * 100}%"></i></div>
       ${need.length ? `<p class="small">Learn ${need.length === 1 ? 'this word' : `these ${need.length} words`} to reach 95%:</p>
         <div class="read-need">${need.slice(0, 40).map(({ entry: e, n }) => `<span class="chip${started(e) ? ' on' : ''}" lang="ja" title="${esc(e.g)}">${esc(e.w)} <span class="muted small">${n > 1 ? '×' + n : ''}</span></span>`).join('')}${need.length > 40 ? ` <span class="muted small">and ${need.length - 40} more</span>` : ''}</div>
         <div class="row">${toAdd.length ? `<button class="btn small" id="rd-addall">Add ${toAdd.length === 1 ? 'it' : `${toAdd.length === need.length ? 'all ' : ''}${toAdd.length}${toAdd.length < need.length ? ' not yet added' : ''}`} as flashcards</button>` : '<span class="small muted">All of them are in your flashcards.</span>'}<span class="small muted" id="rd-msg"></span></div>`
         : `<p class="small muted">That's 95% or more: this text should read comfortably.</p>`}</div>
-    ${gram.length ? `<div class="card"><p class="small"><b>Grammar in this text</b> <span class="muted">(tap one for its lesson)</span></p><div class="read-need">${gram.map(({ g, n }) =>
+    ${gram.length ? `<div class="card rd-extra"><p class="small"><b>Grammar in this text</b> <span class="muted">(tap one for its lesson)</span></p><div class="read-need">${gram.map(({ g, n }) =>
       `<a class="chip${S.itemStatus('grammar:' + g.id) !== 'new' ? ' on' : ''}" href="#/grammar/${g.id}" title="${esc(g.m)}"><span lang="ja">${esc(g.t)}</span>${n > 1 ? ` <span class="muted small">×${n}</span>` : ''}</a>`).join('')}</div></div>` : ''}
+    <div class="card row rd-bar">${'speechSynthesis' in window ? `<button class="btn small primary" id="rd-play">${voice.at < 0 ? '▶ Read aloud' : voice.paused ? '▶ Resume' : '❚❚ Pause'}</button><button class="btn small" id="rd-stop"${voice.at < 0 ? ' hidden' : ''}>■ Stop</button>
+      <label class="small">Speed <select id="rd-rate">${[0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.25].map(r => `<option${+(rs.readRate || 0.9) === r ? ' selected' : ''}>${r}</option>`).join('')}</select></label>` : '<span class="small muted">This browser cannot read aloud.</span>'}
+      <span class="rd-sep"></span><button class="btn small" id="rd-smaller" aria-label="Smaller text">A−</button><button class="btn small" id="rd-bigger" aria-label="Bigger text">A+</button>
+      <button class="btn small" id="rd-focus">${document.body.classList.contains('rd-focus') ? 'Exit reading view' : 'Reading view'}</button></div>
     <div class="row small"><label>Furigana <select id="rd-furi">${FURI.map(([v, l]) => `<option value="${v}"${furiMode() === v ? ' selected' : ''}>${l.replace("kanji I don't know yet", "words I don't know yet")}</option>`).join('')}</select></label>
       <label><input type="checkbox" id="rd-vert"${S.state.settings.readVertical ? ' checked' : ''}> Vertical text (縦書き)</label>
       ${own ? '<button class="btn small" id="rd-del">Delete this text</button><span class="small" id="rd-dmsg"></span>' : ''}</div>
-    <div class="card reader${S.state.settings.readVertical ? ' vert' : ''}" lang="ja" data-furi="${furiMode()}">${tokens.map(wordHtml).join('')}</div>
+    <div class="card reader${S.state.settings.readVertical ? ' vert' : ''}" lang="ja" data-furi="${furiMode()}" style="--rd-size:${rs.readSize || 1.25}rem">${sents.map((x, i) => `<span class="rs${i === voice.at ? ' speaking' : ''}" data-s="${i}">${tokens.slice(x.from, x.to + 1).map((tk, k) => wordHtml(tk, x.from + k)).join('')}</span>`).join('')}</div>
     <div id="rd-pop" class="card rd-pop" hidden></div>`;
     scrollTo(0, y);
     wire(toAdd);
@@ -115,13 +123,49 @@ function reader(d, t, mine) {
       ${brought ? '<p class="small">You looked it up, so its flashcard comes back today.</p>' : ''}
       ${kanji.length ? `<p class="row" style="gap:.3rem">${kanji.map(c => `<a class="tile sm ${S.status(c)}" lang="ja" href="${link(c)}" title="${esc(S.data.by.get(c).m[0])}">${esc(c)}</a>`).join('')}</p>` : ''}
       <div class="row">${started ? '' : `<button class="btn small primary" id="rd-add">Add as a flashcard</button>`}
-        <button class="btn small" id="rd-know">${S.isLearned(it) ? "I don't know it yet" : 'I know this'}</button></div>`;
+        ${'speechSynthesis' in window ? '<button class="btn small" id="rd-from">▶ Read from here</button>' : ''}<button class="btn small" id="rd-know">${S.isLearned(it) ? "I don't know it yet" : 'I know this'}</button></div>`;
     pop.querySelector('.rd-x').onclick = () => { open = null; pop.hidden = true; app.querySelectorAll('.rw.on').forEach(x => x.classList.remove('on')); };
     const add = pop.querySelector('#rd-add');
     if (add) add.onclick = () => { S.saveWord(e, Rd.sentenceAt(t.text, tk.at), Rd.rubyParts(e.w, e.w, e.r)); paint(); };
+    pop.querySelector('#rd-from')?.addEventListener('click', () => speakFrom(tk.s));
     pop.querySelector('#rd-know').onclick = () => { S.knowWord(it, !S.isLearned(it)); paint(); };
   };
+  // Read aloud, one sentence at a time, highlighting the sentence (and the word, where the voice reports it).
+  const mark = () => {
+    app.querySelectorAll('.rs.speaking').forEach(x => x.classList.remove('speaking'));
+    app.querySelectorAll('.rw.said').forEach(x => x.classList.remove('said'));
+    const el = app.querySelector(`.rs[data-s="${voice.at}"]`); if (!el) return;
+    el.classList.add('speaking'); const r = el.getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight - 40) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  };
+  const bar = () => { const p = app.querySelector('#rd-play'), st = app.querySelector('#rd-stop'); if (!p) return;
+    p.textContent = voice.at < 0 ? '▶ Read aloud' : voice.paused ? '▶ Resume' : '❚❚ Pause'; st.hidden = voice.at < 0; };
+  const stop = () => { voice.run++; voice.at = -1; voice.paused = false; speechSynthesis.cancel(); mark(); bar(); };
+  const speakFrom = i => {
+    const run = ++voice.run; speechSynthesis.cancel(); voice.paused = false;
+    const g = S.state.settings.general || {}, ja = speechSynthesis.getVoices().filter(v => v.lang.replace('_', '-').startsWith('ja')), v = ja.find(v => v.name === g.voice) || ja[0];
+    const next = k => {
+      if (run !== voice.run || me !== ctx.token) return;
+      while (k < sents.length && !/[^\s。、！？!?「」『』（）]/.test(sents[k].text)) k++;
+      if (k >= sents.length) return stop();
+      voice.at = k; mark(); bar();
+      const x = sents[k], u = new SpeechSynthesisUtterance(x.text.replace(/\n/g, ' ')); u.lang = 'ja-JP'; u.rate = +(rs.readRate || 0.9); if (v) u.voice = v;
+      u.onboundary = ev => { if (run !== voice.run) return; let c = 0;
+        for (let n = x.from; n <= x.to; n++) { c += tokens[n].t.length; if (c > ev.charIndex) { app.querySelectorAll('.rw.said').forEach(y => y.classList.remove('said')); app.querySelector(`.rw[data-n="${n}"]`)?.classList.add('said'); break; } } };
+      u.onend = () => next(k + 1); u.onerror = e => { if (e.error !== 'interrupted' && e.error !== 'canceled') next(k + 1); };
+      speechSynthesis.speak(u);
+    };
+    next(i);
+  };
   const wire = need => {
+    const play = app.querySelector('#rd-play');
+    if (play) {
+      play.onclick = () => { if (voice.at < 0) speakFrom(0); else if (voice.paused) { voice.paused = false; speechSynthesis.resume(); bar(); } else { voice.paused = true; speechSynthesis.pause(); bar(); } };
+      app.querySelector('#rd-stop').onclick = stop;
+      app.querySelector('#rd-rate').onchange = ev => { rs.readRate = +ev.target.value; S.save(); if (voice.at >= 0 && !voice.paused) speakFrom(voice.at); };
+    }
+    const size = d => { rs.readSize = Math.min(2.4, Math.max(0.9, Math.round(((rs.readSize || 1.25) + d) * 100) / 100)); S.save(); app.querySelector('.reader').style.setProperty('--rd-size', rs.readSize + 'rem'); };
+    app.querySelector('#rd-smaller').onclick = () => size(-0.15); app.querySelector('#rd-bigger').onclick = () => size(0.15);
+    app.querySelector('#rd-focus').onclick = ev => { const on = document.body.classList.toggle('rd-focus'); rs.readFocus = on; S.save(); ev.target.textContent = on ? 'Exit reading view' : 'Reading view'; };
     const box = app.querySelector('.reader');
     box.onclick = ev => { const w = ev.target.closest('.rw'); if (w) show(+w.dataset.n); };
     box.onkeydown = ev => { const w = ev.target.closest('.rw'); if (w && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); show(+w.dataset.n); } };
@@ -137,5 +181,6 @@ function reader(d, t, mine) {
       await saveTexts(mine.filter(x => x.id !== t.id)); location.hash = '#/read';
     });
   };
+  document.body.classList.toggle('rd-focus', !!rs.readFocus);
   paint();
 }

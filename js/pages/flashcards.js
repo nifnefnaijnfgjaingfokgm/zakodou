@@ -1,43 +1,36 @@
 // Moved from app.js. The flashcards page, reviews and custom study.
-import * as S from '../store.js?v=20261209014113';
-import * as D from '../draw.js?v=20261209014113';
-import * as G from '../games.js?v=20261209014113';
-import * as M from '../match.js?v=20261209014113';
-import * as P from '../puzzles.js?v=20261209014113';
-import * as H from '../handwrite.js?v=20261209014113';
-import * as C from '../challenge.js?v=20261209014113';
-import * as R from '../srs.js?v=20261209014113';
-import * as Acc from '../account.js?v=20261209014113';
-import * as F from '../fish.js?v=20261209014113';
-import * as FG from '../fishgames.js?v=20261209014113';
-import * as Sim from '../similar.js?v=20261209014113';
-import * as Pf from '../prefs.js?v=20261209014113';
-import * as I from '../items.js?v=20261209014113';
-import { GROUP_NAMES } from '../kana.js?v=20261209014113';
-import { grammarBy, blankOf, marked, plain, withRuby } from '../grammar.js?v=20261209014113';
-import { kanaPrompt } from './kanapage.js?v=20261209014113';
-import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote, markWord, pitch } from './ui.js?v=20261209014113';
-import { historyCard, kanjiPage } from './kanji.js?v=20261209014113';
-import { browse, searchPage, search } from './browse.js?v=20261209014113';
-import { drawPage } from './writing.js?v=20261209014113';
-import { quiz, makeQuestion } from './quiz.js?v=20261209014113';
-import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261209014113';
-import { sets, pickMode, myListCard } from './sets.js?v=20261209014113';
-import { progress } from './progress.js?v=20261209014113';
-import { GAMES, gamesHub } from './hub.js?v=20261209014113';
-import { FB_TYPES, feedbackPage } from './feedback.js?v=20261209014113';
+import * as S from '../store.js?v=20261209015403';
+import * as D from '../draw.js?v=20261209015403';
+import * as G from '../games.js?v=20261209015403';
+import * as M from '../match.js?v=20261209015403';
+import * as P from '../puzzles.js?v=20261209015403';
+import * as H from '../handwrite.js?v=20261209015403';
+import * as C from '../challenge.js?v=20261209015403';
+import * as R from '../srs.js?v=20261209015403';
+import * as Acc from '../account.js?v=20261209015403';
+import * as F from '../fish.js?v=20261209015403';
+import * as FG from '../fishgames.js?v=20261209015403';
+import * as Sim from '../similar.js?v=20261209015403';
+import * as Pf from '../prefs.js?v=20261209015403';
+import * as I from '../items.js?v=20261209015403';
+import { GROUP_NAMES } from '../kana.js?v=20261209015403';
+import { grammarBy, blankOf, marked, plain, withRuby } from '../grammar.js?v=20261209015403';
+import { kanaPrompt } from './kanapage.js?v=20261209015403';
+import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote, markWord, pitch } from './ui.js?v=20261209015403';
+import { historyCard, kanjiPage } from './kanji.js?v=20261209015403';
+import { browse, searchPage, search } from './browse.js?v=20261209015403';
+import { drawPage } from './writing.js?v=20261209015403';
+import { quiz, makeQuestion } from './quiz.js?v=20261209015403';
+import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261209015403';
+import { sets, pickMode, myListCard } from './sets.js?v=20261209015403';
+import { progress } from './progress.js?v=20261209015403';
+import { GAMES, gamesHub } from './hub.js?v=20261209015403';
+import { FB_TYPES, feedbackPage } from './feedback.js?v=20261209015403';
 /* ---------- Flashcards (home page) ---------- */
 export function home(jump) {
   const due = S.dueCards().length, fresh = S.newCards().filter(id => id[0] === 'r').length, t = S.state.days[S.dayKey()] || { r: 0 };
-  const known = data.kanji.filter(k => S.status(k.c) === 'known').length;
-  const learning = data.kanji.filter(k => S.status(k.c) === 'learning').length, total = data.kanji.length;
-  const q = S.state.quiz, cells = [], d = new Date(); d.setDate(d.getDate() - 7 * 25 - d.getDay());
-  for (let i = 0; i < 7 * 26; i++, d.setDate(d.getDate() + 1)) {
-    const n = S.state.days[S.dayKey(d)]?.r || 0; // keys are study days (they start at the rollover hour)
-    cells.push(`<i class="${d > new Date() ? 'future' : n ? n < 15 ? 'l1' : n < 50 ? 'l2' : 'l3' : ''}" title="${S.dayKey(d)}: ${n} reviews"></i>`);
-  }
-  const ahead = S.forecast(7), week = ahead.map((n, i) => [new Date(S.dayKeyAt(i + 1) + 'T12:00').toLocaleDateString('en', { weekday: 'short' }), n]);
-  app.innerHTML = `<h1>Flashcards</h1>
+  const q = S.state.quiz;
+  app.innerHTML = `<h1>Study</h1>
   <div class="card fishcard" id="fishcard">${fishCard()}</div>
   <div class="stats">
     <div class="stat"><b id="st-due">${due}</b>reviews due</div><div class="stat"><b id="st-new">${fresh}</b>new cards ready</div>
@@ -48,17 +41,9 @@ export function home(jump) {
   ${S.hasProgress() ? '' : '<div class="card row"><span>Know some kanji already? A 1–5 minute <b>placement test</b> finds where to start.</span><a class="btn" href="#/placement">Take the test</a></div>'}
   ${slowNote()}${kanaPrompt()}
   <section id="fc" aria-label="Flashcards"></section>
-  <div class="card row"><span class="muted small">More practice:</span>
-    <a class="btn" href="#/challenge">Take a challenge</a><a class="btn" href="#/quiz">Take a quiz</a><a class="btn" href="#/games">Games</a><a class="btn" href="#/draw">Practice writing</a><a class="btn" href="#/shadow">Shadowing</a></div>
   <div class="card"><h2>Study set${S.studySets().length > 1 ? 's' : ''}: ${esc(S.setsLabel())} <a class="small" href="#/sets" style="font-weight:400;margin-left:.5rem">Change</a><a class="small" href="#/placement" style="font-weight:400;margin-left:.5rem">Placement test</a></h2>
     ${(() => { const ks = S.studyKanji(), p = S.progressOf(ks), shown = ks.filter(k => S.status(k.c) !== 'known').slice(0, 46); return `<div class="tiles setkanji">${shown.map(k => `<a class="tile sm ${S.status(k.c) === 'new' ? '' : S.status(k.c)}" lang="ja" href="${link(k.c)}">${esc(k.c)}</a>`).join('')}</div>
-      <p class="small muted">${ks.length > shown.length ? `Showing ${shown.length} of ${ks.length} kanji not yet known. ` : ''}${p.known} known · ${p.learning} learning · ${p.fresh} not started. New flashcards come from here.</p>`; })()}</div>
-  <div class="card"><h2>All levels</h2>
-    <div class="bar" role="img" aria-label="${known} known, ${learning} learning, of ${total}"><i class="a" style="width:${known / total * 100}%"></i><i class="b" style="width:${learning / total * 100}%"></i></div>
-    <p class="small muted">${known} known (interval of 3+ weeks, or marked as learned) · ${learning} learning · ${total - known - learning} not started</p>
-    <p>${coverageText()}</p></div>
-  <div class="grid2"><div class="card"><h2>Last 26 weeks</h2><div class="heat">${cells.join('')}</div></div>
-  <div class="card"><h2>Coming up</h2>${week.map(([n, c]) => `<div class="row" style="justify-content:space-between"><span>${n}</span><span class="muted">${c} review${c === 1 ? '' : 's'}</span></div>`).join('')}</div></div>`;
+      <p class="small muted">${ks.length > shown.length ? `Showing ${shown.length} of ${ks.length} kanji not yet known. ` : ''}${p.known} known · ${p.learning} learning · ${p.fresh} not started. New flashcards come from here.</p>`; })()}</div>`;
   // Flashcards run inside the page; the numbers at the top follow along.
   const stats = () => {
     const set = (id, v) => { const e = app.querySelector(id); if (e) e.textContent = v; };

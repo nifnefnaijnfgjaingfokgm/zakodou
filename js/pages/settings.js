@@ -1,27 +1,27 @@
 // Moved from app.js. Settings, about and the account box.
-import * as S from '../store.js?v=20261209014113';
-import * as D from '../draw.js?v=20261209014113';
-import * as G from '../games.js?v=20261209014113';
-import * as M from '../match.js?v=20261209014113';
-import * as P from '../puzzles.js?v=20261209014113';
-import * as H from '../handwrite.js?v=20261209014113';
-import * as C from '../challenge.js?v=20261209014113';
-import * as R from '../srs.js?v=20261209014113';
-import * as Acc from '../account.js?v=20261209014113';
-import * as F from '../fish.js?v=20261209014113';
-import * as FG from '../fishgames.js?v=20261209014113';
-import * as Sim from '../similar.js?v=20261209014113';
-import * as Pf from '../prefs.js?v=20261209014113';
-import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261209014113';
-import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261209014113';
-import { historyCard, kanjiPage } from './kanji.js?v=20261209014113';
-import { browse, searchPage, search } from './browse.js?v=20261209014113';
-import { drawPage } from './writing.js?v=20261209014113';
-import { quiz, makeQuestion } from './quiz.js?v=20261209014113';
-import { sets, pickMode, myListCard } from './sets.js?v=20261209014113';
-import { progress } from './progress.js?v=20261209014113';
-import { GAMES, gamesHub } from './hub.js?v=20261209014113';
-import { FB_TYPES, feedbackPage } from './feedback.js?v=20261209014113';
+import * as S from '../store.js?v=20261209015403';
+import * as D from '../draw.js?v=20261209015403';
+import * as G from '../games.js?v=20261209015403';
+import * as M from '../match.js?v=20261209015403';
+import * as P from '../puzzles.js?v=20261209015403';
+import * as H from '../handwrite.js?v=20261209015403';
+import * as C from '../challenge.js?v=20261209015403';
+import * as R from '../srs.js?v=20261209015403';
+import * as Acc from '../account.js?v=20261209015403';
+import * as F from '../fish.js?v=20261209015403';
+import * as FG from '../fishgames.js?v=20261209015403';
+import * as Sim from '../similar.js?v=20261209015403';
+import * as Pf from '../prefs.js?v=20261209015403';
+import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261209015403';
+import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261209015403';
+import { historyCard, kanjiPage } from './kanji.js?v=20261209015403';
+import { browse, searchPage, search } from './browse.js?v=20261209015403';
+import { drawPage } from './writing.js?v=20261209015403';
+import { quiz, makeQuestion } from './quiz.js?v=20261209015403';
+import { sets, pickMode, myListCard } from './sets.js?v=20261209015403';
+import { progress } from './progress.js?v=20261209015403';
+import { GAMES, gamesHub } from './hub.js?v=20261209015403';
+import { FB_TYPES, feedbackPage } from './feedback.js?v=20261209015403';
 /* ---------- Settings and about ---------- */
 /* ---------- Flashcard options: the same groups and options as Anki's deck options ---------- */
 export const ONOFF = [['on', 'On'], ['off', 'Off']];
@@ -125,14 +125,13 @@ export function wireCards(app, settings) {
 export function settings(jump, tab) {
   const s = S.state.settings, sel = (id, opts, cur) => `<select id="${id}">${opts.map(([v, t]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
   const added = S.addedKanji().length, removed = S.removedKanji().length, learned = S.learnedKanji().length;
-  const SECTIONS = [['account', 'Account'], ['general', 'General'], ['look', 'Appearance'], ['study', 'Study'], ['cards', 'Flashcards'], ['display', 'Readings'], ['games', 'Games'], ['challenge', 'Challenge'], ['backup', 'Backup and reset'], ['feedback', 'Feedback']];
+  const SECTIONS = [['general', 'General'], ['look', 'Appearance'], ['study', 'Study'], ['cards', 'Flashcards'], ['display', 'Readings'], ['games', 'Games'], ['challenge', 'Challenge'], ['reset', 'Reset']];
   const L = Pf.look(), G = Pf.general(), opts = o => Object.entries(o).map(([v, t]) => [v, Array.isArray(t) ? t[0] : t]);
-  app.innerHTML = `<h1>Settings</h1><p class="muted">Changes save straight away, in this browser.</p>
+  app.innerHTML = `<h1>Settings</h1><p class="muted">Changes save straight away, in this browser. Signing in, backups and erasing progress are on the <a href="#/account">Account</a> page.</p>
    <div class="subnav" role="navigation" aria-label="Settings sections">${SECTIONS.map(([id, t]) => `<button class="btn small" data-jump="${id}">${t}</button>`).join('')}</div>
-   <section class="card" id="s-account"><h2>Account</h2><div id="acctbox"></div></section>
    <section class="card" id="s-general"><h2>General</h2><p class="muted small">How the site opens and behaves.</p>
     <div class="field"><label for="g-start">Start page<br><span class="small muted">What opens when you visit the site</span></label>${sel('g-start', opts(Pf.PAGES), G.start)}</div>
-    <div class="field"><span>Menu items<br><span class="small muted">Settings always stays in the menu</span></span><span class="navpick">${Pf.NAV_ITEMS.map(id => `<label><input type="checkbox" data-nav="${id}" ${G.nav.includes(id) ? 'checked' : ''}> ${Pf.PAGES[id]}</label>`).join('')}</span></div>
+    <div class="field"><span>Menu items<br><span class="small muted">Settings and Account always stay</span></span><span class="navpick">${Pf.NAV_ITEMS.map(id => `<label><input type="checkbox" data-nav="${id}" ${G.nav.includes(id) ? 'checked' : ''}> ${Pf.PAGES[id]}</label>`).join('')}</span></div>
     <div class="field"><label for="g-strokes">Stroke numbers<br><span class="small muted">On the stroke diagram of kanji pages</span></label>${sel('g-strokes', [['on', 'Show'], ['off', 'Hide']], G.strokeNums)}</div>
     <p class="row"><button class="btn small" id="g-reset">Reset general settings</button></p><p class="msg" id="gmsg" aria-live="polite"></p></section>
    <section class="card" id="s-look"><h2>Appearance</h2><p class="muted small">Changes show straight away.</p>
@@ -167,20 +166,12 @@ export function settings(jump, tab) {
       <span class="count"><input type="number" id="d-${m}" data-mode="${m}" min="${c.min}" max="${c.max}" step="1" inputmode="numeric" value="${S.countDefault(m)}" aria-describedby="d-${m}-r"><span class="muted small" id="d-${m}-r">${c.min} to ${c.max}</span></span></div>`).join('')}
     <p class="row"><button class="btn small" id="dreset">Reset game settings</button></p><p class="msg" id="dmsg" aria-live="polite"></p></section>
    <section id="s-challenge">${C.optionsCard()}</section>
-   <section class="card" id="s-backup"><h2>Backup and reset</h2><p>Progress is saved only in this browser. Clearing browsing data erases it, so save a backup now and then. A backup can be restored here or in another browser.</p>
-    <p class="row"><button class="btn" id="ex">Save a backup file</button><label class="btn">Restore from a file<input type="file" id="im" accept=".json,application/json" hidden></label></p>
-    <h3>Anki and spreadsheets</h3><p class="small muted">Export everything you have started or marked as known. For Anki, choose File → Import and pick the .txt file; the fields are front, back and tags. To bring a list in, use an Anki deck exported as <i>Notes in Plain Text</i>, or any CSV or TSV: the first field of each line is read (a kanji, or a word in kanji or kana).</p>
-    <p class="row"><button class="btn" id="ax-anki">Export for Anki</button><button class="btn" id="ax-csv">Export as CSV</button><label class="btn">Import a word list<input type="file" id="ax-im" accept=".txt,.csv,.tsv,text/plain,text/csv" hidden></label></p>
-    <div id="ax-res" aria-live="polite"></div>
+   <section class="card" id="s-reset"><h2>Reset</h2>
     <p class="row"><button class="btn" id="rset">Reset all settings</button><span class="small muted">Every option on this page goes back to its default. Progress, study sets and your study list stay.</span></p>
-    <p class="row"><button class="btn danger" id="rs">Erase all progress</button><span class="small muted">Flashcards, history, challenges and learned kanji. Your settings and study list stay. If you're signed in, it asks for your password.</span></p><div id="rs-box" hidden></div>
-    <div id="undo-up" hidden></div>
-    <p class="msg" id="msg" aria-live="polite"></p><p class="small"><a href="#/about">Data sources and licenses</a></p></section>
-   <section class="card" id="s-feedback"><h2>Feedback and suggestions</h2><p>Have an idea, found a bug, or spotted a wrong reading? Tell us.</p><p><a class="btn" href="#/feedback">Send feedback</a></p></section>`;
+    <p class="msg" id="msg" aria-live="polite"></p></section>`;
   app.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => app.querySelector('#s-' + b.dataset.jump).scrollIntoView({ block: 'start' }));
   if (jump && app.querySelector('#s-' + jump)) requestAnimationFrame(() => app.querySelector('#s-' + jump).scrollIntoView({ block: 'start' }));
   C.wireOptions(app);
-  accountBox(app.querySelector('#acctbox'), tab);
   // General
   const $$ = id => app.querySelector(id);
   $$('#g-start').onchange = e => Pf.setGeneral('start', e.target.value);
@@ -209,7 +200,7 @@ export function settings(jump, tab) {
     const keep = ['studySets', 'studySet', 'level', 'set', 'added', 'removed', 'v'];
     for (const k of Object.keys(s)) if (!keep.includes(k)) delete s[k];
     Object.assign(s, { newPerDay: 20, retention: 0.9, writing: true, furigana: 'auto', v: 2 });
-    S.save(); S.makeScheduler(); Pf.apply(); settings('backup'); S.tell(app.querySelector('#msg'), 'All settings are back to their defaults.', true);
+    S.save(); S.makeScheduler(); Pf.apply(); settings('reset'); S.tell(app.querySelector('#msg'), 'All settings are back to their defaults.', true);
   });
   app.querySelector('#fur').onchange = e => setFuri(e.target.value);
   const $ = id => app.querySelector(id), msg = t => $('#msg').textContent = t;
@@ -223,6 +214,22 @@ export function settings(jump, tab) {
   $('#d-diff').onchange = e => { s.difficulty = e.target.value; S.save(); follow(); S.tell(dmsg, `Multiple choice now starts on ${Sim.name(e.target.value)}.`, true); };
   $('#dreset').onclick = () => { s.counts = { challenge: s.counts?.challenge }; delete s.difficulty; S.save(); dIn.forEach(i => i.value = S.countDefault(i.dataset.mode)); $('#d-diff').value = Sim.defaultLevel(); follow();
     S.tell(dmsg, 'Game sizes and difficulty are back to their starting values (difficulty: Easy).', true); };
+}
+/* ---------- Account: sign-in and sync, and your data (backup, export, erase) ---------- */
+export function accountPage(tab) {
+  const s = S.state.settings;
+  app.innerHTML = `<h1>Account</h1>
+   <section class="card" id="s-account"><h2>Sign in and sync</h2><div id="acctbox"></div></section>
+   <section class="card" id="s-data"><h2>Your data</h2><p>Progress is saved in this browser. Clearing browsing data erases it, so sign in to keep a copy in your account, or save a backup now and then. A backup can be restored here or in another browser.</p>
+    <p class="row"><button class="btn" id="ex">Save a backup file</button><label class="btn">Restore from a file<input type="file" id="im" accept=".json,application/json" hidden></label></p>
+    <h3>Anki and spreadsheets</h3><p class="small muted">Export everything you have started or marked as known. For Anki, choose File → Import and pick the .txt file; the fields are front, back and tags. To bring a list in, use an Anki deck exported as <i>Notes in Plain Text</i>, or any CSV or TSV: the first field of each line is read (a kanji, or a word in kanji or kana).</p>
+    <p class="row"><button class="btn" id="ax-anki">Export for Anki</button><button class="btn" id="ax-csv">Export as CSV</button><label class="btn">Import a word list<input type="file" id="ax-im" accept=".txt,.csv,.tsv,text/plain,text/csv" hidden></label></p>
+    <div id="ax-res" aria-live="polite"></div>
+    <p class="row"><button class="btn danger" id="rs">Erase all progress</button><span class="small muted">Flashcards, history, challenges and learned kanji. Your settings and study list stay. If you're signed in, it asks for your password.</span></p><div id="rs-box" hidden></div>
+    <div id="undo-up" hidden></div>
+    <p class="msg" id="msg" aria-live="polite"></p></section>`;
+  accountBox(app.querySelector('#acctbox'), tab);
+  const $ = id => app.querySelector(id), msg = t => $('#msg').textContent = t;
   $('#ex').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S.state)], { type: 'application/json' })); a.download = `zakodou-backup-${S.dayKey()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
   $('#im').onchange = async e => {
     try { const raw = JSON.parse(await e.target.files[0].text()); if (!raw.cards || !raw.settings) throw 0;
@@ -232,7 +239,7 @@ export function settings(jump, tab) {
       $('#imno').onclick = () => { $('#msg').textContent = ''; e.target.value = ''; };
     } catch { msg('That file is not a Zakodou backup.'); } };
   // Anki / CSV export and import.
-  const A = () => import('../anki.js?v=20261209014113'), down = (text, name, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+  const A = () => import('../anki.js?v=20261209015403'), down = (text, name, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
   const axRes = $('#ax-res'), axSay = t => { axRes.innerHTML = `<p class="msg">${t}</p>`; };
   $('#ax-anki').onclick = async () => { const m = await A(), r = await m.rows(); if (!r.length) return axSay('Nothing to export yet: start some flashcards or mark kanji as known first.'); down(m.toAnki(r), `zakodou-anki-${S.dayKey()}.txt`, 'text/plain'); axSay(`Exported ${r.length} notes.`); };
   $('#ax-csv').onclick = async () => { const m = await A(), r = await m.rows(); if (!r.length) return axSay('Nothing to export yet: start some flashcards or mark kanji as known first.'); down(m.toCSV(r), `zakodou-${S.dayKey()}.csv`, 'text/csv'); axSay(`Exported ${r.length} rows.`); };
@@ -397,9 +404,10 @@ export async function accountBox(box, tab) {
 }
 /** The menu's Settings link notes the account state (the Account section lives in Settings). */
 export function paintAccountLink() {
-  const a = document.querySelector('nav a[href="#/settings"]'); if (!a) return;
+  const a = document.getElementById('acctlink'); if (!a) return;
   const u = Acc.acct.user;
-  a.title = u ? `Settings · signed in as ${u.email}${u.emailVerified ? '' : ' (email not verified yet)'}` : 'Settings and account';
+  a.textContent = u ? (u.displayName || 'Account') : 'Sign in';
+  a.title = u ? `Signed in as ${u.email}${u.emailVerified ? '' : ' (email not verified yet)'}` : 'Sign in to sync your progress, or back it up';
   a.classList.toggle('warn', !!u && !u.emailVerified);
 }
 
