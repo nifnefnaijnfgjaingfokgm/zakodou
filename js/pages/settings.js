@@ -1,27 +1,27 @@
 // Moved from app.js. Settings, about and the account box.
-import * as S from '../store.js?v=20261209025731';
-import * as D from '../draw.js?v=20261209025731';
-import * as G from '../games.js?v=20261209025731';
-import * as M from '../match.js?v=20261209025731';
-import * as P from '../puzzles.js?v=20261209025731';
-import * as H from '../handwrite.js?v=20261209025731';
-import * as C from '../challenge.js?v=20261209025731';
-import * as R from '../srs.js?v=20261209025731';
-import * as Acc from '../account.js?v=20261209025731';
-import * as F from '../fish.js?v=20261209025731';
-import * as FG from '../fishgames.js?v=20261209025731';
-import * as Sim from '../similar.js?v=20261209025731';
-import * as Pf from '../prefs.js?v=20261209025731';
-import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261209025731';
-import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261209025731';
-import { historyCard, kanjiPage } from './kanji.js?v=20261209025731';
-import { browse, searchPage, search } from './browse.js?v=20261209025731';
-import { drawPage } from './writing.js?v=20261209025731';
-import { quiz, makeQuestion } from './quiz.js?v=20261209025731';
-import { sets, pickMode, myListCard } from './sets.js?v=20261209025731';
-import { progress } from './progress.js?v=20261209025731';
-import { GAMES, gamesHub } from './hub.js?v=20261209025731';
-import { FB_TYPES, feedbackPage } from './feedback.js?v=20261209025731';
+import * as S from '../store.js?v=20261209153212';
+import * as D from '../draw.js?v=20261209153212';
+import * as G from '../games.js?v=20261209153212';
+import * as M from '../match.js?v=20261209153212';
+import * as P from '../puzzles.js?v=20261209153212';
+import * as H from '../handwrite.js?v=20261209153212';
+import * as C from '../challenge.js?v=20261209153212';
+import * as R from '../srs.js?v=20261209153212';
+import * as Acc from '../account.js?v=20261209153212';
+import * as F from '../fish.js?v=20261209153212';
+import * as FG from '../fishgames.js?v=20261209153212';
+import * as Sim from '../similar.js?v=20261209153212';
+import * as Pf from '../prefs.js?v=20261209153212';
+import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261209153212';
+import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261209153212';
+import { historyCard, kanjiPage } from './kanji.js?v=20261209153212';
+import { browse, searchPage, search } from './browse.js?v=20261209153212';
+import { drawPage } from './writing.js?v=20261209153212';
+import { quiz, makeQuestion } from './quiz.js?v=20261209153212';
+import { sets, pickMode, myListCard } from './sets.js?v=20261209153212';
+import { progress } from './progress.js?v=20261209153212';
+import { GAMES, gamesHub } from './hub.js?v=20261209153212';
+import { FB_TYPES, feedbackPage } from './feedback.js?v=20261209153212';
 /* ---------- Settings and about ---------- */
 /* ---------- Flashcard options: the same groups and options as Anki's deck options ---------- */
 export const ONOFF = [['on', 'On'], ['off', 'Off']];
@@ -289,7 +289,7 @@ export function accountPage(tab) {
       $('#imno').onclick = () => { $('#msg').textContent = ''; e.target.value = ''; };
     } catch { msg('That file is not a Zakodou backup.'); } };
   // Anki / CSV export and import.
-  const A = () => import('../anki.js?v=20261209025731'), down = (text, name, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+  const A = () => import('../anki.js?v=20261209153212'), down = (text, name, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
   const axRes = $('#ax-res'), axSay = t => { axRes.innerHTML = `<p class="msg">${t}</p>`; };
   $('#ax-anki').onclick = async () => { const m = await A(), r = await m.rows(); if (!r.length) return axSay('Nothing to export yet: start some flashcards or mark kanji as known first.'); down(m.toAnki(r), `zakodou-anki-${S.dayKey()}.txt`, 'text/plain'); axSay(`Exported ${r.length} notes.`); };
   $('#ax-csv').onclick = async () => { const m = await A(), r = await m.rows(); if (!r.length) return axSay('Nothing to export yet: start some flashcards or mark kanji as known first.'); down(m.toCSV(r), `zakodou-${S.dayKey()}.csv`, 'text/csv'); axSay(`Exported ${r.length} rows.`); };

@@ -243,6 +243,17 @@ export function tokenize(dict, text) {
   return merged;
 }
 
+/** Pitch accent from data/pitch.json (one character per dict.json entry, base 36, "-" unknown) onto the entries as a. */
+export function addPitch(dict, str) {
+  if (typeof str !== 'string') return dict;
+  dict.items.forEach((e, n) => { const c = str[n]; if (c && c !== '-') e.a = parseInt(c, 36); });
+  return dict;
+}
+const pitchFile = () => fetch('data/pitch.json').then(r => r.ok ? r.json() : '').catch(() => '');
+/** The dictionary with pitch: dict.json and pitch.json loaded together. prefer: as for makeDict. */
+export const loadDict = prefer => Promise.all([fetch('data/dict.json').then(r => { if (!r.ok) throw new Error(`Could not load the dictionary (${r.status})`); return r.json(); }), pitchFile()])
+  .then(([e, p]) => addPitch(makeDict(e, prefer), p));
+
 /** Grammar words (particles and the like) aren't counted in the known-words score. */
 const GRAMMAR = ['particle', 'auxiliary', 'copula', 'conjunction', 'suffix', 'prefix'];
 export const isGrammar = e => GRAMMAR.includes(e.p);

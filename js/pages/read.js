@@ -1,17 +1,16 @@
 // The reader: graded texts and your own, split into words you can tap for their meaning. Each text shows how
 // many of its words you know and which few to learn to reach 95%. A tapped word can become a flashcard that
 // keeps the sentence you met it in; looking up a word you're reviewing brings its card back today.
-import * as S from '../store.js?v=20261209025731';
-import * as Disk from '../storage.js?v=20261209025731';
-import * as Rd from '../reader.js?v=20261209025731';
-import { LIBRARY, loadLibrary } from '../library.js?v=20261209025731';
-import { findGrammar, loadGrammar } from '../grammar.js?v=20261209025731';
-import { app, ctx, esc, num, say, knownText, furiMode, FURI, setFuri, link, confirmTwice } from './ui.js?v=20261209025731';
+import * as S from '../store.js?v=20261209153212';
+import * as Disk from '../storage.js?v=20261209153212';
+import * as Rd from '../reader.js?v=20261209153212';
+import { LIBRARY, loadLibrary } from '../library.js?v=20261209153212';
+import { findGrammar, loadGrammar } from '../grammar.js?v=20261209153212';
+import { app, ctx, esc, num, say, knownText, furiMode, FURI, setFuri, link, confirmTwice, pitch } from './ui.js?v=20261209153212';
 
 let dictP = null;
 /** The reader's dictionary, loaded once (about 600 KB). */
-const dict = () => dictP ??= Promise.all([fetch('data/dict.json').then(r => { if (!r.ok) throw new Error(`Could not load the dictionary (${r.status})`); return r.json(); }), S.allWords()])
-  .then(([e, words]) => Rd.makeDict(e, new Set(words.map(w => w.i)))).catch(e => { dictP = null; throw e; });
+const dict = () => dictP ??= S.allWords().then(words => Rd.loadDict(new Set(words.map(w => w.i)))).catch(e => { dictP = null; throw e; });
 const myTexts = async () => (await Disk.readExtra('texts')) || [];
 const saveTexts = list => Disk.writeExtra('texts', list);
 const pctText = p => Math.floor(p * 100) + '%';
@@ -124,7 +123,7 @@ function reader(d, t, mine) {
     const kanji = [...new Set(e.w.match(/[㐀-鿿豈-﫿]/g) || [])].filter(c => S.data.by.has(c));
     pop.hidden = false;
     pop.innerHTML = `<button class="icon rd-x" aria-label="Close">✕</button>
-      <p class="rd-w"><span lang="ja">${esc(e.w)}</span> <span class="muted" lang="ja">${esc(e.r)}</span> ${say(e.r)}</p>
+      <p class="rd-w"><span lang="ja">${esc(e.w)}</span> ${e.a != null ? `<span class="muted">${pitch(e.r, e.a)}</span>` : `<span class="muted" lang="ja">${esc(e.r)}</span>`} ${say(e.r)}</p>
       ${tk.read ? `<p class="small muted"><span lang="ja">${esc(tk.t)}</span> is read <span lang="ja">${esc(tk.read)}</span> ${say(tk.read)}</p>`
         : tk.t !== e.w ? `<p class="small muted">Written here as <span lang="ja">${esc(tk.t)}</span> (from <span lang="ja">${esc(tk.base)}</span>)</p>` : ''}
       <p>${esc(e.g)}</p><p class="small muted">${esc(e.p || '')}${known ? ' · you know this' : started ? ' · in your flashcards' : ''}</p>

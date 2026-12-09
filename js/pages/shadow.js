@@ -1,10 +1,10 @@
 // Shadowing: hear a sentence (normal or slow), record yourself saying it, then play both and look at the
 // pitch of your voice. Loaded only when the page opens. The recording never leaves the device.
 // (The browser's speech voice can't be recorded, so only your own pitch line is drawn; compare by ear.)
-import * as S from '../store.js?v=20261209025731';
-import { GRAMMAR, plain, loadGrammar } from '../grammar.js?v=20261209025731';
-import { LIBRARY, loadLibrary } from '../library.js?v=20261209025731';
-import { app, esc } from './ui.js?v=20261209025731';
+import * as S from '../store.js?v=20261209153212';
+import { GRAMMAR, plain, loadGrammar } from '../grammar.js?v=20261209153212';
+import { LIBRARY, loadLibrary } from '../library.js?v=20261209153212';
+import { app, esc } from './ui.js?v=20261209153212';
 
 const sentencesOf = text => text.split(/(?<=[。！？])\s*|\n+/).map(x => x.replace(/^[「」\s]+|[「」\s]+$/g, '')).filter(x => x.length > 3);
 const SOURCES = {
@@ -18,14 +18,38 @@ const Recog = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 /* ---------- Pronunciation check: the browser's speech recognition, compared sound by sound ---------- */
 let dictP = null;
-const reader = () => dictP ??= Promise.all([import('../reader.js?v=20261209025731'), fetch('data/dict.json').then(r => r.json()), S.allWords()])
-  .then(([Rd, e, w]) => ({ Rd, d: Rd.makeDict(e, new Set(w.map(x => x.i))) }));
+const reader = () => dictP ??= Promise.all([import('../reader.js?v=20261209153212'), S.allWords()])
+  .then(async ([Rd, w]) => ({ Rd, d: await Rd.loadDict(new Set(w.map(x => x.i))) })).catch(e => { dictP = null; throw e; });
 const hira = t => t.replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
 /** A sentence in kana, by the reader's dictionary: 毎朝走る → まいあさはしる. Punctuation and letters are dropped. */
-function kanaOf({ Rd, d }, text) {
-  return hira(Rd.tokenize(d, text).map(t => t.read || (t.entry && /[一-鿿々〆ヶ]/.test(t.t) ? Rd.rubyParts(t.t, t.base, t.entry.r).map(([a, b]) => b || a).join('') : t.t)).join(''))
-    .replace(/[^ぁ-ゖー]/g, '');
+const tokKana = (Rd, t) => hira(t.read || (t.entry && /[一-鿿々〆ヶ]/.test(t.t) ? Rd.rubyParts(t.t, t.base, t.entry.r).map(([a, b]) => b || a).join('') : t.t)).replace(/[^ぁ-ゖー]/g, '');
+function kanaOf({ Rd, d }, text) { return Rd.tokenize(d, text).map(t => tokKana(Rd, t)).join(''); }
+
+/* ---------- Expected pitch (Tokyo accent), word by word ---------- */
+const MORA = /.[ゃゅょぁぃぅぇぉゎ]?/g;
+const isHigh = (a, i) => a === 0 ? i > 0 : a === 1 ? i === 0 : i > 0 && i < a;
+/**
+ * Each sound of a sentence with its expected pitch: [{ m, h, up, dn }] or { m, unk } where it can't be marked
+ * (a changed verb or adjective form), and { gap } at punctuation. A word in its dictionary form takes its accent;
+ * particles and the like after it stay high after a flat (heiban) word and low after a fall.
+ */
+function sentencePitch({ Rd, d }, text) {
+  const out = []; let after = null;
+  for (const t of Rd.tokenize(d, text)) {
+    const k = tokKana(Rd, t), mor = k.match(MORA) || [];
+    if (!mor.length) { if (/[、。！？!?,.]/.test(t.t)) { out.push({ gap: true }); after = null; } continue; }
+    const e = t.entry, gram = e && Rd.isGrammar(e);
+    // です has its own fall (で high, す low) after a flat word; other particles just carry the pitch on.
+    if (gram && after === 'high' && /^でし?|^です/.test(k) && /^(です|だ)$/.test(e.w)) { mor.forEach((m, i) => out.push({ m, h: i === 0, dn: i === 0 })); after = 'low'; continue; }
+    if (gram && after) { mor.forEach(m => out.push({ m, h: after === 'high' })); continue; }
+    if (e && e.a != null && !gram && (t.t === e.w || t.t === t.base || !e.cls)) {
+      const a = e.a; mor.forEach((m, i) => out.push({ m, h: isHigh(a, i), up: i > 0 && isHigh(a, i) && !isHigh(a, i - 1), dn: a > 0 && i === a - 1 }));
+      after = a === 0 ? 'high' : 'low';
+    } else { mor.forEach(m => out.push({ m, unk: true })); after = null; }
+  }
+  return out;
 }
+const pitchHtml = ms => `<span class="pitch sh-pline" lang="ja" role="img" aria-label="Expected pitch, high sounds in brackets: ${esc(ms.map((x, i) => (x.h && !ms[i - 1]?.h ? '［' : '') + (x.m || '、') + (x.h && !ms[i + 1]?.h ? '］' : '')).join(''))}">${ms.map(x => x.gap ? '<span class="gap">　</span>' : `<span class="${x.unk ? 'u' : x.h ? 'h' : 'l'}${x.up ? ' up' : ''}${x.dn ? ' dn' : ''}">${esc(x.m)}</span>`).join('')}</span>`;
 /** Which sounds of the target were heard, in order (longest common subsequence): [{ c, ok }]. */
 function align(target, heard) {
   const n = target.length, m = heard.length, L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
@@ -53,6 +77,7 @@ export async function shadowPage() {
       <p class="sh-ja" lang="ja">${esc(s.ja)}</p>${s.en ? `<p class="muted">${esc(s.en)}</p>` : ''}
       <div class="row"><button class="btn primary" data-say="${esc(s.ja)}">🔊 Play</button><button class="btn" data-say="${esc(s.ja)}" data-rate="0.6">🐢 Slower</button><button class="btn" data-say="${esc(s.ja)}" data-rate="0.4">🐌 Very slow</button></div>
       <div class="row">${canRec ? '<button class="btn" id="sh-rec">● Record</button><button class="btn" id="sh-play" disabled>▶ My recording</button>' : '<span class="small muted">Recording needs a browser with microphone access.</span>'}<span class="small" id="sh-msg"></span></div>
+      <div id="sh-pa" class="sh-pa"><p class="small muted">Loading the pitch pattern…</p></div>
       ${Recog ? `<div class="row"><button class="btn" id="sh-check">🎤 Check my pronunciation</button></div><div id="sh-fb" class="sh-fb" aria-live="polite"></div>` : ''}
       <div id="sh-pitch" class="sh-pitch" hidden></div>
       <div class="row" style="justify-content:space-between"><button class="btn small" id="sh-prev" ${i ? '' : 'disabled'}>← Previous</button><button class="btn small" id="sh-next" ${i < list.length - 1 ? '' : 'disabled'}>Next →</button></div></div>`
@@ -79,6 +104,13 @@ export async function shadowPage() {
       rec.start(); rb.textContent = '■ Stop'; rb.classList.add('danger'); msg('Recording… say the sentence.');
       setTimeout(() => rec?.state === 'recording' && rec.stop(), 15000);
     };
+    const pa = $('#sh-pa');
+    if (pa) reader().then(dict => {
+      if (!pa.isConnected) return;
+      const ms = sentencePitch(dict, s.ja), known = ms.filter(x => x.m && !x.unk).length;
+      pa.innerHTML = known ? `<p class="small muted">Expected pitch (Tokyo accent): a line over the high sounds, and a step down where the pitch falls. Grey sounds are word forms the dictionary can't mark.</p>${pitchHtml(ms)}`
+        : '<p class="small muted">No pitch pattern for this sentence.</p>';
+    }).catch(() => { pa.innerHTML = '<p class="small muted">Couldn’t load the pitch pattern.</p>'; });
     const cb = $('#sh-check');
     if (cb) cb.onclick = async () => {
       if (listener) { listener.stop(); return; }

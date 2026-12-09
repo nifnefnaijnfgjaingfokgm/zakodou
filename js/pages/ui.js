@@ -1,27 +1,27 @@
 // Shared page helpers and the state pages share (moved from app.js).
-import * as S from '../store.js?v=20261209025731';
-import * as D from '../draw.js?v=20261209025731';
-import * as G from '../games.js?v=20261209025731';
-import * as M from '../match.js?v=20261209025731';
-import * as P from '../puzzles.js?v=20261209025731';
-import * as H from '../handwrite.js?v=20261209025731';
-import * as C from '../challenge.js?v=20261209025731';
-import * as R from '../srs.js?v=20261209025731';
-import * as Acc from '../account.js?v=20261209025731';
-import * as F from '../fish.js?v=20261209025731';
-import * as FG from '../fishgames.js?v=20261209025731';
-import * as Sim from '../similar.js?v=20261209025731';
-import * as Pf from '../prefs.js?v=20261209025731';
-import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261209025731';
-import { historyCard, kanjiPage } from './kanji.js?v=20261209025731';
-import { browse, searchPage, search } from './browse.js?v=20261209025731';
-import { drawPage } from './writing.js?v=20261209025731';
-import { quiz, makeQuestion } from './quiz.js?v=20261209025731';
-import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261209025731';
-import { sets, pickMode, myListCard } from './sets.js?v=20261209025731';
-import { progress } from './progress.js?v=20261209025731';
-import { GAMES, gamesHub } from './hub.js?v=20261209025731';
-import { FB_TYPES, feedbackPage } from './feedback.js?v=20261209025731';
+import * as S from '../store.js?v=20261209153212';
+import * as D from '../draw.js?v=20261209153212';
+import * as G from '../games.js?v=20261209153212';
+import * as M from '../match.js?v=20261209153212';
+import * as P from '../puzzles.js?v=20261209153212';
+import * as H from '../handwrite.js?v=20261209153212';
+import * as C from '../challenge.js?v=20261209153212';
+import * as R from '../srs.js?v=20261209153212';
+import * as Acc from '../account.js?v=20261209153212';
+import * as F from '../fish.js?v=20261209153212';
+import * as FG from '../fishgames.js?v=20261209153212';
+import * as Sim from '../similar.js?v=20261209153212';
+import * as Pf from '../prefs.js?v=20261209153212';
+import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261209153212';
+import { historyCard, kanjiPage } from './kanji.js?v=20261209153212';
+import { browse, searchPage, search } from './browse.js?v=20261209153212';
+import { drawPage } from './writing.js?v=20261209153212';
+import { quiz, makeQuestion } from './quiz.js?v=20261209153212';
+import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261209153212';
+import { sets, pickMode, myListCard } from './sets.js?v=20261209153212';
+import { progress } from './progress.js?v=20261209153212';
+import { GAMES, gamesHub } from './hub.js?v=20261209153212';
+import { FB_TYPES, feedbackPage } from './feedback.js?v=20261209153212';
 export const { data, esc } = S;
 export const app = document.getElementById('app'), qInput = document.getElementById('q');
 // keys: the current page's keyboard handler. token: bumped on every page change, so slow loads for an old page stop.
@@ -71,8 +71,15 @@ export function pitch(reading, a) {
 export const say = t => `<button class="icon" data-say="${esc(t)}" aria-label="Listen to ${esc(t)}">🔊</button>`;
 export const readings = k => `<dl class="read"><dt>On</dt><dd lang="ja">${k.on.map(r => `<span>${esc(S.kana(r))}</span>`).join('') || '—'}</dd>
   <dt>Kun</dt><dd lang="ja">${k.kun.map(r => `<span>${esc(S.kunText(r))}</span>`).join('') || '—'}</dd></dl>`;
-export const wordList = ws => `<ul class="words">${ws.map(w => `<li><span class="w" lang="ja">${ruby(w.u)}</span>
-  <span>${esc(w.g.join(' / '))} <span class="muted small">${esc(w.p)}</span></span>${say(w.r)}</li>`).join('')}</ul>`;
+// Pitch for words in lists: the word's own, or the same word in the JLPT word lists loaded so far.
+let accIdx = null, accN = -1;
+export function accentOf(w) {
+  if (w.a != null) return w.a;
+  if (accN !== S.data.word.size) { accIdx = new Map([...S.data.word.values()].filter(x => x.a != null).map(x => [x.w + '|' + x.r, x.a])); accN = S.data.word.size; }
+  return accIdx.get(w.w + '|' + w.r);
+}
+export const wordList = ws => `<ul class="words">${ws.map(w => { const a = accentOf(w); return `<li><span class="w" lang="ja">${a != null ? `${esc(w.w)}<span class="wpitch muted">${pitch(w.r, a)}</span>` : ruby(w.u)}</span>
+  <span>${esc(w.g.join(' / '))} <span class="muted small">${esc(w.p)}</span></span>${say(w.r)}</li>`; }).join('')}</ul>`;
 export const chip = c => {
   const inLevel = data.by.has(c), [m, lv] = data.aux[c] || [data.by.get(c)?.m[0] || '', ''];
   const body = `<b lang="ja">${esc(c)}</b><small>${esc(m)}${lv && !inLevel ? ` · ${lv}` : ''}</small>`;

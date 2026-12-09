@@ -1,8 +1,8 @@
 // The kana starter: a chart of hiragana and katakana with how far each one has got, and a switch that puts
 // kana flashcards first in the daily new cards (see store.js queue()).
-import * as S from '../store.js?v=20261209025731';
-import { KANA, GROUP_NAMES } from '../kana.js?v=20261209025731';
-import { app, esc } from './ui.js?v=20261209025731';
+import * as S from '../store.js?v=20261209153212';
+import { KANA, GROUP_NAMES } from '../kana.js?v=20261209153212';
+import { app, esc } from './ui.js?v=20261209153212';
 
 const SCRIPTS = [['hiragana', 'Hiragana', 'ひらがな', 'The everyday script: word endings, small words, and words without kanji.'],
   ['katakana', 'Katakana', 'カタカナ', 'For words from other languages (コーヒー, coffee), names, and emphasis.']];
