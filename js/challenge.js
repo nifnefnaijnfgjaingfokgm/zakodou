@@ -1,12 +1,12 @@
 // Challenge mode: one kanji through a number of stages, picked at random (and in random order) from the
 // tests and games ticked in the challenge options. Stages can be skipped and come back to.
-import * as S from './store.js?v=20261208191416';
-import * as D from './draw.js?v=20261208191416';
-import { buildSearch } from './puzzles.js?v=20261208191416';
-import { bounceBoard } from './match.js?v=20261208191416';
-import { swimStage, fishingStage, chaseStage } from './fishgames.js?v=20261208191416';
-import * as Sim from './similar.js?v=20261208191416';
-import { layout } from './games.js?v=20261208191416';
+import * as S from './store.js?v=20261208192122';
+import * as D from './draw.js?v=20261208192122';
+import { buildSearch } from './puzzles.js?v=20261208192122';
+import { bounceBoard } from './match.js?v=20261208192122';
+import { swimStage, fishingStage, chaseStage } from './fishgames.js?v=20261208192122';
+import * as Sim from './similar.js?v=20261208192122';
+import { layout } from './games.js?v=20261208192122';
 const { data, esc, shuffle } = S;
 const toH = s => wanakana.toHiragana(s, { passRomaji: true });
 const toHira = S.typedKana;
