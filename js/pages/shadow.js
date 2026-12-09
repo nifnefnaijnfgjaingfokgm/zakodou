@@ -1,10 +1,10 @@
 // Shadowing: hear a sentence (normal or slow), record yourself saying it, then play both and look at the
 // pitch of your voice. Loaded only when the page opens. The recording never leaves the device.
 // (The browser's speech voice can't be recorded, so only your own pitch line is drawn; compare by ear.)
-import * as S from '../store.js?v=20261209002044';
-import { GRAMMAR, plain, loadGrammar } from '../grammar.js?v=20261209002044';
-import { LIBRARY, loadLibrary } from '../library.js?v=20261209002044';
-import { app, esc } from './ui.js?v=20261209002044';
+import * as S from '../store.js?v=20261209005656';
+import { GRAMMAR, plain, loadGrammar } from '../grammar.js?v=20261209005656';
+import { LIBRARY, loadLibrary } from '../library.js?v=20261209005656';
+import { app, esc } from './ui.js?v=20261209005656';
 
 const sentencesOf = text => text.split(/(?<=[。！？])\s*|\n+/).map(x => x.replace(/^[「」\s]+|[「」\s]+$/g, '')).filter(x => x.length > 3);
 const SOURCES = {
@@ -35,7 +35,7 @@ export async function shadowPage() {
       <div class="row">${canRec ? '<button class="btn" id="sh-rec">● Record</button><button class="btn" id="sh-play" disabled>▶ My recording</button>' : '<span class="small muted">Recording needs a browser with microphone access.</span>'}<span class="small" id="sh-msg"></span></div>
       <div id="sh-pitch" class="sh-pitch" hidden></div>
       <div class="row" style="justify-content:space-between"><button class="btn small" id="sh-prev" ${i ? '' : 'disabled'}>← Previous</button><button class="btn small" id="sh-next" ${i < list.length - 1 ? '' : 'disabled'}>Next →</button></div></div>`
-      : `<div class="card"><p class="muted">No sentences here yet. Save words from the <a href="#/read">reader</a> to practise their sentences.</p></div>`}
+      : `<div class="card"><p class="muted">No sentences here yet. Save words from the <a href="#/read">reader</a> to practice their sentences.</p></div>`}
     <p class="small muted">Your recordings stay on this device and are gone when you leave the page.</p>`;
     const $ = q => app.querySelector(q), msg = t => { const m = $('#sh-msg'); if (m) m.textContent = t; };
     $('#sh-src').onchange = e => { S.state.settings.shadowSrc = e.target.value; S.state.settings.shadowAt = 0; S.save(); shadowPage(); };

@@ -1,27 +1,27 @@
 // Moved from app.js. Study sets.
-import * as S from '../store.js?v=20261209002044';
-import * as D from '../draw.js?v=20261209002044';
-import * as G from '../games.js?v=20261209002044';
-import * as M from '../match.js?v=20261209002044';
-import * as P from '../puzzles.js?v=20261209002044';
-import * as H from '../handwrite.js?v=20261209002044';
-import * as C from '../challenge.js?v=20261209002044';
-import * as R from '../srs.js?v=20261209002044';
-import * as Acc from '../account.js?v=20261209002044';
-import * as F from '../fish.js?v=20261209002044';
-import * as FG from '../fishgames.js?v=20261209002044';
-import * as Sim from '../similar.js?v=20261209002044';
-import * as Pf from '../prefs.js?v=20261209002044';
-import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261209002044';
-import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261209002044';
-import { historyCard, kanjiPage } from './kanji.js?v=20261209002044';
-import { browse, searchPage, search } from './browse.js?v=20261209002044';
-import { drawPage } from './writing.js?v=20261209002044';
-import { quiz, makeQuestion } from './quiz.js?v=20261209002044';
-import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261209002044';
-import { progress } from './progress.js?v=20261209002044';
-import { GAMES, gamesHub } from './hub.js?v=20261209002044';
-import { FB_TYPES, feedbackPage } from './feedback.js?v=20261209002044';
+import * as S from '../store.js?v=20261209005656';
+import * as D from '../draw.js?v=20261209005656';
+import * as G from '../games.js?v=20261209005656';
+import * as M from '../match.js?v=20261209005656';
+import * as P from '../puzzles.js?v=20261209005656';
+import * as H from '../handwrite.js?v=20261209005656';
+import * as C from '../challenge.js?v=20261209005656';
+import * as R from '../srs.js?v=20261209005656';
+import * as Acc from '../account.js?v=20261209005656';
+import * as F from '../fish.js?v=20261209005656';
+import * as FG from '../fishgames.js?v=20261209005656';
+import * as Sim from '../similar.js?v=20261209005656';
+import * as Pf from '../prefs.js?v=20261209005656';
+import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261209005656';
+import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261209005656';
+import { historyCard, kanjiPage } from './kanji.js?v=20261209005656';
+import { browse, searchPage, search } from './browse.js?v=20261209005656';
+import { drawPage } from './writing.js?v=20261209005656';
+import { quiz, makeQuestion } from './quiz.js?v=20261209005656';
+import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261209005656';
+import { progress } from './progress.js?v=20261209005656';
+import { GAMES, gamesHub } from './hub.js?v=20261209005656';
+import { FB_TYPES, feedbackPage } from './feedback.js?v=20261209005656';
 /* ---------- Study sets: a wheel of every level, each ring cut into small sets ---------- */
 export function sets(arg) {
   const levels = S.setLevels(), mine = S.studySets(), has = set => mine.includes(set);
@@ -31,7 +31,7 @@ export function sets(arg) {
   const sector = (r0, r1, a0, a1) => `M${pt(r1, a0)}A${r1},${r1} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${pt(r1, a1)}L${pt(r0, a1)}A${r0},${r0} 0 ${a1 - a0 > Math.PI ? 1 : 0} 0 ${pt(r0, a0)}Z`;
   // Learned kanji count as known on the wheel.
   const share = set => { const p = S.progressOf(set.kanji); return (p.known + p.learning * 0.4) / p.total; };
-  // Alternate shades so neighbouring sets stay distinct before any progress shows.
+  // Alternate shades so neighboring sets stay distinct before any progress shows.
   const fill = set => has(set) ? 'var(--shu)' : `color-mix(in srgb, var(--ok) ${Math.round(10 + (set.n % 2) * 9 + share(set) * 76)}%, var(--ok-soft))`;
   const paths = levels.map((lv, ring) => {
     const list = data.sets.filter(x => x.lv === lv), r0 = R0 + ring * ringW + GAP / 2, r1 = r0 + ringW - GAP, step = 2 * Math.PI / list.length;
@@ -64,7 +64,7 @@ export function sets(arg) {
   const svg = app.querySelector('.wheel'), detail = app.querySelector('#detail');
   const show = set => {
     view = set;
-    // The outline is its own shape drawn last, so neighbouring sectors can't cover parts of it.
+    // The outline is its own shape drawn last, so neighboring sectors can't cover parts of it.
     svg.querySelector('#viewline').setAttribute('d', svg.querySelector(`.sec[data-id="${set.id}"]`).getAttribute('d'));
     const lvSets = data.sets.filter(x => x.lv === set.lv), lvCount = lvSets.reduce((a, x) => a + x.kanji.length, 0), p = S.progressOf(set.kanji);
     const i = data.sets.indexOf(set), prev = data.sets[i - 1], next = data.sets[i + 1];

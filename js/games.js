@@ -1,6 +1,6 @@
 // Crossword mode, plus helpers shared with matching (match.js).
-import * as Sim from './similar.js?v=20261209002044';
-import * as S from './store.js?v=20261209002044';
+import * as Sim from './similar.js?v=20261209005656';
+import * as S from './store.js?v=20261209005656';
 const { data, esc, shuffle } = S;
 const toH = s => wanakana.toHiragana(s, { passRomaji: true });
 const clean = r => toH(r.replace(/^-|-$/g, ''));
@@ -9,7 +9,7 @@ export const clock = ms => `${Math.floor(ms / 60e3)}:${String(Math.floor(ms / 1e
 
 /** The set picked on the study set wheel's buttons arrives as ?set=N1-37 in the address. */
 const linkedSet = () => S.getSet(new URLSearchParams(location.hash.split('?')[1] || '').get('set') || '');
-/** A kanji page's game buttons add ?k=日 to the address: the game then centres on that kanji. */
+/** A kanji page's game buttons add ?k=日 to the address: the game then centers on that kanji. */
 export const focusKanji = () => { const c = new URLSearchParams(location.hash.split('?')[1] || '').get('k'); return c && data.by.has(c) ? c : null; };
 /** A kanji and the kanji around it: ones in its words, its sound family, look-alikes, then the rest of its study set. */
 export function relatedTo(c, n = 16) {

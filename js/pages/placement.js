@@ -1,8 +1,8 @@
 // Placement test: 8 kanji per level, starting at N5, each with four meanings to choose from (or "I don't know").
 // A level counts as passed at 6 of 8; the test stops at the first level that isn't. The result suggests where to
 // start, and can mark the kanji of the passed levels as known so they never come up as new cards.
-import * as S from '../store.js?v=20261209002044';
-import { app, ctx, esc } from './ui.js?v=20261209002044';
+import * as S from '../store.js?v=20261209005656';
+import { app, ctx, esc } from './ui.js?v=20261209005656';
 
 const PER = 8, PASS = 6;
 const pick = (a, n) => S.shuffle(a).slice(0, n);

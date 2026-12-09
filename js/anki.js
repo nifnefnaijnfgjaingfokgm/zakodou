@@ -1,9 +1,9 @@
 // Export what you study as an Anki deck (tab-separated notes) or a CSV spreadsheet, and read a list of words or
 // kanji from Anki (Notes in Plain Text) or any CSV/TSV, to add them to your flashcards or mark them as known.
-import * as S from './store.js?v=20261209002044';
-import * as I from './items.js?v=20261209002044';
-import { grammarBy, loadGrammar, plain } from './grammar.js?v=20261209002044';
-import { kanaBy } from './kana.js?v=20261209002044';
+import * as S from './store.js?v=20261209005656';
+import * as I from './items.js?v=20261209005656';
+import { grammarBy, loadGrammar, plain } from './grammar.js?v=20261209005656';
+import { kanaBy } from './kana.js?v=20261209005656';
 
 /** Every item you have started, saved or marked as known, as rows: [front, back, type, level, status]. */
 export async function rows() {
@@ -39,7 +39,7 @@ export const toAnki = rs => '#separator:tab\n#html:false\n#tags column:3\n'
 const q = s => /[",\r\n]/.test(s) ? `"${String(s).replace(/"/g, '""')}"` : String(s);
 export const toCSV = rs => '﻿Front,Back,Type,Level,Status\r\n' + rs.map(r => r.map(q).join(',')).join('\r\n') + '\r\n';
 
-/** Split one CSV line, honouring quotes. */
+/** Split one CSV line, honoring quotes. */
 function csvLine(line) {
   const out = []; let cur = '', inQ = false;
   for (let i = 0; i < line.length; i++) {

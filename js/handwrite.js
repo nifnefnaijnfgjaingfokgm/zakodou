@@ -1,7 +1,7 @@
 // Search by drawing: a small pad under the header, and a recognizer that compares the drawing with
 // every kanji's KanjiVG strokes. Order, direction and stroke count don't have to be exact.
-import * as S from './store.js?v=20261209002044';
-import { makeBox } from './draw.js?v=20261209002044';
+import * as S from './store.js?v=20261209005656';
+import { makeBox } from './draw.js?v=20261209005656';
 const NS = 'http://www.w3.org/2000/svg', P = 10, BOX = 109;
 const { esc } = S;
 
@@ -18,7 +18,7 @@ const sample = (pts, n = P) => {
   }
   return out;
 };
-/** Centre on the bounding box and scale by its longer side (with a floor, so 一 doesn't blow up). */
+/** Center on the bounding box and scale by its longer side (with a floor, so 一 doesn't blow up). */
 const norm = strokes => {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const s of strokes) for (const [x, y] of s) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }

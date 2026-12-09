@@ -352,7 +352,7 @@ ul.plain { list-style: none; padding: 0; margin: .4rem 0; } ul.plain li { margin
 .range { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; min-width: 0; } .range input[type=range] { flex: 1 1 6rem; min-width: 0; } .range output { min-width: 3.2rem; text-align: right; font-variant-numeric: tabular-nums; }
 .fontdemo { font-size: 1.6rem; margin-left: .4rem; }
 
-/* ================= Ocean design: 青海波 waves, chunky buttons, colourful tiles ================= */
+/* ================= Ocean design: 青海波 waves, chunky buttons, colorful tiles ================= */
 body { background: var(--page-bg, var(--paper)); }
 /* Header: a band of sea with a wave edge and a few bubbles */
 .top { position: relative; z-index: 2; background: var(--hdr-bg); color: var(--hdr-ink); border-bottom: 0; padding-bottom: 1rem; }
@@ -393,7 +393,7 @@ main > h1::after { content: ''; display: block; width: 3.6rem; height: 8px; marg
   box-shadow: 0 3px 0 color-mix(in srgb, var(--ai), black 35%); font-weight: 700; }
 .btn.main:active:not(:disabled) { box-shadow: 0 1px 0 color-mix(in srgb, var(--ai), black 35%); }
 .btn.right, .btn.wrong { box-shadow: none; }
-/* Colourful stat tiles: lagoon, jellyfish, kelp, sea slug, goldfish */
+/* Colorful stat tiles: lagoon, jellyfish, kelp, sea slug, goldfish */
 .stats .stat { border: 0; color: rgba(255,255,255,.92); background: var(--st); box-shadow: 0 3px 0 rgba(0,0,0,.18), 0 10px 22px -14px var(--shadow); position: relative; overflow: hidden; }
 .stats .stat::after { content: ''; position: absolute; right: -14px; bottom: -22px; width: 70px; height: 70px; border-radius: 50%; border: 10px solid rgba(255,255,255,.12); }
 .stats .stat b { color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,.15); }
@@ -407,7 +407,7 @@ main > h1::after { content: ''; display: block; width: 3.6rem; height: 8px; marg
 .tile { box-shadow: 0 2px 0 color-mix(in srgb, var(--line), var(--ink) 12%); }
 .tile.learning { background: var(--pink-soft); color: var(--pink); border-color: color-mix(in srgb, var(--pink) 35%, var(--line)); }
 .tile.known { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 35%, var(--line)); }
-/* Status is also shown by a mark, not only colour (WCAG 1.4.1): a dashed border and dot for learning, a tick for known. */
+/* Status is also shown by a mark, not only color (WCAG 1.4.1): a dashed border and dot for learning, a tick for known. */
 a.tile.learning, a.tile.known { position: relative; } a.tile.learning { border-style: dashed; }
 a.tile.learning::after, a.tile.known::after { position: absolute; top: .1rem; right: .25rem; font: 700 .62rem/1 system-ui, sans-serif; }
 a.tile.learning::after { content: "●"; font-size: .45rem; top: .25rem; } a.tile.known::after { content: "✓"; }

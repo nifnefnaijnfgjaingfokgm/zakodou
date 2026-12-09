@@ -1,27 +1,27 @@
 // Moved from app.js. Settings, about and the account box.
-import * as S from '../store.js?v=20261209002044';
-import * as D from '../draw.js?v=20261209002044';
-import * as G from '../games.js?v=20261209002044';
-import * as M from '../match.js?v=20261209002044';
-import * as P from '../puzzles.js?v=20261209002044';
-import * as H from '../handwrite.js?v=20261209002044';
-import * as C from '../challenge.js?v=20261209002044';
-import * as R from '../srs.js?v=20261209002044';
-import * as Acc from '../account.js?v=20261209002044';
-import * as F from '../fish.js?v=20261209002044';
-import * as FG from '../fishgames.js?v=20261209002044';
-import * as Sim from '../similar.js?v=20261209002044';
-import * as Pf from '../prefs.js?v=20261209002044';
-import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261209002044';
-import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261209002044';
-import { historyCard, kanjiPage } from './kanji.js?v=20261209002044';
-import { browse, searchPage, search } from './browse.js?v=20261209002044';
-import { drawPage } from './writing.js?v=20261209002044';
-import { quiz, makeQuestion } from './quiz.js?v=20261209002044';
-import { sets, pickMode, myListCard } from './sets.js?v=20261209002044';
-import { progress } from './progress.js?v=20261209002044';
-import { GAMES, gamesHub } from './hub.js?v=20261209002044';
-import { FB_TYPES, feedbackPage } from './feedback.js?v=20261209002044';
+import * as S from '../store.js?v=20261209005656';
+import * as D from '../draw.js?v=20261209005656';
+import * as G from '../games.js?v=20261209005656';
+import * as M from '../match.js?v=20261209005656';
+import * as P from '../puzzles.js?v=20261209005656';
+import * as H from '../handwrite.js?v=20261209005656';
+import * as C from '../challenge.js?v=20261209005656';
+import * as R from '../srs.js?v=20261209005656';
+import * as Acc from '../account.js?v=20261209005656';
+import * as F from '../fish.js?v=20261209005656';
+import * as FG from '../fishgames.js?v=20261209005656';
+import * as Sim from '../similar.js?v=20261209005656';
+import * as Pf from '../prefs.js?v=20261209005656';
+import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261209005656';
+import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261209005656';
+import { historyCard, kanjiPage } from './kanji.js?v=20261209005656';
+import { browse, searchPage, search } from './browse.js?v=20261209005656';
+import { drawPage } from './writing.js?v=20261209005656';
+import { quiz, makeQuestion } from './quiz.js?v=20261209005656';
+import { sets, pickMode, myListCard } from './sets.js?v=20261209005656';
+import { progress } from './progress.js?v=20261209005656';
+import { GAMES, gamesHub } from './hub.js?v=20261209005656';
+import { FB_TYPES, feedbackPage } from './feedback.js?v=20261209005656';
 /* ---------- Settings and about ---------- */
 /* ---------- Flashcard options: the same groups and options as Anki's deck options ---------- */
 export const ONOFF = [['on', 'On'], ['off', 'Off']];
@@ -57,7 +57,7 @@ export function cardsSection() {
       ${pick('newOrder', 'Insertion order', 'Which new kanji come first', [['set', 'Sequential (study set order, most common first)'], ['random', 'Random']])}
       ${field('Writing cards', 'Write-it-from-memory cards, added once you can read a kanji', sel('wr', [['1', 'On'], ['', 'Off']], s.writing ? '1' : ''), 'wr')}
       ${field('Word cards', `Not in Anki. About 8,000 JLPT words, N5 to N1, each with an example sentence. A word comes once you've learned its kanji and are studying its level, taking turns with new kanji`, sel('wds', [['1', 'On'], ['', 'Off']], S.wordsOn() ? '1' : ''), 'wds')}
-      ${field('Listening cards', 'Not in Anki. Once the card for a word has graduated, a second card plays the word aloud for you to recognise by ear, with a slower button', sel('lis', [['1', 'On'], ['', 'Off']], S.listeningOn() ? '1' : ''), 'lis')}`)}
+      ${field('Listening cards', 'Not in Anki. Once the card for a word has graduated, a second card plays the word aloud for you to recognize by ear, with a slower button', sel('lis', [['1', 'On'], ['', 'Off']], S.listeningOn() ? '1' : ''), 'lis')}`)}
     ${group('Lapses', `
       ${steps('relearnSteps', 'Relearning steps', 'Delays after you forget a review card, like 10m')}
       ${num('minIvl', 'Minimum interval', 'Smallest interval, in days, after a forgotten card is relearned', 1, 365)}
@@ -137,7 +137,7 @@ export function settings(jump, tab) {
     <p class="row"><button class="btn small" id="g-reset">Reset general settings</button></p><p class="msg" id="gmsg" aria-live="polite"></p></section>
    <section class="card" id="s-look"><h2>Appearance</h2><p class="muted small">Changes show straight away.</p>
     <div class="field"><label for="l-theme">Theme</label>${sel('l-theme', opts(Pf.THEMES), L.theme)}</div>
-    <div class="field"><span>Accent colour<br><span class="small muted">Buttons, links and highlights</span></span><span class="swatches" role="radiogroup" aria-label="Accent colour">${Object.entries(Pf.ACCENTS).map(([id, [name, c]]) => `<button class="swatch" role="radio" aria-checked="${L.accent === id}" data-accent="${id}" style="--c:${c}" title="${name}" aria-label="${name}"></button>`).join('')}</span></div>
+    <div class="field"><span>Accent color<br><span class="small muted">Buttons, links and highlights</span></span><span class="swatches" role="radiogroup" aria-label="Accent color">${Object.entries(Pf.ACCENTS).map(([id, [name, c]]) => `<button class="swatch" role="radio" aria-checked="${L.accent === id}" data-accent="${id}" style="--c:${c}" title="${name}" aria-label="${name}"></button>`).join('')}</span></div>
     <div class="field"><label for="l-text">Text size</label><span class="range"><input type="range" id="l-text" min="80" max="140" step="5" value="${L.text}"><output id="l-text-v">${L.text}%</output></span></div>
     <div class="field"><label for="l-kfont">Kanji font<br><span class="small muted">Big kanji on cards and pages</span></label><span>${sel('l-kfont', opts(Pf.FONTS), L.kanjiFont)}<span class="fontdemo" lang="ja" style="font-family:var(--jp-serif)">書道</span></span></div>
     <div class="field"><label for="l-jfont">Japanese text font<br><span class="small muted">Words, readings and sentences</span></label><span>${sel('l-jfont', opts(Pf.FONTS), L.jpFont)}<span class="fontdemo" lang="ja">日本語</span></span></div>
@@ -154,7 +154,7 @@ export function settings(jump, tab) {
    ${cardsSection()}
    <section class="card" id="s-display"><h2>Readings</h2><p class="muted small">How readings and sentences are shown and spoken.</p>
     <div class="field"><label for="hon">On'yomi readings<br><span class="small muted">Chinese-derived readings, like ニチ in 日</span></label>${sel('hon', [['', 'Katakana (ニチ)'], ['1', 'Hiragana (にち)']], s.hiraganaOn ? '1' : '')}</div>
-    <div class="field"><label for="fur">Furigana in example sentences<br><span class="small muted">Small readings under the kanji. Over kanji you know (3+ week interval, or learned) they can be left off, so you practise reading them</span></label>${sel('fur', FURI, furiMode())}</div>
+    <div class="field"><label for="fur">Furigana in example sentences<br><span class="small muted">Small readings under the kanji. Over kanji you know (3+ week interval, or learned) they can be left off, so you practice reading them</span></label>${sel('fur', FURI, furiMode())}</div>
     <div class="field"><label for="g-speech">Pronunciation buttons<br><span class="small muted">The 🔊 buttons that read Japanese aloud</span></label>${sel('g-speech', [['on', 'On'], ['off', 'Off']], G.speech)}</div>
     <div class="field"><label for="g-rate">Speaking speed</label><span class="range"><input type="range" id="g-rate" min="0.5" max="1.5" step="0.1" value="${G.rate}"><output id="g-rate-v">${(+G.rate).toFixed(1)}×</output><button class="btn small" id="g-test" type="button">Try it</button></span></div>
     <div class="field"><label for="g-voice">Voice<br><span class="small muted">Japanese voices installed on this device</span></label><select id="g-voice"></select></div>
@@ -232,7 +232,7 @@ export function settings(jump, tab) {
       $('#imno').onclick = () => { $('#msg').textContent = ''; e.target.value = ''; };
     } catch { msg('That file is not a Zakodou backup.'); } };
   // Anki / CSV export and import.
-  const A = () => import('../anki.js?v=20261209002044'), down = (text, name, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+  const A = () => import('../anki.js?v=20261209005656'), down = (text, name, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
   const axRes = $('#ax-res'), axSay = t => { axRes.innerHTML = `<p class="msg">${t}</p>`; };
   $('#ax-anki').onclick = async () => { const m = await A(), r = await m.rows(); if (!r.length) return axSay('Nothing to export yet: start some flashcards or mark kanji as known first.'); down(m.toAnki(r), `zakodou-anki-${S.dayKey()}.txt`, 'text/plain'); axSay(`Exported ${r.length} notes.`); };
   $('#ax-csv').onclick = async () => { const m = await A(), r = await m.rows(); if (!r.length) return axSay('Nothing to export yet: start some flashcards or mark kanji as known first.'); down(m.toCSV(r), `zakodou-${S.dayKey()}.csv`, 'text/csv'); axSay(`Exported ${r.length} rows.`); };
@@ -241,8 +241,8 @@ export function settings(jump, tab) {
     const m = await A(); await S.allWords();
     const { kanji, words, unknown } = m.match(m.fronts(await f.text()), S.data.by, S.data.words);
     e.target.value = '';
-    if (!kanji.length && !words.length) return axSay(`No kanji or words from this site were found in that file${unknown.length ? ` (${unknown.length} lines not recognised)` : ''}.`);
-    axRes.innerHTML = `<p>Found <b>${kanji.length}</b> kanji and <b>${words.length}</b> words${unknown.length ? `; ${unknown.length} lines were not recognised (for example <span lang="ja">${esc(unknown.slice(0, 5).join('、'))}</span>)` : ''}.</p>
+    if (!kanji.length && !words.length) return axSay(`No kanji or words from this site were found in that file${unknown.length ? ` (${unknown.length} lines not recognized)` : ''}.`);
+    axRes.innerHTML = `<p>Found <b>${kanji.length}</b> kanji and <b>${words.length}</b> words${unknown.length ? `; ${unknown.length} lines were not recognized (for example <span lang="ja">${esc(unknown.slice(0, 5).join('、'))}</span>)` : ''}.</p>
       <p class="row"><button class="btn primary" id="ax-know">Mark them all as known</button>${kanji.length ? '<button class="btn" id="ax-add">Add the kanji to my study list</button>' : ''}<button class="btn" id="ax-no">Cancel</button></p>
       <p class="small muted">Known items are skipped in flashcards and count as known in the reader. This can be undone kanji by kanji from each kanji's page.</p>`;
     $('#ax-no').onclick = () => { axRes.innerHTML = ''; };
@@ -263,7 +263,7 @@ export function settings(jump, tab) {
 export function about() {
   const a = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
   app.innerHTML = `<h1>Data sources and licenses</h1><p class="muted">Zakodou (雑魚道, "the way of the small fry") is a free kanji study site: start as a tiny zako and grow into a bigger fish as you learn.</p><div class="card"><ul>
-   <li>Kanji, vocabulary and component data come from KANJIDIC2, JMdict and KRADFILE, the property of the ${a('https://www.edrdg.org/', 'Electronic Dictionary Research and Development Group')}, used under the Group's ${a('https://www.edrdg.org/edrdg/licence.html', 'licence')} (CC BY-SA 4.0).</li>
+   <li>Kanji, vocabulary and component data come from KANJIDIC2, JMdict and KRADFILE, the property of the ${a('https://www.edrdg.org/', 'Electronic Dictionary Research and Development Group')}, used under the Group's ${a('https://www.edrdg.org/edrdg/licence.html', 'license')} (CC BY-SA 4.0).</li>
    <li>Stroke data comes from ${a('https://kanjivg.tagaini.net/', 'KanjiVG')} © Ulrich Apel, ${a('https://creativecommons.org/licenses/by-sa/3.0/', 'CC BY-SA 3.0')}.</li>
    <li>Example sentences and their English translations come from the ${a('https://tatoeba.org/', 'Tatoeba')} project, including the Tanaka Corpus it maintains, ${a('https://creativecommons.org/licenses/by/2.0/fr/', 'CC BY 2.0 FR')}.</li>
    <li>Word levels come from Jonathan Waller's JLPT vocabulary lists (${a('https://web.archive.org/web/2019/http://www.tanos.co.uk/jlpt/', 'tanos.co.uk')}), ${a('https://creativecommons.org/licenses/by/4.0/', 'CC BY')}, as collected in ${a('https://github.com/elzup/jlpt-word-list', 'jlpt-word-list')}. Like the kanji levels, they are an estimate: there is no official list.</li>

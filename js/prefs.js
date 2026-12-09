@@ -1,9 +1,9 @@
 // General and appearance preferences. They are applied to <html> as data attributes and CSS
 // variables, so every page picks them up without re-rendering.
-import * as S from './store.js?v=20261209002044';
+import * as S from './store.js?v=20261209005656';
 
 export const THEMES = { system: 'Ocean (follows my device)', ocean: 'Ocean · shallows (light)', deepsea: 'Ocean · deep sea (dark)', light: 'Paper (plain light)', dark: 'Ink (plain dark)', sepia: 'Sepia (warm paper)', black: 'Black (for OLED screens)', contrast: 'High contrast' };
-// Accent colour: [for light themes, for dark themes]
+// Accent color: [for light themes, for dark themes]
 export const ACCENTS = {
   ocean: ['Ocean', '#0f6fa5', '#5cc8f0'], indigo: ['Indigo', '#2f4b7c', '#9db8ea'], vermilion: ['Vermilion', '#b8402a', '#ee8a72'], green: ['Pine', '#2f7a55', '#7fcfa3'],
   purple: ['Wisteria', '#6a4c93', '#c3a6ec'], teal: ['Teal', '#1f6f78', '#7fd0d6'], gold: ['Gold', '#8a6414', '#e0bd6a'], pink: ['Sakura', '#a23a6b', '#f09cc3'],

@@ -24,6 +24,6 @@ Before each upload, GitHub runs `.github/workflows/check.yml`: flashcard timing 
 - Example sentences and translations: the [Tatoeba](https://tatoeba.org/) project, including the Tanaka Corpus it maintains, CC BY 2.0 FR
 - Word levels: Jonathan Waller's JLPT vocabulary lists (tanos.co.uk), CC BY, via [jlpt-word-list](https://github.com/elzup/jlpt-word-list)
 - Pitch accent: [Kanjium](https://github.com/mifunetoshiro/kanjium), CC BY-SA 4.0. "The pitch accent notation, verb particle data, phonetics, homonyms and other additions or modifications to EDICT, KANJIDIC or KRADFILE were provided by Uros O. through his free database."
-- Flashcards are scheduled like Anki, with FSRS on by default (Anki's SM-2 is an option). Libraries: [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) for FSRS and [WanaKana](https://github.com/WaniKani/WanaKana) for kana typing, MIT (licence files in `lib/`). Optional accounts use Firebase Authentication and Cloud Firestore (project fude-kanji).
+- Flashcards are scheduled like Anki, with FSRS on by default (Anki's SM-2 is an option). Libraries: [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) for FSRS and [WanaKana](https://github.com/WaniKani/WanaKana) for kana typing, MIT (license files in `lib/`). Optional accounts use Firebase Authentication and Cloud Firestore (project fude-kanji).
 
 The processed data files in `data/` are shared under the same CC BY-SA terms. Full credits are on the site's "Data sources and licenses" page.

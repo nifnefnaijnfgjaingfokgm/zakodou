@@ -52,7 +52,7 @@ function samplePath(d) {
   return { len, pts: Array.from({ length: N }, (_, i) => { const q = p.getPointAtLength(len * i / (N - 1)); return [q.x, q.y]; }) };
 }
 const mean = (a, b) => a.reduce((s, p, i) => s + dist(p, b[i]), 0) / a.length;
-const centred = pts => { const x = pts.reduce((s, p) => s + p[0], 0) / pts.length, y = pts.reduce((s, p) => s + p[1], 0) / pts.length; return pts.map(p => [p[0] - x, p[1] - y]); };
+const centered = pts => { const x = pts.reduce((s, p) => s + p[0], 0) / pts.length, y = pts.reduce((s, p) => s + p[1], 0) / pts.length; return pts.map(p => [p[0] - x, p[1] - y]); };
 
 /** Compare a drawn stroke with the expected one. Returns '' if fine, or the reason it is not. */
 export function checkStroke(userPts, d) {
@@ -60,7 +60,7 @@ export function checkStroke(userPts, d) {
   // Length over every third point, so a shaky hand does not read as a longer stroke.
   const coarse = u.filter((_, i) => i % 3 === 0 || i === N - 1);
   let ulen = 0; for (let i = 1; i < coarse.length; i++) ulen += dist(coarse[i - 1], coarse[i]);
-  const pos = mean(u, pts), shape = mean(centred(u), centred(pts)), back = mean(centred([...u].reverse()), centred(pts));
+  const pos = mean(u, pts), shape = mean(centered(u), centered(pts)), back = mean(centered([...u].reverse()), centered(pts));
   if (dist(pts[0], pts.at(-1)) > len * 0.3 && back < shape * 0.6 && mean([...u].reverse(), pts) < 20) return 'Right place, wrong direction.';
   if (ulen < len * 0.45 - 3) return 'Too short.';
   if (ulen > len * 1.8 + 10) return 'Too long.';

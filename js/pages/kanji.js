@@ -1,39 +1,39 @@
 // Moved from app.js. A kanji's page.
-import * as S from '../store.js?v=20261209002044';
-import * as D from '../draw.js?v=20261209002044';
-import * as G from '../games.js?v=20261209002044';
-import * as M from '../match.js?v=20261209002044';
-import * as P from '../puzzles.js?v=20261209002044';
-import * as H from '../handwrite.js?v=20261209002044';
-import * as C from '../challenge.js?v=20261209002044';
-import * as R from '../srs.js?v=20261209002044';
-import * as Acc from '../account.js?v=20261209002044';
-import * as F from '../fish.js?v=20261209002044';
-import * as FG from '../fishgames.js?v=20261209002044';
-import * as Sim from '../similar.js?v=20261209002044';
-import * as Pf from '../prefs.js?v=20261209002044';
-import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261209002044';
-import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261209002044';
-import { browse, searchPage, search } from './browse.js?v=20261209002044';
-import { drawPage } from './writing.js?v=20261209002044';
-import { quiz, makeQuestion } from './quiz.js?v=20261209002044';
-import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261209002044';
-import { sets, pickMode, myListCard } from './sets.js?v=20261209002044';
-import { progress } from './progress.js?v=20261209002044';
-import { GAMES, gamesHub } from './hub.js?v=20261209002044';
-import { FB_TYPES, feedbackPage } from './feedback.js?v=20261209002044';
+import * as S from '../store.js?v=20261209005656';
+import * as D from '../draw.js?v=20261209005656';
+import * as G from '../games.js?v=20261209005656';
+import * as M from '../match.js?v=20261209005656';
+import * as P from '../puzzles.js?v=20261209005656';
+import * as H from '../handwrite.js?v=20261209005656';
+import * as C from '../challenge.js?v=20261209005656';
+import * as R from '../srs.js?v=20261209005656';
+import * as Acc from '../account.js?v=20261209005656';
+import * as F from '../fish.js?v=20261209005656';
+import * as FG from '../fishgames.js?v=20261209005656';
+import * as Sim from '../similar.js?v=20261209005656';
+import * as Pf from '../prefs.js?v=20261209005656';
+import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261209005656';
+import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261209005656';
+import { browse, searchPage, search } from './browse.js?v=20261209005656';
+import { drawPage } from './writing.js?v=20261209005656';
+import { quiz, makeQuestion } from './quiz.js?v=20261209005656';
+import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261209005656';
+import { sets, pickMode, myListCard } from './sets.js?v=20261209005656';
+import { progress } from './progress.js?v=20261209005656';
+import { GAMES, gamesHub } from './hub.js?v=20261209005656';
+import { FB_TYPES, feedbackPage } from './feedback.js?v=20261209005656';
 export function historyCard(c) {
   const h = S.historyOf(c), rc = S.state.cards['r:' + c], wc = S.state.cards['w:' + c];
   const cardLine = (card, what) => !card ? '' : card.susp ? `<li>${what}: <b>suspended</b></li>` : !card.type ? (card.flag ? `<li>${what}: not started, ${S.FLAGS[card.flag][0].toLowerCase()} flag</li>` : '')
     : `<li>${what}: next review ${S.dueOf(card) <= Date.now() ? '<b>due now</b>' : 'in ' + S.span(S.dueOf(card) - Date.now())}${card.type === 2 ? `, interval ${daysText(card.ivl)}, ease ${Math.round((card.ease || 2.5) * 100)}%` : ', in learning steps'}${card.lapses ? `, forgotten ${card.lapses} time${card.lapses === 1 ? '' : 's'}` : ''}${card.flag ? `, ${S.FLAGS[card.flag][0].toLowerCase()} flag` : ''}${card.leech ? ', leech' : ''}</li>`;
   const susp = rc?.susp || wc?.susp;
   const cards = (rc?.type || wc?.type || susp || rc?.flag) ? `<ul class="small plain">${cardLine(rc, 'Reading card')}${cardLine(wc, 'Writing card')}</ul>${susp ? '<p><button class="btn small" id="unsusp">Unsuspend</button></p>' : ''}` : '<p class="small muted">Not in your flashcards yet.</p>';
-  if (!h || !h.seen) return `<div class="card"><h2>Your history</h2><p class="muted">You haven't practised this kanji in any exercise yet.${h?.v ? ` You've opened this page ${h.v} time${h.v === 1 ? '' : 's'}.` : ''}</p>${cards}</div>`;
+  if (!h || !h.seen) return `<div class="card"><h2>Your history</h2><p class="muted">You haven't practiced this kanji in any exercise yet.${h?.v ? ` You've opened this page ${h.v} time${h.v === 1 ? '' : 's'}.` : ''}</p>${cards}</div>`;
   const rows = Object.entries(S.MODES).filter(([m]) => h.x[m]).map(([m, name]) => { const [n, r] = h.x[m];
     return `<tr><td>${name}</td><td>${n}</td><td>${r}</td><td>${n - r}</td><td>${rateBar(r, n)} ${pct(r, n)}</td></tr>`; }).join('');
   return `<div class="card"><h2>Your history</h2>
-    <div class="stats mini"><div class="stat"><b>${h.seen}</b>times practised</div><div class="stat"><b>${pct(h.right, h.seen)}</b>success rate</div>
-      <div class="stat"><b>${ago(h.f)}</b>first practised</div><div class="stat"><b>${ago(h.t)}</b>last practised</div>${h.v ? `<div class="stat"><b>${h.v}</b>page views</div>` : ''}</div>
+    <div class="stats mini"><div class="stat"><b>${h.seen}</b>times practiced</div><div class="stat"><b>${pct(h.right, h.seen)}</b>success rate</div>
+      <div class="stat"><b>${ago(h.f)}</b>first practiced</div><div class="stat"><b>${ago(h.t)}</b>last practiced</div>${h.v ? `<div class="stat"><b>${h.v}</b>page views</div>` : ''}</div>
     <table class="hist"><thead><tr><th>Exercise</th><th>Seen</th><th>Right</th><th>Wrong</th><th>Success</th></tr></thead><tbody>${rows}</tbody></table>
     ${cards}
     <h3>Recent activity</h3><ol class="recent">${h.e.slice().reverse().slice(0, 10).map(([t, m, ok]) => `<li class="${ok ? 'ok' : 'no'}"><span aria-hidden="true">${ok ? '✓' : '✗'}</span> ${S.MODES[m]} <span class="muted small">${ago(t)}</span><span class="sr">${ok ? ', right' : ', wrong or with help'}</span></li>`).join('')}</ol>
@@ -59,14 +59,14 @@ export async function kanjiPage(c) {
         ${k.f ? `<span class="tag">Newspaper rank ${k.f}</span>` : ''}
         <span class="tag ${st === 'known' ? 'green' : st === 'learning' ? '' : 'red'}">${st === 'new' ? 'not started' : st}</span>
         ${S.isLearned(c) ? '<span class="tag green">✓ Learned</span>' : S.inStudy(c) ? '<span class="tag">In your study list</span>' : ''}</p>
-      <p class="row"><button class="btn" id="anim">▶ Stroke order</button><a class="btn" href="#/draw/${encodeURIComponent(c)}">Practise writing</a>
+      <p class="row"><button class="btn" id="anim">▶ Stroke order</button><a class="btn" href="#/draw/${encodeURIComponent(c)}">Practice writing</a>
         ${st === 'new' && !S.isLearned(c) ? '<button class="btn main" id="add" title="Make its flashcard due now">Start learning now</button>' : ''}</p>
       <p class="row">${S.isLearned(c)
         ? '<span class="muted small">Learned kanji are left out of every exercise and review.</span><button class="btn main" id="relearn">Re-add to my study list</button>'
         : `<button class="btn" id="instudy">${S.inStudy(c) ? 'Remove from my study list' : 'Add to my study list'}</button><button class="btn" id="learn" title="Hide it from every exercise and review until you re-add it">Mark as learned</button>`}</p>
       <p class="msg" id="kmsg" aria-live="polite"></p></div></div>
-  <div class="card"><h2>Practise this kanji</h2><p class="row">${[['challenge', 'Challenge'], ['quiz', 'Quiz'], ['swim', 'Swim & Eat'], ['fishing', 'Fishing'], ['chase', 'Shark Chase'], ['match', 'Matching'], ['memory', 'Memory'], ['wordsearch', 'Word search'], ['crossword', 'Crossword']]
-      .map(([p, t], i) => `<a class="btn ${i ? '' : 'main'}" href="#/${p}?k=${encodeURIComponent(c)}${p === 'challenge' ? '&go=1' : ''}">${t}</a>`).join('')}<a class="btn" href="#/draw/${encodeURIComponent(c)}">Practise writing</a></p>
+  <div class="card"><h2>Practice this kanji</h2><p class="row">${[['challenge', 'Challenge'], ['quiz', 'Quiz'], ['swim', 'Swim & Eat'], ['fishing', 'Fishing'], ['chase', 'Shark Chase'], ['match', 'Matching'], ['memory', 'Memory'], ['wordsearch', 'Word search'], ['crossword', 'Crossword']]
+      .map(([p, t], i) => `<a class="btn ${i ? '' : 'main'}" href="#/${p}?k=${encodeURIComponent(c)}${p === 'challenge' ? '&go=1' : ''}">${t}</a>`).join('')}<a class="btn" href="#/draw/${encodeURIComponent(c)}">Practice writing</a></p>
     <p class="small muted">A challenge takes <span lang="ja">${esc(c)}</span> through random tests and games. The games use <span lang="ja">${esc(c)}</span> and kanji related to it (from its words, look-alikes and its study set).</p></div>
   ${d.p.length ? `<div class="card"><h2>Built from</h2><div class="chips">${d.p.map(chip).join('')}</div></div>` : ''}
   <div class="card" id="notecard">${S.noteOf(c) ? `<h2>Your note</h2><p id="notetext">${esc(S.noteOf(c)).replace(/\n/g, '<br>')}</p>` : '<h2>Your note</h2><p class="small muted" id="notetext">No note yet. Notes show on this page and on the answer side of its flashcard.</p>'}

@@ -1,5 +1,5 @@
 // The item model. Everything you can study is an item: a kana, a kanji, a word or a grammar point.
-// Each item has one memory card per skill you practise it in, scheduled on its own.
+// Each item has one memory card per skill you practice it in, scheduled on its own.
 //
 // Item ids:  "日" for a kanji (a bare kanji, as the site has always used), otherwise "type:key",
 //            e.g. "word:食べる", "kana:あ", "grammar:ても".

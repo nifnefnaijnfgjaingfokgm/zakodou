@@ -1,8 +1,8 @@
 // Grammar lessons: a list by level, and one page per point with examples and a "Study this" button that adds
 // a fill-in-the-blank flashcard (see flashcards.js).
-import * as S from '../store.js?v=20261209002044';
-import { GRAMMAR, GRAMMAR_TAGS, grammarBy, marked, plain, loadGrammar } from '../grammar.js?v=20261209002044';
-import { app, esc, say } from './ui.js?v=20261209002044';
+import * as S from '../store.js?v=20261209005656';
+import { GRAMMAR, GRAMMAR_TAGS, grammarBy, marked, plain, loadGrammar } from '../grammar.js?v=20261209005656';
+import { app, esc, say } from './ui.js?v=20261209005656';
 
 const LABEL = { new: 'not started', learning: 'learning', known: 'known' };
 const statusOf = g => S.itemStatus('grammar:' + g.id);
@@ -37,7 +37,7 @@ function lesson(id) {
   <div class="card"><p class="meanings">${esc(g.m)}</p>${g.f ? `<p class="gram-form"><b>Form</b> <span lang="ja">${esc(g.f)}</span></p>` : ''}<p>${esc(g.e)}</p>
     ${g.c ? `<p class="small"><b>Not to be confused with</b> ${esc(g.c)}</p>` : ''}<p class="gtags" aria-label="Where it is used">${(g.tg || []).map(t => tagChip(t)).join('')}</p>
     <ul class="small muted gtag-why">${(g.tg || []).map(t => `<li><b>${esc(GRAMMAR_TAGS[t][0])}</b>: ${esc(GRAMMAR_TAGS[t][1])}</li>`).join('')}</ul><p class="small muted">${g.lv}</p></div>
-  <div class="card"><h2>Examples <a class="small" href="#/shadow" style="font-weight:400;margin-left:.5rem">Practise saying them</a></h2>${g.x.map(([ja, en]) => `<div class="gram-ex"><p lang="ja" class="gram-ja">${marked(ja, esc)} ${say(plain(ja))}</p><p class="muted small">${esc(en)}</p></div>`).join('')}</div>
+  <div class="card"><h2>Examples <a class="small" href="#/shadow" style="font-weight:400;margin-left:.5rem">Practice saying them</a></h2>${g.x.map(([ja, en]) => `<div class="gram-ex"><p lang="ja" class="gram-ja">${marked(ja, esc)} ${say(plain(ja))}</p><p class="muted small">${esc(en)}</p></div>`).join('')}</div>
   <div class="card row">${s === 'new' ? '<button class="btn primary" id="g-study">Study this</button><span class="small muted">Adds a fill-in-the-blank flashcard, shown next.</span>'
     : `<span>In your flashcards (${LABEL[s]}).</span><a class="btn" href="#/">Flashcards</a>`}</div>
   <p class="small muted">${g.chk ? `Checked against ${g.chk.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join(' and ')}; explanation and examples written for Zakodou. ` : ''}Something wrong or unclear? <a href="#/feedback?t=data">Tell us</a> (this lesson is sent with it).</p>
