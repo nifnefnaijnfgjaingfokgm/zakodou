@@ -1,6 +1,6 @@
 // Crossword mode, plus helpers shared with matching (match.js).
-import * as Sim from './similar.js?v=20261209005656';
-import * as S from './store.js?v=20261209005656';
+import * as Sim from './similar.js?v=20261209011153';
+import * as S from './store.js?v=20261209011153';
 const { data, esc, shuffle } = S;
 const toH = s => wanakana.toHiragana(s, { passRomaji: true });
 const clean = r => toH(r.replace(/^-|-$/g, ''));
