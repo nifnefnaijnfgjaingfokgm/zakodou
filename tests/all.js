@@ -1,5 +1,5 @@
 // Every test file. Saved progress is kept in memory while tests run, so real progress is never touched.
-import { useMemory } from '../js/storage.js?v=20261209015924';
+import { useMemory } from '../js/storage.js?v=20261209021110';
 useMemory();
 await import('./srs.test.js');
 await import('./store.test.js');
@@ -11,4 +11,4 @@ await import('./reader.test.js');
 await import('./grammar.test.js');
 await import('./listening.test.js');
 await import('./anki.test.js');
-export { run } from './t.js?v=20261209015924';
+export { run } from './t.js?v=20261209021110';

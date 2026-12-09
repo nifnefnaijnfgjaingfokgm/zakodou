@@ -1,27 +1,27 @@
 // Moved from app.js. Settings, about and the account box.
-import * as S from '../store.js?v=20261209015924';
-import * as D from '../draw.js?v=20261209015924';
-import * as G from '../games.js?v=20261209015924';
-import * as M from '../match.js?v=20261209015924';
-import * as P from '../puzzles.js?v=20261209015924';
-import * as H from '../handwrite.js?v=20261209015924';
-import * as C from '../challenge.js?v=20261209015924';
-import * as R from '../srs.js?v=20261209015924';
-import * as Acc from '../account.js?v=20261209015924';
-import * as F from '../fish.js?v=20261209015924';
-import * as FG from '../fishgames.js?v=20261209015924';
-import * as Sim from '../similar.js?v=20261209015924';
-import * as Pf from '../prefs.js?v=20261209015924';
-import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261209015924';
-import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261209015924';
-import { historyCard, kanjiPage } from './kanji.js?v=20261209015924';
-import { browse, searchPage, search } from './browse.js?v=20261209015924';
-import { drawPage } from './writing.js?v=20261209015924';
-import { quiz, makeQuestion } from './quiz.js?v=20261209015924';
-import { sets, pickMode, myListCard } from './sets.js?v=20261209015924';
-import { progress } from './progress.js?v=20261209015924';
-import { GAMES, gamesHub } from './hub.js?v=20261209015924';
-import { FB_TYPES, feedbackPage } from './feedback.js?v=20261209015924';
+import * as S from '../store.js?v=20261209021110';
+import * as D from '../draw.js?v=20261209021110';
+import * as G from '../games.js?v=20261209021110';
+import * as M from '../match.js?v=20261209021110';
+import * as P from '../puzzles.js?v=20261209021110';
+import * as H from '../handwrite.js?v=20261209021110';
+import * as C from '../challenge.js?v=20261209021110';
+import * as R from '../srs.js?v=20261209021110';
+import * as Acc from '../account.js?v=20261209021110';
+import * as F from '../fish.js?v=20261209021110';
+import * as FG from '../fishgames.js?v=20261209021110';
+import * as Sim from '../similar.js?v=20261209021110';
+import * as Pf from '../prefs.js?v=20261209021110';
+import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261209021110';
+import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261209021110';
+import { historyCard, kanjiPage } from './kanji.js?v=20261209021110';
+import { browse, searchPage, search } from './browse.js?v=20261209021110';
+import { drawPage } from './writing.js?v=20261209021110';
+import { quiz, makeQuestion } from './quiz.js?v=20261209021110';
+import { sets, pickMode, myListCard } from './sets.js?v=20261209021110';
+import { progress } from './progress.js?v=20261209021110';
+import { GAMES, gamesHub } from './hub.js?v=20261209021110';
+import { FB_TYPES, feedbackPage } from './feedback.js?v=20261209021110';
 /* ---------- Settings and about ---------- */
 /* ---------- Flashcard options: the same groups and options as Anki's deck options ---------- */
 export const ONOFF = [['on', 'On'], ['off', 'Off']];
@@ -138,7 +138,8 @@ export function settings(jump, tab) {
     <div class="field"><span>Show these parts<br><span class="small muted">Untick to hide</span></span><span class="navpick">${Object.entries(Pf.PARTS).map(([id, t]) => `<label><input type="checkbox" data-part="${id}" ${G.hide.includes(id) ? '' : 'checked'}> ${t}</label>`).join('')}</span></div>
     <p class="msg" id="lymsg" aria-live="polite"></p></section>
    <section class="card" id="s-look"><h2>Appearance</h2><p class="muted small">Changes show straight away.</p>
-    <div class="field"><label for="l-theme">Theme</label>${sel('l-theme', opts(Pf.THEMES), L.theme)}</div>
+    <div class="field themefield"><span>Theme<br><span class="small muted">Most themes come with a matching accent color, which you can still change below</span></span><div>${Pf.THEME_GROUPS.map(([g, ids]) => `<p class="small muted themegroup">${g}</p><div class="themes" role="radiogroup" aria-label="${g} themes">${ids.map(id => { const [name, dk, acc, page, hdr, card] = Pf.THEME_INFO[id], ac = Pf.ACCENTS[acc || L.accent] || Pf.ACCENTS.ocean;
+      return `<button class="themepick" role="radio" aria-checked="${L.theme === id}" data-theme-pick="${id}" title="${esc(name)}"><span class="tp-prev" style="background:${page}"><i style="background:${hdr}"></i><b style="background:${card}"></b><u style="background:${dk ? ac[2] : ac[1]}"></u></span><span class="tp-name">${esc(name.replace(/ \(.*\)$/, ''))}</span></button>`; }).join('')}</div>`).join('')}</div></div>
     <div class="field"><span>Accent color<br><span class="small muted">Buttons, links and highlights</span></span><span class="swatches" role="radiogroup" aria-label="Accent color">${Object.entries(Pf.ACCENTS).map(([id, [name, c]]) => `<button class="swatch" role="radio" aria-checked="${L.accent === id}" data-accent="${id}" style="--c:${c}" title="${name}" aria-label="${name}"></button>`).join('')}<label class="small" title="Your own color"><input type="color" id="l-custom" value="${esc(L.accentCustom)}" aria-label="Your own accent color"> Your own</label></span></div>
     <div class="field"><label for="l-text">Text size</label><span class="range"><input type="range" id="l-text" min="80" max="140" step="5" value="${L.text}"><output id="l-text-v">${L.text}%</output></span></div>
     <div class="field"><label for="l-kfont">Kanji font<br><span class="small muted">Big kanji on cards and pages</span></label><span>${sel('l-kfont', opts(Pf.FONTS), L.kanjiFont)}<span class="fontdemo" lang="ja" style="font-family:var(--jp-serif)">書道</span></span></div>
@@ -207,9 +208,11 @@ export function settings(jump, tab) {
   $$('#g-reset').onclick = () => { Pf.resetGeneral(); settings('general'); S.tell(app.querySelector('#gmsg'), 'General settings are back to their defaults.', true); };
   $$('#r-reset').onclick = () => { delete s.hiraganaOn; s.furigana = 'auto'; Pf.resetSpeech(); S.save(); settings('display'); S.tell(app.querySelector('#rmsg'), 'Reading settings are back to their defaults.', true); };
   // Appearance: each control applies at once
-  for (const [id, key] of [['l-ufont', 'uiFont'], ['l-lh', 'lineHeight'], ['l-waves', 'waves'], ['l-theme', 'theme'], ['l-kfont', 'kanjiFont'], ['l-jfont', 'jpFont'], ['l-width', 'width'], ['l-density', 'density'], ['l-corners', 'corners'], ['l-motion', 'motion'], ['l-keys', 'keys']])
+  for (const [id, key] of [['l-ufont', 'uiFont'], ['l-lh', 'lineHeight'], ['l-waves', 'waves'], ['l-kfont', 'kanjiFont'], ['l-jfont', 'jpFont'], ['l-width', 'width'], ['l-density', 'density'], ['l-corners', 'corners'], ['l-motion', 'motion'], ['l-keys', 'keys']])
     $$('#' + id).onchange = e => Pf.setLook(key, e.target.value);
   app.querySelectorAll('[data-accent]').forEach(b => b.onclick = () => { Pf.setLook('accent', b.dataset.accent); app.querySelectorAll('[data-accent]').forEach(x => x.setAttribute('aria-checked', x === b)); });
+  app.querySelectorAll('[data-theme-pick]').forEach(b => b.onclick = () => { const id = b.dataset.themePick, acc = Pf.THEME_INFO[id][2];
+    Pf.setLook('theme', id); if (acc) Pf.setLook('accent', acc); settings('look'); S.tell(app.querySelector('#lmsg'), `Theme: ${Pf.THEMES[id]}.`, true); });
   $$('#l-custom').oninput = e => { Pf.setLook('accentCustom', e.target.value); Pf.setLook('accent', 'custom'); app.querySelectorAll('[data-accent]').forEach(x => x.setAttribute('aria-checked', 'false')); };
   $$('#l-ksize').oninput = e => { $$('#l-ksize-v').textContent = e.target.value + '%'; Pf.setLook('kanjiSize', +e.target.value); };
   $$('#l-text').oninput = e => { $$('#l-text-v').textContent = e.target.value + '%'; Pf.setLook('text', +e.target.value); };
@@ -268,7 +271,7 @@ export function accountPage(tab) {
       $('#imno').onclick = () => { $('#msg').textContent = ''; e.target.value = ''; };
     } catch { msg('That file is not a Zakodou backup.'); } };
   // Anki / CSV export and import.
-  const A = () => import('../anki.js?v=20261209015924'), down = (text, name, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+  const A = () => import('../anki.js?v=20261209021110'), down = (text, name, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
   const axRes = $('#ax-res'), axSay = t => { axRes.innerHTML = `<p class="msg">${t}</p>`; };
   $('#ax-anki').onclick = async () => { const m = await A(), r = await m.rows(); if (!r.length) return axSay('Nothing to export yet: start some flashcards or mark kanji as known first.'); down(m.toAnki(r), `zakodou-anki-${S.dayKey()}.txt`, 'text/plain'); axSay(`Exported ${r.length} notes.`); };
   $('#ax-csv').onclick = async () => { const m = await A(), r = await m.rows(); if (!r.length) return axSay('Nothing to export yet: start some flashcards or mark kanji as known first.'); down(m.toCSV(r), `zakodou-${S.dayKey()}.csv`, 'text/csv'); axSay(`Exported ${r.length} rows.`); };

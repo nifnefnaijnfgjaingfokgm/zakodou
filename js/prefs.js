@@ -1,8 +1,11 @@
 // General and appearance preferences. They are applied to <html> as data attributes and CSS
 // variables, so every page picks them up without re-rendering.
-import * as S from './store.js?v=20261209015924';
+import * as S from './store.js?v=20261209021110';
 
-export const THEMES = { system: 'Ocean (follows my device)', ocean: 'Ocean · shallows (light)', deepsea: 'Ocean · deep sea (dark)', light: 'Paper (plain light)', dark: 'Ink (plain dark)', sepia: 'Sepia (warm paper)', black: 'Black (for OLED screens)', contrast: 'High contrast' };
+// Themes: [name, dark, matching accent ("" keeps yours), page, header, card colors for the preview]
+export const THEME_INFO = {"system": ["Ocean, following my device (light or dark)", 0, "", "#eaf4f7", "#0e5a8a", "#ffffff"], "ocean": ["Ocean · shallows (light)", 0, "ocean", "#eaf4f7", "#0e5a8a", "#ffffff"], "deepsea": ["Ocean · deep sea (dark)", 1, "ocean", "#071a2b", "#04111e", "#0d2740"], "sakura": ["Sakura 桜 (pink, light)", 0, "pink", "#fbf0f3", "#b9507a", "#ffffff"], "matcha": ["Matcha 抹茶 (green, light)", 0, "green", "#eef3e6", "#55763a", "#fbfdf7"], "momiji": ["Momiji 紅葉 (autumn, light)", 0, "vermilion", "#f8eee4", "#a84a24", "#fffaf4"], "fuji": ["Fuji 藤 (wisteria, light)", 0, "purple", "#f1edf7", "#64488c", "#ffffff"], "asahi": ["Asahi 朝日 (sunrise, light)", 0, "gold", "#fbf4e6", "#b5761a", "#fffcf5"], "aizome": ["Aizome 藍染 (indigo dye, light)", 0, "indigo", "#f5f1e8", "#24385e", "#fffdf8"], "lagoon": ["Lagoon 潟 (teal, light)", 0, "teal", "#e8f6f4", "#1b7471", "#ffffff"], "yuki": ["Yuki 雪 (snow, light)", 0, "indigo", "#eef1f4", "#4a5d73", "#ffffff"], "yozakura": ["Yozakura 夜桜 (night sakura, dark)", 1, "pink", "#1a1220", "#120b17", "#261a2e"], "mori": ["Mori 森 (forest, dark)", 1, "green", "#0f1a13", "#0a120d", "#17261c"], "sumi": ["Sumi 墨 (ink and vermilion, dark)", 1, "vermilion", "#1b1716", "#110e0d", "#262120"], "yoi": ["Yoi 宵 (twilight, dark)", 1, "purple", "#15132a", "#0d0b1d", "#1e1b3a"], "chochin": ["Chōchin 提灯 (lantern, dark)", 1, "gold", "#1a160d", "#110e07", "#252014"], "shimo": ["Shimo 霜 (frost, dark)", 1, "teal", "#2e3440", "#252a34", "#3b4252"], "light": ["Paper (plain light)", 0, "", "#f7f4ee", "#fffdf9", "#fffdf9"], "sepia": ["Sepia (warm paper)", 0, "", "#efe4cd", "#f8efdc", "#f8efdc"], "dark": ["Ink (plain dark)", 1, "", "#191a1d", "#222428", "#222428"], "black": ["Black (for OLED screens)", 1, "", "#000000", "#0e0e10", "#0e0e10"], "contrast": ["High contrast", 0, "", "#ffffff", "#ffffff", "#ffffff"]};
+export const THEMES = Object.fromEntries(Object.entries(THEME_INFO).map(([k, v]) => [k, v[0]]));
+export const THEME_GROUPS = [['Ocean', ['system', 'ocean', 'deepsea']], ['Light', ["sakura", "matcha", "momiji", "fuji", "asahi", "aizome", "lagoon", "yuki"]], ['Dark', ["yozakura", "mori", "sumi", "yoi", "chochin", "shimo"]], ['Plain', ['light', 'sepia', 'dark', 'black', 'contrast']]];
 // Accent color: [for light themes, for dark themes]
 export const ACCENTS = {
   ocean: ['Ocean', '#0f6fa5', '#5cc8f0'], indigo: ['Indigo', '#2f4b7c', '#9db8ea'], vermilion: ['Vermilion', '#b8402a', '#ee8a72'], green: ['Pine', '#2f7a55', '#7fcfa3'],
@@ -42,7 +45,8 @@ export function resetSpeech() { const g = { ...S.state.settings.general }; SPEEC
 const dark = matchMedia('(prefers-color-scheme: dark)');
 export function apply() {
   const L = look(), G = general(), root = document.documentElement;
-  const isDark = L.theme === 'dark' || L.theme === 'black' || L.theme === 'deepsea' || (L.theme === 'system' && dark.matches);
+  const isDark = L.theme === 'system' ? dark.matches : !!THEME_INFO[L.theme]?.[1];
+  root.dataset.dark = isDark;
   Object.assign(root.dataset, { theme: L.theme, width: L.width, density: L.density, corners: L.corners, motion: L.motion, keys: L.keys, speech: G.speech });
   const hex = /^#[0-9a-f]{6}$/i.test(L.accentCustom) ? L.accentCustom : '#0f6fa5';
   const a = L.accent === 'custom' ? ['Custom', hex, `color-mix(in srgb, ${hex} 55%, white)`] : ACCENTS[L.accent] || ACCENTS.indigo, ai = L.theme === 'contrast' ? '#0a2a8a' : isDark ? a[2] : a[1];

@@ -1,27 +1,27 @@
 // Shared page helpers and the state pages share (moved from app.js).
-import * as S from '../store.js?v=20261209015924';
-import * as D from '../draw.js?v=20261209015924';
-import * as G from '../games.js?v=20261209015924';
-import * as M from '../match.js?v=20261209015924';
-import * as P from '../puzzles.js?v=20261209015924';
-import * as H from '../handwrite.js?v=20261209015924';
-import * as C from '../challenge.js?v=20261209015924';
-import * as R from '../srs.js?v=20261209015924';
-import * as Acc from '../account.js?v=20261209015924';
-import * as F from '../fish.js?v=20261209015924';
-import * as FG from '../fishgames.js?v=20261209015924';
-import * as Sim from '../similar.js?v=20261209015924';
-import * as Pf from '../prefs.js?v=20261209015924';
-import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261209015924';
-import { historyCard, kanjiPage } from './kanji.js?v=20261209015924';
-import { browse, searchPage, search } from './browse.js?v=20261209015924';
-import { drawPage } from './writing.js?v=20261209015924';
-import { quiz, makeQuestion } from './quiz.js?v=20261209015924';
-import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261209015924';
-import { sets, pickMode, myListCard } from './sets.js?v=20261209015924';
-import { progress } from './progress.js?v=20261209015924';
-import { GAMES, gamesHub } from './hub.js?v=20261209015924';
-import { FB_TYPES, feedbackPage } from './feedback.js?v=20261209015924';
+import * as S from '../store.js?v=20261209021110';
+import * as D from '../draw.js?v=20261209021110';
+import * as G from '../games.js?v=20261209021110';
+import * as M from '../match.js?v=20261209021110';
+import * as P from '../puzzles.js?v=20261209021110';
+import * as H from '../handwrite.js?v=20261209021110';
+import * as C from '../challenge.js?v=20261209021110';
+import * as R from '../srs.js?v=20261209021110';
+import * as Acc from '../account.js?v=20261209021110';
+import * as F from '../fish.js?v=20261209021110';
+import * as FG from '../fishgames.js?v=20261209021110';
+import * as Sim from '../similar.js?v=20261209021110';
+import * as Pf from '../prefs.js?v=20261209021110';
+import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261209021110';
+import { historyCard, kanjiPage } from './kanji.js?v=20261209021110';
+import { browse, searchPage, search } from './browse.js?v=20261209021110';
+import { drawPage } from './writing.js?v=20261209021110';
+import { quiz, makeQuestion } from './quiz.js?v=20261209021110';
+import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261209021110';
+import { sets, pickMode, myListCard } from './sets.js?v=20261209021110';
+import { progress } from './progress.js?v=20261209021110';
+import { GAMES, gamesHub } from './hub.js?v=20261209021110';
+import { FB_TYPES, feedbackPage } from './feedback.js?v=20261209021110';
 export const { data, esc } = S;
 export const app = document.getElementById('app'), qInput = document.getElementById('q');
 // keys: the current page's keyboard handler. token: bumped on every page change, so slow loads for an old page stop.
@@ -80,8 +80,10 @@ export const chip = c => {
 };
 
 /* ---------- Your fish: level, rank and the mascot ---------- */
-export function fishCard(open = false) {
-  const L = F.levelInfo(), shown = open || !!document.querySelector('#fishranks:not([hidden])');
+// Whether the list of every fish is open on the Study page (Progress always opens it).
+let ranksOpen = false;
+export function fishCard(open = ranksOpen) {
+  const L = F.levelInfo(), shown = open;
   return `<div class="mascot">${F.fishSVG(L.rank, { label: `Your fish: ${L.fish.name}, level ${L.level}` })}</div>
     <div class="fishinfo"><p class="muted small" style="margin:0">Your fish</p>
       <h2>Lv ${L.level} · <span lang="ja">${L.fish.jp}</span> ${L.fish.name} <span class="muted small">(${L.fish.en})</span></h2>
@@ -92,7 +94,7 @@ export function fishCard(open = false) {
       return `<div class="${i > L.rank ? 'locked' : i === L.rank ? 'now' : ''}">${F.fishSVG(i, { label: r.name })}<b lang="ja">${r.jp}</b><span class="small">${r.name}</span><span class="small muted">Lv ${from}${to}</span></div>`; }).join('')}</div>`;
 }
 export function wireFishCard(el) {
-  el?.querySelector('#ranksbtn')?.addEventListener('click', () => { const r = el.querySelector('#fishranks'); r.hidden = !r.hidden; el.querySelector('#ranksbtn').textContent = r.hidden ? 'See all fish' : 'Hide all fish'; el.querySelector('#ranksbtn').setAttribute('aria-expanded', !r.hidden); });
+  el?.querySelector('#ranksbtn')?.addEventListener('click', () => { const r = el.querySelector('#fishranks'); r.hidden = !r.hidden; if (document.querySelector('#app .home-stats')) ranksOpen = !r.hidden; el.querySelector('#ranksbtn').textContent = r.hidden ? 'See all fish' : 'Hide all fish'; el.querySelector('#ranksbtn').setAttribute('aria-expanded', !r.hidden); });
 }
 /** The header shows your current fish. */
 export function paintSeal() { const el = document.getElementById('seal'); if (el && S.data.kanji.length) el.innerHTML = F.fishSVG(F.levelInfo().rank, { label: '' }); }
