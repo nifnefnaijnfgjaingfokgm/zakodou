@@ -672,3 +672,16 @@ body.rd-focus .top, body.rd-focus footer, body.rd-focus .rd-extra, body.rd-focus
 body.rd-focus main { width: min(46rem, 100%); }
 body.rd-focus .rd-bar { position: sticky; top: 0; z-index: 5; }
 body.rd-focus .reader { border: 0; background: transparent; padding: .5rem 0; line-height: 2.5; }
+
+/* Customization (Settings → Layout, Appearance, Advanced) */
+body { font-family: var(--ui-font, "Segoe UI", system-ui), var(--jp); line-height: var(--lh, 1.55); }
+.big { font-size: calc(7.5rem * var(--kscale, 1)); } .big.word { font-size: calc(3.6rem * var(--kscale, 1)); }
+[data-waves=off] .top::after, [data-waves=off] .top::before, [data-waves=off] footer::before { display: none; }
+[data-hide~=fish] #seal, [data-hide~=fish] .fishcard, [data-hide~=fish] .lvtoast { display: none !important; }
+[data-hide~=stats] .home-stats, [data-hide~=placement] .pl-prompt, [data-hide~=kana] #kana-hint, [data-hide~=set] .home-set,
+[data-hide~=tabs] .sectabs, [data-hide~=search] #search, [data-hide~=footer] footer { display: none !important; }
+.navorder { display: grid; gap: .3rem; max-width: 22rem; }
+.navorder > div { display: flex; align-items: center; gap: .4rem; padding: .25rem .5rem; border: 1px solid var(--line); border-radius: 8px; }
+.navorder label { flex: 1; }
+.keyin { width: 5rem !important; text-align: center; }
+#u-css { width: 100%; font: .85rem/1.4 ui-monospace, Consolas, monospace; }

@@ -1,9 +1,9 @@
 // Data loading, saved progress (see storage.js and items.js) and flashcard scheduling (see srs.js).
-import * as R from './srs.js?v=20261209015403';
-import * as Disk from './storage.js?v=20261209015403';
-import * as I from './items.js?v=20261209015403';
-import { grammarBy, loadGrammar } from './grammar.js?v=20261209015403';
-import { KANA, kanaBy } from './kana.js?v=20261209015403';
+import * as R from './srs.js?v=20261209015924';
+import * as Disk from './storage.js?v=20261209015924';
+import * as I from './items.js?v=20261209015924';
+import { grammarBy, loadGrammar } from './grammar.js?v=20261209015924';
+import { KANA, kanaBy } from './kana.js?v=20261209015924';
 const DEFAULTS = { newPerDay: 20, retention: 0.9, writing: true, level: 'N5', set: null, studySet: null, studySets: null, furigana: 'auto', v: 2 };
 export const ORDER = ['N5', 'N4', 'N3', 'N2', 'N1'];
 /** The format of saved progress. Bump it, and add a step to MIGRATIONS, whenever the format changes. */

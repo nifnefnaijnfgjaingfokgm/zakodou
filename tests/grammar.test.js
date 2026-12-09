@@ -1,6 +1,6 @@
 // Phase 3: grammar lessons and their cards.
-import { test, eq, ok } from './t.js?v=20261209015403';
-import { GRAMMAR, GRAMMAR_FILES, grammarBy, blankOf, plain, marked, findGrammar, addGrammar, loadGrammar } from '../js/grammar.js?v=20261209015403';
+import { test, eq, ok } from './t.js?v=20261209015924';
+import { GRAMMAR, GRAMMAR_FILES, grammarBy, blankOf, plain, marked, findGrammar, addGrammar, loadGrammar } from '../js/grammar.js?v=20261209015924';
 
 // The data-file lessons are JSON files: fetched in a browser, read from disk in Node.
 const loadAll = async () => {
@@ -8,7 +8,7 @@ const loadAll = async () => {
   const { readFileSync } = await import('node:fs');
   for (const lv of GRAMMAR_FILES) addGrammar(JSON.parse(readFileSync(new URL(`../data/grammar/${lv}.json`, import.meta.url), 'utf8')));
 };
-import * as S from '../js/store.js?v=20261209015403';
+import * as S from '../js/store.js?v=20261209015924';
 
 test('grammar: every point is complete, with a blank in each example', async () => {
   await loadAll();

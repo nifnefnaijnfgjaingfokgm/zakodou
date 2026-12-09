@@ -1,6 +1,6 @@
 // Phase 4: listening cards unlock once a word's reading card graduates.
-import { test, eq, ok } from './t.js?v=20261209015403';
-import * as S from '../js/store.js?v=20261209015403';
+import { test, eq, ok } from './t.js?v=20261209015924';
+import * as S from '../js/store.js?v=20261209015924';
 
 test('listening: a word gets a listening card when its reading card graduates', () => {
   const keep = { words: S.data.words, word: S.data.word, sets: S.data.sets };

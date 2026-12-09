@@ -1,9 +1,9 @@
 // Export what you study as an Anki deck (tab-separated notes) or a CSV spreadsheet, and read a list of words or
 // kanji from Anki (Notes in Plain Text) or any CSV/TSV, to add them to your flashcards or mark them as known.
-import * as S from './store.js?v=20261209015403';
-import * as I from './items.js?v=20261209015403';
-import { grammarBy, loadGrammar, plain } from './grammar.js?v=20261209015403';
-import { kanaBy } from './kana.js?v=20261209015403';
+import * as S from './store.js?v=20261209015924';
+import * as I from './items.js?v=20261209015924';
+import { grammarBy, loadGrammar, plain } from './grammar.js?v=20261209015924';
+import { kanaBy } from './kana.js?v=20261209015924';
 
 /** Every item you have started, saved or marked as known, as rows: [front, back, type, level, status]. */
 export async function rows() {

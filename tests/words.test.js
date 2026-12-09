@@ -1,7 +1,7 @@
 // Phase 1: word cards come after their kanji, kana come first while the starter is on, and a daily time
 // budget sets how many new cards there are. Uses a tiny made-up word list, so no data files are needed.
-import { test, eq, ok } from './t.js?v=20261209015403';
-import * as S from '../js/store.js?v=20261209015403';
+import { test, eq, ok } from './t.js?v=20261209015924';
+import * as S from '../js/store.js?v=20261209015924';
 
 const K = [{ c: '日', m: ['day'] }, { c: '本', m: ['book'] }, { c: '人', m: ['person'] }];
 const W = [{ i: 1, w: '日本', r: 'にほん', g: ['Japan'], k: '日本', n: 1 }, { i: 2, w: 'これ', r: 'これ', g: ['this'], k: '', n: 2 }, { i: 3, w: '人', r: 'ひと', g: ['person'], k: '人', n: 3 }];
