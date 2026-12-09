@@ -1,8 +1,8 @@
 // Accounts (optional). Firebase Authentication handles sign-in, email verification and password resets;
 // Firestore keeps a copy of each verified user's progress so it syncs between devices.
 // Firebase is only loaded for people who open the account page or are already signed in.
-import * as S from './store.js?v=20261209012459';
-import * as Ch from './chunks.js?v=20261209012459';
+import * as S from './store.js?v=20261209014113';
+import * as Ch from './chunks.js?v=20261209014113';
 
 const SDK = 'https://www.gstatic.com/firebasejs/13.4.0/';
 // A Firebase web config is public by design: access is controlled by the security rules (users/{uid}, own data only, verified email).
@@ -85,6 +85,8 @@ export async function checkVerified() {
   emit(); return acct.user.emailVerified;
 }
 const reauth = async password => { const { auth, A } = await load(); const u = auth.currentUser; await A.reauthenticateWithCredential(u, A.EmailAuthProvider.credential(u.email, password)); return u; };
+/** Check the signed-in user's password (for actions that can't be undone, like erasing progress). Throws if wrong. */
+export async function confirmPassword(password) { const { auth } = await load(); await auth.authStateReady?.(); if (!auth.currentUser) throw new Error('You are not signed in.'); await reauth(password); }
 export async function setName(name) { const { auth, A } = await load(); await A.updateProfile(auth.currentUser, { displayName: name.trim().slice(0, 40) }); emit(); }
 export async function changePassword(current, next) { const { A } = await load(); const u = await reauth(current); await A.updatePassword(u, next); }
 /** The address only changes once the user clicks the link sent to the new one. */

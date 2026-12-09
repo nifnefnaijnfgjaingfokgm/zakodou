@@ -1,27 +1,27 @@
 // Moved from app.js. Settings, about and the account box.
-import * as S from '../store.js?v=20261209012459';
-import * as D from '../draw.js?v=20261209012459';
-import * as G from '../games.js?v=20261209012459';
-import * as M from '../match.js?v=20261209012459';
-import * as P from '../puzzles.js?v=20261209012459';
-import * as H from '../handwrite.js?v=20261209012459';
-import * as C from '../challenge.js?v=20261209012459';
-import * as R from '../srs.js?v=20261209012459';
-import * as Acc from '../account.js?v=20261209012459';
-import * as F from '../fish.js?v=20261209012459';
-import * as FG from '../fishgames.js?v=20261209012459';
-import * as Sim from '../similar.js?v=20261209012459';
-import * as Pf from '../prefs.js?v=20261209012459';
-import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261209012459';
-import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261209012459';
-import { historyCard, kanjiPage } from './kanji.js?v=20261209012459';
-import { browse, searchPage, search } from './browse.js?v=20261209012459';
-import { drawPage } from './writing.js?v=20261209012459';
-import { quiz, makeQuestion } from './quiz.js?v=20261209012459';
-import { sets, pickMode, myListCard } from './sets.js?v=20261209012459';
-import { progress } from './progress.js?v=20261209012459';
-import { GAMES, gamesHub } from './hub.js?v=20261209012459';
-import { FB_TYPES, feedbackPage } from './feedback.js?v=20261209012459';
+import * as S from '../store.js?v=20261209014113';
+import * as D from '../draw.js?v=20261209014113';
+import * as G from '../games.js?v=20261209014113';
+import * as M from '../match.js?v=20261209014113';
+import * as P from '../puzzles.js?v=20261209014113';
+import * as H from '../handwrite.js?v=20261209014113';
+import * as C from '../challenge.js?v=20261209014113';
+import * as R from '../srs.js?v=20261209014113';
+import * as Acc from '../account.js?v=20261209014113';
+import * as F from '../fish.js?v=20261209014113';
+import * as FG from '../fishgames.js?v=20261209014113';
+import * as Sim from '../similar.js?v=20261209014113';
+import * as Pf from '../prefs.js?v=20261209014113';
+import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261209014113';
+import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261209014113';
+import { historyCard, kanjiPage } from './kanji.js?v=20261209014113';
+import { browse, searchPage, search } from './browse.js?v=20261209014113';
+import { drawPage } from './writing.js?v=20261209014113';
+import { quiz, makeQuestion } from './quiz.js?v=20261209014113';
+import { sets, pickMode, myListCard } from './sets.js?v=20261209014113';
+import { progress } from './progress.js?v=20261209014113';
+import { GAMES, gamesHub } from './hub.js?v=20261209014113';
+import { FB_TYPES, feedbackPage } from './feedback.js?v=20261209014113';
 /* ---------- Settings and about ---------- */
 /* ---------- Flashcard options: the same groups and options as Anki's deck options ---------- */
 export const ONOFF = [['on', 'On'], ['off', 'Off']];
@@ -173,7 +173,7 @@ export function settings(jump, tab) {
     <p class="row"><button class="btn" id="ax-anki">Export for Anki</button><button class="btn" id="ax-csv">Export as CSV</button><label class="btn">Import a word list<input type="file" id="ax-im" accept=".txt,.csv,.tsv,text/plain,text/csv" hidden></label></p>
     <div id="ax-res" aria-live="polite"></div>
     <p class="row"><button class="btn" id="rset">Reset all settings</button><span class="small muted">Every option on this page goes back to its default. Progress, study sets and your study list stay.</span></p>
-    <p class="row"><button class="btn danger" id="rs">Erase all progress</button><span class="small muted">Flashcards, history, challenges and learned kanji. Your settings and study list stay.</span></p>
+    <p class="row"><button class="btn danger" id="rs">Erase all progress</button><span class="small muted">Flashcards, history, challenges and learned kanji. Your settings and study list stay. If you're signed in, it asks for your password.</span></p><div id="rs-box" hidden></div>
     <div id="undo-up" hidden></div>
     <p class="msg" id="msg" aria-live="polite"></p><p class="small"><a href="#/about">Data sources and licenses</a></p></section>
    <section class="card" id="s-feedback"><h2>Feedback and suggestions</h2><p>Have an idea, found a bug, or spotted a wrong reading? Tell us.</p><p><a class="btn" href="#/feedback">Send feedback</a></p></section>`;
@@ -232,7 +232,7 @@ export function settings(jump, tab) {
       $('#imno').onclick = () => { $('#msg').textContent = ''; e.target.value = ''; };
     } catch { msg('That file is not a Zakodou backup.'); } };
   // Anki / CSV export and import.
-  const A = () => import('../anki.js?v=20261209012459'), down = (text, name, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+  const A = () => import('../anki.js?v=20261209014113'), down = (text, name, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
   const axRes = $('#ax-res'), axSay = t => { axRes.innerHTML = `<p class="msg">${t}</p>`; };
   $('#ax-anki').onclick = async () => { const m = await A(), r = await m.rows(); if (!r.length) return axSay('Nothing to export yet: start some flashcards or mark kanji as known first.'); down(m.toAnki(r), `zakodou-anki-${S.dayKey()}.txt`, 'text/plain'); axSay(`Exported ${r.length} notes.`); };
   $('#ax-csv').onclick = async () => { const m = await A(), r = await m.rows(); if (!r.length) return axSay('Nothing to export yet: start some flashcards or mark kanji as known first.'); down(m.toCSV(r), `zakodou-${S.dayKey()}.csv`, 'text/csv'); axSay(`Exported ${r.length} rows.`); };
@@ -258,7 +258,22 @@ export function settings(jump, tab) {
       await S.undoUpgrade(); location.reload();
     });
   });
-  confirmTwice($('#rs'), 'Yes, erase all progress', t => S.tell($('#msg'), t), 'This erases flashcards, history, challenges and learned kanji, and cannot be undone. Press again to confirm.', () => { S.resetState(); msg('Progress erased.'); });
+  // Erasing progress: signed in, it needs the account password; a guest (no password) presses twice instead.
+  const eraseGuest = () => confirmTwice($('#rs'), 'Yes, erase all progress', t => S.tell($('#msg'), t), 'This erases flashcards, history, challenges and learned kanji, and cannot be undone. Press again to confirm.', () => { S.resetState(); msg('Progress erased.'); });
+  if (!(Acc.signedIn() || Acc.wasSignedIn())) eraseGuest();
+  else $('#rs').onclick = () => {
+    const box = $('#rs-box'); box.hidden = false;
+    box.innerHTML = `<form class="row" id="rs-form" autocomplete="on"><label>Your account password <input type="password" id="rs-pw" autocomplete="current-password" required></label>
+      <button class="btn danger" id="rs-go">Erase all progress</button><button class="btn" type="button" id="rs-no">Cancel</button></form>
+      <p class="small muted">This erases flashcards, history, challenges and learned kanji here, and in your account the next time it syncs. It cannot be undone; a backup file can still be restored.</p>`;
+    $('#rs-pw').focus();
+    $('#rs-no').onclick = () => { box.hidden = true; box.innerHTML = ''; };
+    $('#rs-form').onsubmit = async e => {
+      e.preventDefault(); const go = $('#rs-go'); go.disabled = true; S.tell($('#msg'), 'Checking your password…');
+      try { await Acc.confirmPassword($('#rs-pw').value); S.resetState(); box.hidden = true; box.innerHTML = ''; S.tell($('#msg'), 'Progress erased.', true); }
+      catch (err) { go.disabled = false; S.tell($('#msg'), Acc.message(err), false); $('#rs-pw').select(); }
+    };
+  };
 }
 export function about() {
   const a = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
