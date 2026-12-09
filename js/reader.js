@@ -14,6 +14,9 @@ const ANY = ['any'], VERB_IN = ['any', 'v1'];
 export const RULES = [
   // 行く: 行った, 行って (before the godan rules, which would make them 行う)
   ['った', 'く', ANY, 'v5ks'], ['って', 'く', ANY, 'v5ks'],
+  // Conditional and listing forms, and spoken contractions, go back to the past or て form, then on from there:
+  // 行ったら → 行った, 遊んだり → 遊んだ, 飼っちゃ → 飼って (飼ってはいけない), 読んじゃ → 読んで
+  ['たら', 'た', ANY, 'any'], ['だら', 'だ', ANY, 'any'], ['たり', 'た', ANY, 'any'], ['だり', 'だ', ANY, 'any'], ['ちゃ', 'て', ANY, 'any'], ['じゃ', 'で', ANY, 'any'],
   // です and だ
   ['でした', 'です', ANY, 'cop'], ['でしょう', 'です', ANY, 'cop'], ['だった', 'だ', ANY, 'cop'], ['だろう', 'だ', ANY, 'cop'], ['ではない', 'だ', ANY, 'cop'], ['じゃない', 'だ', ANY, 'cop'],
   // い-adjectives (and the ない / たい forms, which end like them)
@@ -221,6 +224,16 @@ export function tokenize(dict, text) {
     }
     // 方 after a verb stem is かた, "way of" (使い方, 働き方); after an adjective or a たい form it stays ほう.
     if (tk.t === '方' && prev?.entry && /[いきぎしちにびみりえけげせてねべめれ]$/.test(prev.t) && KANJI.test(prev.t) && !prev.entry.cls?.startsWith('adj') && !/たい$/.test(prev.t)) tk.read = 'かた';
+    // おく, おいて, おいた... after a て form is 置く, "do in advance" (書いておく), not 奥 "the inside";
+    // the tokenizer can also split it as お + いた.
+    const before = merged.at(-2);
+    if (prev?.t === 'お' && before?.entry && /[てで]$/.test(before.t) && /^[かきくけこい]/.test(tk.t)) {
+      const put = lookup(dict, '置' + tk.t)?.entry;
+      if (put?.w === '置く') { merged.pop(); merged.push({ t: 'お' + tk.t, entry: put, base: '置く' }); continue; }
+    }
+    if (prev?.entry && /[てで]$/.test(prev.t) && /^お[かきくけこい]/.test(tk.t) && tk.entry?.w !== '置く') {
+      const put = lookup(dict, '置' + tk.t.slice(1))?.entry; if (put?.w === '置く') { tk.entry = put; tk.base = '置く'; }
+    }
     // 降り is 降る (fall) after rain or snow (雪が降りました), not 降りる (get off).
     if (tk.base === '降りる' && /[雨雪]が?$/.test(merged.slice(-2).map(x => x.t).join(''))) {
       const fall = lookup(dict, '降る')?.entry; if (fall) { tk.entry = fall; tk.base = '降る'; }

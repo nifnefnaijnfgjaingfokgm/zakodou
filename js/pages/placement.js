@@ -2,8 +2,8 @@
 // four choices isn't enough: 4 kanji meanings (choose), 4 word readings (choose, with near-miss readings such as a
 // missing long vowel or small っ) and 4 word readings typed in. A level counts as passed at 9 of 12; the test stops
 // at the first level that isn't. The result suggests where to start, and can mark the passed levels' kanji as known.
-import * as S from '../store.js?v=20261209022714';
-import { app, ctx, esc } from './ui.js?v=20261209022714';
+import * as S from '../store.js?v=20261209023556';
+import { app, ctx, esc } from './ui.js?v=20261209023556';
 
 const PER = 12, PASS = 9;
 const pick = (a, n) => S.shuffle(a).slice(0, n);
