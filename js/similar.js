@@ -3,7 +3,7 @@
 //   medium – kanji that are somewhat alike (a shared part, a near reading or a related meaning),
 //   hard   – the most alike: look-alike kanji, near-identical readings (が/か, こう/こ, っ) and close meanings.
 // A wrong answer is never also right: callers pass a filter that rules out shared meanings or readings.
-import * as S from './store.js?v=20261209011153';
+import * as S from './store.js?v=20261209012459';
 const { data, shuffle } = S;
 
 export const LEVELS = [['easy', 'Easy', 'random kanji from the same level'], ['medium', 'Medium', 'somewhat alike, room for confusion'], ['hard', 'Hard', 'look-alike kanji, near readings and meanings']];
