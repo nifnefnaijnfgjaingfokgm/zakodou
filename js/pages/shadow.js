@@ -1,10 +1,10 @@
 // Shadowing: hear a sentence (normal or slow), record yourself saying it, then play both and look at the
 // pitch of your voice. Loaded only when the page opens. The recording never leaves the device.
 // (The browser's speech voice can't be recorded, so only your own pitch line is drawn; compare by ear.)
-import * as S from '../store.js?v=20261209023556';
-import { GRAMMAR, plain, loadGrammar } from '../grammar.js?v=20261209023556';
-import { LIBRARY, loadLibrary } from '../library.js?v=20261209023556';
-import { app, esc } from './ui.js?v=20261209023556';
+import * as S from '../store.js?v=20261209025731';
+import { GRAMMAR, plain, loadGrammar } from '../grammar.js?v=20261209025731';
+import { LIBRARY, loadLibrary } from '../library.js?v=20261209025731';
+import { app, esc } from './ui.js?v=20261209025731';
 
 const sentencesOf = text => text.split(/(?<=[。！？])\s*|\n+/).map(x => x.replace(/^[「」\s]+|[「」\s]+$/g, '')).filter(x => x.length > 3);
 const SOURCES = {
@@ -13,8 +13,28 @@ const SOURCES = {
   saved: ['Sentences from your saved words', () => Object.values(S.state.saved || {}).filter(x => x.s).map(x => ({ ja: x.s, en: '', from: x.w }))],
 };
 
-let rec = null, chunks = [], mine = null, stream = null;
-const stop = () => { try { rec?.state === 'recording' && rec.stop(); } catch { /* ignore */ } stream?.getTracks().forEach(t => t.stop()); stream = null; };
+let rec = null, chunks = [], mine = null, stream = null, listener = null;
+const Recog = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+/* ---------- Pronunciation check: the browser's speech recognition, compared sound by sound ---------- */
+let dictP = null;
+const reader = () => dictP ??= Promise.all([import('../reader.js?v=20261209025731'), fetch('data/dict.json').then(r => r.json()), S.allWords()])
+  .then(([Rd, e, w]) => ({ Rd, d: Rd.makeDict(e, new Set(w.map(x => x.i))) }));
+const hira = t => t.replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+/** A sentence in kana, by the reader's dictionary: 毎朝走る → まいあさはしる. Punctuation and letters are dropped. */
+function kanaOf({ Rd, d }, text) {
+  return hira(Rd.tokenize(d, text).map(t => t.read || (t.entry && /[一-鿿々〆ヶ]/.test(t.t) ? Rd.rubyParts(t.t, t.base, t.entry.r).map(([a, b]) => b || a).join('') : t.t)).join(''))
+    .replace(/[^ぁ-ゖー]/g, '');
+}
+/** Which sounds of the target were heard, in order (longest common subsequence): [{ c, ok }]. */
+function align(target, heard) {
+  const n = target.length, m = heard.length, L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = target[i] === heard[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const out = []; let i = 0, j = 0;
+  while (i < n) { if (j < m && target[i] === heard[j]) { out.push({ c: target[i], ok: true }); i++; j++; } else if (j < m && L[i][j + 1] >= L[i + 1][j]) j++; else out.push({ c: target[i++], ok: false }); }
+  return out;
+}
+const stop = () => { try { listener?.abort(); } catch { /* ignore */ } listener = null; try { rec?.state === 'recording' && rec.stop(); } catch { /* ignore */ } stream?.getTracks().forEach(t => t.stop()); stream = null; };
 
 export async function shadowPage() {
   await Promise.all([loadGrammar(), loadLibrary()].map(p => p.catch(e => console.error(e))));
@@ -33,10 +53,11 @@ export async function shadowPage() {
       <p class="sh-ja" lang="ja">${esc(s.ja)}</p>${s.en ? `<p class="muted">${esc(s.en)}</p>` : ''}
       <div class="row"><button class="btn primary" data-say="${esc(s.ja)}">🔊 Play</button><button class="btn" data-say="${esc(s.ja)}" data-rate="0.6">🐢 Slower</button><button class="btn" data-say="${esc(s.ja)}" data-rate="0.4">🐌 Very slow</button></div>
       <div class="row">${canRec ? '<button class="btn" id="sh-rec">● Record</button><button class="btn" id="sh-play" disabled>▶ My recording</button>' : '<span class="small muted">Recording needs a browser with microphone access.</span>'}<span class="small" id="sh-msg"></span></div>
+      ${Recog ? `<div class="row"><button class="btn" id="sh-check">🎤 Check my pronunciation</button></div><div id="sh-fb" class="sh-fb" aria-live="polite"></div>` : ''}
       <div id="sh-pitch" class="sh-pitch" hidden></div>
       <div class="row" style="justify-content:space-between"><button class="btn small" id="sh-prev" ${i ? '' : 'disabled'}>← Previous</button><button class="btn small" id="sh-next" ${i < list.length - 1 ? '' : 'disabled'}>Next →</button></div></div>`
       : `<div class="card"><p class="muted">No sentences here yet. Save words from the <a href="#/read">reader</a> to practice their sentences.</p></div>`}
-    <p class="small muted">Your recordings stay on this device and are gone when you leave the page.</p>`;
+    <p class="small muted">Your recordings stay on this device and are gone when you leave the page.${Recog ? ' The pronunciation check uses your browser’s speech recognition, which may send the audio to the browser’s maker (Google, in Chrome) to turn it into text.' : ''}</p>`;
     const $ = q => app.querySelector(q), msg = t => { const m = $('#sh-msg'); if (m) m.textContent = t; };
     $('#sh-src').onchange = e => { S.state.settings.shadowSrc = e.target.value; S.state.settings.shadowAt = 0; S.save(); shadowPage(); };
     const go = d => { i += d; S.state.settings.shadowAt = i; S.save(); paint(); };
@@ -57,6 +78,29 @@ export async function shadowPage() {
       };
       rec.start(); rb.textContent = '■ Stop'; rb.classList.add('danger'); msg('Recording… say the sentence.');
       setTimeout(() => rec?.state === 'recording' && rec.stop(), 15000);
+    };
+    const cb = $('#sh-check');
+    if (cb) cb.onclick = async () => {
+      if (listener) { listener.stop(); return; }
+      const fb = $('#sh-fb'), target = s.ja;
+      fb.innerHTML = '<p class="small muted">Loading the dictionary…</p>';
+      const dict = await reader().catch(() => null);
+      if (!dict) { fb.innerHTML = '<p class="small">Couldn’t load the dictionary. Check the connection.</p>'; return; }
+      const want = kanaOf(dict, target);
+      const r = listener = new Recog(); r.lang = 'ja-JP'; r.interimResults = false; r.maxAlternatives = 5;
+      let got = false;
+      r.onresult = e => {
+        got = true;
+        const alts = [...e.results[0]].map(a => a.transcript), best = alts.map(t => ({ t, a: align(want, kanaOf(dict, t)) }))
+          .sort((x, y) => y.a.filter(c => c.ok).length - x.a.filter(c => c.ok).length)[0];
+        const pct = Math.round(100 * best.a.filter(c => c.ok).length / Math.max(1, want.length));
+        fb.innerHTML = `<p><b>${pct}%</b> of the sounds recognized. ${pct >= 90 ? 'Very clear!' : pct >= 70 ? 'Good. Listen again to the marked sounds.' : 'Try again, slower, and copy the marked sounds.'}</p>
+          <p class="sh-kana" lang="ja">${best.a.map(c => c.ok ? esc(c.c) : `<mark title="Not heard">${esc(c.c)}</mark>`).join('')}</p>
+          <p class="small muted">Heard: <span lang="ja">${esc(best.t)}</span></p>`;
+      };
+      r.onerror = e => { fb.innerHTML = `<p class="small">${e.error === 'not-allowed' ? 'The microphone is blocked. Allow it in the browser to check.' : e.error === 'no-speech' ? 'Nothing was heard. Try again a little louder.' : 'Speech recognition isn’t available right now.'}</p>`; };
+      r.onend = () => { listener = null; cb.textContent = '🎤 Check my pronunciation'; cb.classList.remove('danger'); if (!got && !fb.textContent.trim().length) fb.innerHTML = ''; };
+      try { r.start(); cb.textContent = '■ Stop'; cb.classList.add('danger'); fb.innerHTML = '<p class="small muted">Listening… say the sentence.</p>'; } catch { listener = null; }
     };
     const pb = $('#sh-play');
     if (pb) pb.onclick = () => { if (mine) { const a = new Audio(URL.createObjectURL(mine)); a.onended = () => URL.revokeObjectURL(a.src); a.play(); } };

@@ -1,27 +1,27 @@
 // Moved from app.js. Settings, about and the account box.
-import * as S from '../store.js?v=20261209023556';
-import * as D from '../draw.js?v=20261209023556';
-import * as G from '../games.js?v=20261209023556';
-import * as M from '../match.js?v=20261209023556';
-import * as P from '../puzzles.js?v=20261209023556';
-import * as H from '../handwrite.js?v=20261209023556';
-import * as C from '../challenge.js?v=20261209023556';
-import * as R from '../srs.js?v=20261209023556';
-import * as Acc from '../account.js?v=20261209023556';
-import * as F from '../fish.js?v=20261209023556';
-import * as FG from '../fishgames.js?v=20261209023556';
-import * as Sim from '../similar.js?v=20261209023556';
-import * as Pf from '../prefs.js?v=20261209023556';
-import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261209023556';
-import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261209023556';
-import { historyCard, kanjiPage } from './kanji.js?v=20261209023556';
-import { browse, searchPage, search } from './browse.js?v=20261209023556';
-import { drawPage } from './writing.js?v=20261209023556';
-import { quiz, makeQuestion } from './quiz.js?v=20261209023556';
-import { sets, pickMode, myListCard } from './sets.js?v=20261209023556';
-import { progress } from './progress.js?v=20261209023556';
-import { GAMES, gamesHub } from './hub.js?v=20261209023556';
-import { FB_TYPES, feedbackPage } from './feedback.js?v=20261209023556';
+import * as S from '../store.js?v=20261209025731';
+import * as D from '../draw.js?v=20261209025731';
+import * as G from '../games.js?v=20261209025731';
+import * as M from '../match.js?v=20261209025731';
+import * as P from '../puzzles.js?v=20261209025731';
+import * as H from '../handwrite.js?v=20261209025731';
+import * as C from '../challenge.js?v=20261209025731';
+import * as R from '../srs.js?v=20261209025731';
+import * as Acc from '../account.js?v=20261209025731';
+import * as F from '../fish.js?v=20261209025731';
+import * as FG from '../fishgames.js?v=20261209025731';
+import * as Sim from '../similar.js?v=20261209025731';
+import * as Pf from '../prefs.js?v=20261209025731';
+import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261209025731';
+import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261209025731';
+import { historyCard, kanjiPage } from './kanji.js?v=20261209025731';
+import { browse, searchPage, search } from './browse.js?v=20261209025731';
+import { drawPage } from './writing.js?v=20261209025731';
+import { quiz, makeQuestion } from './quiz.js?v=20261209025731';
+import { sets, pickMode, myListCard } from './sets.js?v=20261209025731';
+import { progress } from './progress.js?v=20261209025731';
+import { GAMES, gamesHub } from './hub.js?v=20261209025731';
+import { FB_TYPES, feedbackPage } from './feedback.js?v=20261209025731';
 /* ---------- Settings and about ---------- */
 /* ---------- Flashcard options: the same groups and options as Anki's deck options ---------- */
 export const ONOFF = [['on', 'On'], ['off', 'Off']];
@@ -179,6 +179,8 @@ export function settings(jump, tab) {
     <div class="row">${Object.entries(Pf.CARD_KEYS).map(([k, t]) => `<label class="small">${t} <input class="keyin" data-ck="${k}" maxlength="1" value="${esc(G.cardKeys[k] || '')}" autocomplete="off"></label>`).join('')}</div>
     <h3>Your own CSS</h3><p class="small muted">Styles applied on top of the site, in this browser only. For example <code>.reader { letter-spacing: .05em }</code>. If something breaks, empty the box.</p>
     <textarea id="u-css" rows="6" spellcheck="false">${esc(L.css)}</textarea><p class="row"><button class="btn small" id="u-css-save">Apply CSS</button></p>
+    <h3>Offline</h3><p class="small muted">Keep every lesson, word list, text and the reader's dictionary on this device, so the site works with no connection. Pages you've opened already work offline. To install Zakodou as an app, use your browser's Install or Add to Home Screen.</p>
+    <p class="row"><button class="btn small" id="offl">Make available offline</button><span class="small" id="offmsg" aria-live="polite"></span></p>
     <h3>Settings file</h3><p class="small muted">Every preference on this page, without your progress: move your setup to another browser, or share it.</p>
     <p class="row"><button class="btn small" id="sx">Save settings to a file</button><label class="btn small">Load settings from a file<input type="file" id="si" accept=".json,application/json" hidden></label></p>
     <p class="msg" id="advmsg" aria-live="polite"></p></section>
@@ -202,6 +204,22 @@ export function settings(jump, tab) {
     const k = { ...Pf.cardKeys() }; for (const x in k) if (k[x] === v && x !== i.dataset.ck) { delete k[x]; app.querySelector(`[data-ck="${x}"]`).value = ''; }
     v ? k[i.dataset.ck] = v : delete k[i.dataset.ck]; i.value = v; Pf.setGeneral('cardKeys', k); S.tell($$('#advmsg'), v ? `${Pf.CARD_KEYS[i.dataset.ck]}: ${v.toUpperCase()}.` : 'Key removed.', true); });
   $$('#u-css-save').onclick = () => { Pf.setLook('css', $$('#u-css').value); S.tell($$('#advmsg'), $$('#u-css').value.trim() ? 'Your CSS is applied.' : 'Your CSS is removed.', true); };
+  $$('#offl').onclick = async e => {
+    const b = e.target, m = app.querySelector('#offmsg');
+    if (!window.caches) { m.textContent = 'This browser can’t keep files for offline use.'; return; }
+    b.disabled = true;
+    try {
+      const list = await fetch('offline.json', { cache: 'no-store' }).then(r => r.json()), c = await caches.open('zakodou');
+      let n = 0, bad = 0;
+      m.textContent = `Saving 0 of ${list.files.length} files (${(list.bytes / 1e6).toFixed(0)} MB)…`;
+      for (let i = 0; i < list.files.length; i += 6) await Promise.all(list.files.slice(i, i + 6).map(async f => {
+        try { const r = await fetch(f, { cache: 'no-cache' }); if (!r.ok) throw 0; await c.put(new URL(f, location.href).href, r); } catch { bad++; }
+        m.textContent = `Saving ${++n} of ${list.files.length} files…`;
+      }));
+      m.textContent = bad ? `Saved, except ${bad} files that didn’t download. Try again later.` : 'Done: Zakodou now works offline on this device.';
+    } catch { m.textContent = 'Couldn’t download the file list. Check the connection and try again.'; }
+    b.disabled = false;
+  };
   $$('#sx').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([Pf.exportSettings()], { type: 'application/json' })); a.download = 'zakodou-settings.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
   $$('#si').onchange = async e => { try { Pf.importSettings(await e.target.files[0].text()); await S.makeScheduler(); settings('advanced'); S.tell(app.querySelector('#advmsg'), 'Settings loaded.', true); } catch (err) { S.tell($$('#advmsg'), err.message.startsWith('That') ? err.message : 'That file is not a Zakodou settings file.', false); } e.target.value = ''; };
   $$('#g-strokes').onchange = e => Pf.setGeneral('strokeNums', e.target.value);
@@ -271,7 +289,7 @@ export function accountPage(tab) {
       $('#imno').onclick = () => { $('#msg').textContent = ''; e.target.value = ''; };
     } catch { msg('That file is not a Zakodou backup.'); } };
   // Anki / CSV export and import.
-  const A = () => import('../anki.js?v=20261209023556'), down = (text, name, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+  const A = () => import('../anki.js?v=20261209025731'), down = (text, name, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
   const axRes = $('#ax-res'), axSay = t => { axRes.innerHTML = `<p class="msg">${t}</p>`; };
   $('#ax-anki').onclick = async () => { const m = await A(), r = await m.rows(); if (!r.length) return axSay('Nothing to export yet: start some flashcards or mark kanji as known first.'); down(m.toAnki(r), `zakodou-anki-${S.dayKey()}.txt`, 'text/plain'); axSay(`Exported ${r.length} notes.`); };
   $('#ax-csv').onclick = async () => { const m = await A(), r = await m.rows(); if (!r.length) return axSay('Nothing to export yet: start some flashcards or mark kanji as known first.'); down(m.toCSV(r), `zakodou-${S.dayKey()}.csv`, 'text/csv'); axSay(`Exported ${r.length} rows.`); };

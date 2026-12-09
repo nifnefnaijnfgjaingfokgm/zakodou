@@ -789,3 +789,7 @@ body { font-family: var(--ui-font, "Segoe UI", system-ui), var(--jp); line-heigh
 .rd-q .btn.ok { border-color: var(--ok); background: var(--ok-soft); color: var(--ink); opacity: 1; }
 .rd-q .btn.no { border-color: var(--shu); background: var(--shu-soft); color: var(--ink); opacity: 1; }
 .rd-next { justify-content: flex-end; }
+
+/* Shadowing: pronunciation check */
+.sh-fb .sh-kana{font-size:1.3em;letter-spacing:.05em;line-height:1.8}
+.sh-fb mark{background:color-mix(in srgb,#e0464e 30%,transparent);color:inherit;border-radius:3px;text-decoration:underline wavy #e0464e}
