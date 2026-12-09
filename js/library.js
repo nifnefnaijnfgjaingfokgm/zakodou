@@ -1,9 +1,10 @@
 // Short graded texts for the reader, written for Zakodou (free to use with the site). Easiest first.
 // Your own texts are kept on this device (see pages/read.js); native material only comes in that way.
-// N5 and N4 are here; harder levels are in data/texts/<level>.json, loaded when the reader opens (loadLibrary).
-export const TEXT_FILES = ['N3', 'N2', 'N1'];
+// The first few N5 and N4 texts are here; the rest are in data/texts/<level>.json, loaded when the reader opens (loadLibrary).
+// A text can have comprehension questions: qs: [{ q, o: [options, the right one first], a: 0 }] (options are shuffled when shown).
+export const TEXT_FILES = ['N5', 'N4', 'N3', 'N2', 'N1'];
 const files = {};
-/** Add the texts for N3 and up to LIBRARY (once; safe to call often). */
+/** Add the texts from the level files to LIBRARY (once; safe to call often). */
 export const loadLibrary = () => Promise.all(TEXT_FILES.map(lv => files[lv] ??= fetch(new URL(`../data/texts/${lv}.json`, import.meta.url))
   .then(r => { if (!r.ok) throw new Error(`Could not load the ${lv} texts (${r.status})`); return r.json(); })
   .then(list => { for (const t of list) if (!LIBRARY.some(x => x.id === t.id)) LIBRARY.push(t); })

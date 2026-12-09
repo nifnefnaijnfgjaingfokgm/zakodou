@@ -1,12 +1,12 @@
 // The reader: graded texts and your own, split into words you can tap for their meaning. Each text shows how
 // many of its words you know and which few to learn to reach 95%. A tapped word can become a flashcard that
 // keeps the sentence you met it in; looking up a word you're reviewing brings its card back today.
-import * as S from '../store.js?v=20261209021110';
-import * as Disk from '../storage.js?v=20261209021110';
-import * as Rd from '../reader.js?v=20261209021110';
-import { LIBRARY, loadLibrary } from '../library.js?v=20261209021110';
-import { findGrammar, loadGrammar } from '../grammar.js?v=20261209021110';
-import { app, ctx, esc, num, say, knownText, furiMode, FURI, setFuri, link, confirmTwice } from './ui.js?v=20261209021110';
+import * as S from '../store.js?v=20261209022714';
+import * as Disk from '../storage.js?v=20261209022714';
+import * as Rd from '../reader.js?v=20261209022714';
+import { LIBRARY, loadLibrary } from '../library.js?v=20261209022714';
+import { findGrammar, loadGrammar } from '../grammar.js?v=20261209022714';
+import { app, ctx, esc, num, say, knownText, furiMode, FURI, setFuri, link, confirmTwice } from './ui.js?v=20261209022714';
 
 let dictP = null;
 /** The reader's dictionary, loaded once (about 600 KB). */
@@ -29,11 +29,15 @@ export async function readPage(arg) {
   reader(d, t, mine);
 }
 
+const LEVELS = ['N5', 'N4', 'N3', 'N2', 'N1'];
+/** Best result in a text's questions, as "2/3" (kept with the games' scores, so it syncs). */
+const quizBest = t => { const n = S.state.games['rq:' + t.id]; return t.qs?.length && n != null ? `${n}/${t.qs.length}` : ''; };
 function library(d, mine) {
+  const lv = S.state.settings.readLevel || '';
   const row = t => {
     const sc = Rd.score(Rd.tokenize(d, t.text), S.knowsWord);
     return `<a class="card row read-item" href="#/read/${t.id}"><span><b lang="ja">${esc(t.title)}</b>${t.en ? ` <span class="muted small">${esc(t.en)}</span>` : ''}
-      <span class="muted small" style="display:block">${t.level ? t.level + ' · ' : ''}${num(sc.total)} words · you know ${pctText(sc.pct)}</span></span>
+      <span class="muted small" style="display:block">${t.level ? t.level + ' · ' : ''}${num(sc.total)} words · you know ${pctText(sc.pct)}${t.qs?.length ? ` · ${quizBest(t) ? `questions: <b>${quizBest(t)}</b>` : `${t.qs.length} questions`}` : ''}</span></span>
       <span class="read-pct ${sc.pct >= 0.95 ? 'ok' : ''}">${pctText(sc.pct)}</span></a>`;
   };
   app.innerHTML = `<h1>Reader <span class="tag">beta</span></h1>
@@ -43,8 +47,10 @@ function library(d, mine) {
   <h2>Your texts</h2>
   <div class="card row"><span class="muted small">Paste something you want to read: a news story, song lyrics, a page from a manga. It stays on this device.</span><a class="btn primary" href="#/read/new">Add a text</a></div>
   ${mine.map(row).join('')}
-  <h2>Graded texts</h2>
-  ${LIBRARY.map(row).join('')}`;
+  <h2>Graded texts <span class="muted small">${LIBRARY.length} written for Zakodou</span></h2>
+  <div class="row rd-levels" role="group" aria-label="Level">${['', ...LEVELS].map(l => `<button class="btn small${l === lv ? ' primary' : ''}" data-lv="${l}" aria-pressed="${l === lv}">${l || 'All'}${l ? ` <span class="muted small">${LIBRARY.filter(t => t.level === l).length}</span>` : ''}</button>`).join('')}</div>
+  ${LEVELS.filter(l => !lv || l === lv).map(l => { const ts = LIBRARY.filter(t => t.level === l); return ts.length ? `<h3>${l} <span class="muted small">${S.LEVEL_NAMES?.[l] || ''}</span></h3>${ts.map(row).join('')}` : ''; }).join('')}`;
+  app.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { S.state.settings.readLevel = b.dataset.lv; S.save(); library(d, mine); });
 }
 
 function editor(mine) {
@@ -102,9 +108,11 @@ function reader(d, t, mine) {
       <label><input type="checkbox" id="rd-vert"${S.state.settings.readVertical ? ' checked' : ''}> Vertical text (縦書き)</label>
       ${own ? '<button class="btn small" id="rd-del">Delete this text</button><span class="small" id="rd-dmsg"></span>' : ''}</div>
     <div class="card reader${S.state.settings.readVertical ? ' vert' : ''}" lang="ja" data-furi="${furiMode()}" style="--rd-size:${rs.readSize || 1.25}rem">${sents.map((x, i) => `<span class="rs${i === voice.at ? ' speaking' : ''}" data-s="${i}">${tokens.slice(x.from, x.to + 1).map((tk, k) => wordHtml(tk, x.from + k)).join('')}</span>`).join('')}</div>
+    ${t.qs?.length ? `<div class="card rd-qs rd-extra" id="rd-qs"></div>` : ''}
+    ${(() => { const list = own ? [] : LIBRARY.filter(x => x.level === t.level), i = list.indexOf(t), nx = list[i + 1]; return nx ? `<p class="row rd-next"><a class="btn" href="#/read/${nx.id}">Next ${t.level} text: <span lang="ja">${esc(nx.title)}</span> →</a></p>` : ''; })()}
     <div id="rd-pop" class="card rd-pop" hidden></div>`;
     scrollTo(0, y);
-    wire(toAdd);
+    wire(toAdd); quiz();
     if (open != null) show(open, false);
   };
   const show = (n, looked = true) => {
@@ -129,6 +137,24 @@ function reader(d, t, mine) {
     if (add) add.onclick = () => { S.saveWord(e, Rd.sentenceAt(t.text, tk.at), Rd.rubyParts(e.w, e.w, e.r)); paint(); };
     pop.querySelector('#rd-from')?.addEventListener('click', () => speakFrom(tk.s));
     pop.querySelector('#rd-know').onclick = () => { S.knowWord(it, !S.isLearned(it)); paint(); };
+  };
+  // Comprehension questions: answer each once; the best score is kept.
+  let answers = {};
+  const order = t.qs ? t.qs.map(q => S.shuffle(q.o.map((_, i) => i))) : [];
+  const quiz = () => {
+    const box = app.querySelector('#rd-qs'); if (!box) return;
+    const done = Object.keys(answers).length, right = Object.entries(answers).filter(([i, a]) => a === t.qs[i].a).length;
+    box.innerHTML = `<h2>Check your understanding</h2><p class="small muted">Answer from the text. The questions are in English, so they test your reading of the Japanese.</p>
+      ${t.qs.map((q, i) => `<div class="rd-q"><p><b>${i + 1}.</b> ${esc(q.q)}</p><div class="row">${order[i].map(k => { const picked = answers[i] === k, show = i in answers;
+        return `<button class="btn small${show && k === q.a ? ' ok' : picked ? ' no' : ''}" data-q="${i}" data-o="${k}"${show ? ' disabled' : ''}>${show && k === q.a ? '✓ ' : picked ? '✗ ' : ''}${esc(q.o[k])}</button>`; }).join('')}</div></div>`).join('')}
+      ${done === t.qs.length ? `<p class="row"><b>${right} of ${t.qs.length} right.</b>${right < t.qs.length ? ' <span class="small muted">Tap a word you weren\'t sure of, or read it aloud and try again.</span>' : ''}<button class="btn small" id="rd-qagain">Try again</button></p>` : ''}`;
+    box.querySelectorAll('[data-q]').forEach(b => b.onclick = () => {
+      answers[b.dataset.q] = +b.dataset.o;
+      if (Object.keys(answers).length === t.qs.length) { const r = Object.entries(answers).filter(([i, a]) => a === t.qs[i].a).length, k = 'rq:' + t.id;
+        S.state.games[k] = Math.max(+S.state.games[k] || 0, r); S.save(); }
+      quiz();
+    });
+    box.querySelector('#rd-qagain')?.addEventListener('click', () => { answers = {}; quiz(); });
   };
   // Read aloud, one sentence at a time, highlighting the sentence (and the word, where the voice reports it).
   const mark = () => {

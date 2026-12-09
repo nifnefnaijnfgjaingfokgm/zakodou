@@ -4,7 +4,7 @@
 //                  of a few hundred each. Both cards of a kanji, and its history and note, share a chunk.
 // N is a power of two, picked from how much there is; every document stays well under Firestore's 1 MiB.
 // Each document is stored as JSON text, with a short hash so unchanged ones can be skipped.
-import { parseCard } from './items.js?v=20261209021110';
+import { parseCard } from './items.js?v=20261209022714';
 
 export const PER_CHUNK = 300;         // records per chunk, about
 export const MAX_BYTES = 900000;      // per document (Firestore's limit is 1 MiB)

@@ -1,0 +1,50 @@
+[
+{"id": "n4-1", "level": "N4", "title": "コンビニのアルバイト", "en": "A part-time job at a convenience store", "text": "わたしは先月から、家の近くのコンビニでアルバイトをしています。週に三回、夕方の五時から十時まで働きます。\n最初は、レジの使い方がわからなくて、とても大変でした。お客さんが多い時間は、急いで仕事をしなければなりません。でも、店長が親切に教えてくれたので、今はだいたいできるようになりました。\nこの仕事で、日本語の敬語を使う練習ができます。「温めますか」「袋はご利用になりますか」など、毎日同じ言葉を何回も言うので、自然に覚えました。\nアルバイトで少しお金をためて、冬休みに国へ帰るつもりです。", "qs": [
+ {"q": "How often does the writer work?", "o": ["Three times a week, 5 to 10 p.m.", "Every day, in the morning", "Once a week, all day"], "a": 0},
+ {"q": "Why can the writer do the job now?", "o": ["The manager kindly taught them", "There are fewer customers now", "They studied at school"], "a": 0},
+ {"q": "What does the writer plan to do with the money?", "o": ["Go back to their home country in winter", "Buy a new phone", "Pay for Japanese classes"], "a": 0}]},
+{"id": "n4-2", "level": "N4", "title": "病院で", "en": "At the doctor's", "text": "医者「今日はどうしましたか。」\nアンナ「おとといから頭が痛くて、のども少し痛いんです。」\n医者「熱はありますか。」\nアンナ「けさ測ったら、三十八度ありました。」\n医者「そうですか。ちょっと口を開けてください。……のどが赤いですね。かぜでしょう。薬を出しますから、一日三回、食事の後で飲んでください。」\nアンナ「あのう、明日、仕事に行ってもいいですか。」\n医者「熱が下がるまでは、休んだほうがいいですよ。水をたくさん飲んで、よく寝てください。」\nアンナ「わかりました。ありがとうございました。」", "qs": [
+ {"q": "Since when has Anna had a headache?", "o": ["The day before yesterday", "This morning", "Last week"], "a": 0},
+ {"q": "How should she take the medicine?", "o": ["Three times a day, after meals", "Once a day, before bed", "Only when she has a fever"], "a": 0},
+ {"q": "What does the doctor say about work?", "o": ["She should rest until the fever goes down", "She can go tomorrow", "She must stay home for a week"], "a": 0}]},
+{"id": "n4-3", "level": "N4", "title": "祖母の料理", "en": "My grandmother's cooking", "text": "わたしの祖母は料理がとても上手です。子どものころ、夏休みになると、いつも祖母の家に泊まりに行きました。\n祖母の家の庭には小さい畑があって、トマトやきゅうりを育てていました。朝、祖母といっしょに野菜をとって、それで昼ごはんを作りました。とったばかりの野菜は、店で買ったものよりずっと甘かったです。\n去年、祖母に料理を習いに行きました。祖母はレシピを書いたことがないので、「塩はこのくらい」「火はこのくらい」と、見せながら教えてくれました。\n今、わたしは一人で住んでいますが、ときどき祖母の料理を作ります。まだ祖母と同じ味にはなりませんが、作ると家族のことを思い出します。", "qs": [
+ {"q": "What did the writer do at their grandmother's house as a child?", "o": ["Picked vegetables and made lunch with her", "Learned to write recipes", "Sold vegetables at a shop"], "a": 0},
+ {"q": "How did the grandmother teach cooking?", "o": ["By showing amounts as she went, with no written recipe", "From an old cookbook", "By writing down every step"], "a": 0},
+ {"q": "How does the writer's cooking compare with the grandmother's?", "o": ["It doesn't taste the same yet", "It is already better", "The writer never cooks"], "a": 0}]},
+{"id": "n4-4", "level": "N4", "title": "旅行の計画", "en": "Planning a trip", "text": "さとし「来月の連休、どこかへ旅行に行かない？」\nめぐみ「いいね。京都はどう？まだ行ったことがないの。」\nさとし「京都は連休だとすごく込んでいると思うよ。ホテルも高いし。」\nめぐみ「そうか。じゃあ、温泉は？山の中の静かなところがいいな。」\nさとし「それなら、長野に友達がすすめてくれた旅館があるよ。近くに川があって、景色がきれいらしい。」\nめぐみ「いいね！電車で行ける？」\nさとし「新幹線で一時間半ぐらいだよ。今晩、予約できるか調べてみるね。」", "qs": [
+ {"q": "Why does Satoshi not want to go to Kyoto?", "o": ["It will be crowded and hotels are expensive", "He has been there many times", "It is too far"], "a": 0},
+ {"q": "What kind of place does Megumi want?", "o": ["A quiet place in the mountains", "A big city", "A beach"], "a": 0},
+ {"q": "What will Satoshi do tonight?", "o": ["Check if he can book the inn", "Buy train tickets", "Call his friend in Kyoto"], "a": 0}]},
+{"id": "n4-5", "level": "N4", "title": "忘れたかさ", "en": "The forgotten umbrella", "text": "きのう、電車に傘を忘れてしまいました。誕生日に姉にもらった、大切な傘です。\n駅に着いてから気がついて、すぐに駅員さんに話しました。駅員さんは「何色の傘ですか」「何両目に乗っていましたか」と聞いて、電話で調べてくれました。\nでも、その日は見つかりませんでした。駅員さんは「見つかったら連絡します」と言って、わたしの電話番号を書きました。\nけさ、駅から電話がありました。終点の駅で傘が見つかったそうです。今日、仕事の帰りに取りに行きます。本当にうれしかったです。", "qs": [
+ {"q": "Why is the umbrella important to the writer?", "o": ["It was a birthday present from their older sister", "It was very expensive", "It belonged to their grandmother"], "a": 0},
+ {"q": "What did the station staff do on the first day?", "o": ["Checked by phone and took the writer's number", "Found the umbrella right away", "Told the writer to buy a new one"], "a": 0},
+ {"q": "Where was the umbrella found?", "o": ["At the last station on the line", "At the writer's office", "On the platform"], "a": 0}]},
+{"id": "n4-6", "level": "N4", "title": "ごみの出し方", "en": "How to put out the garbage", "text": "【さくら町のみなさんへ】\nごみは、決められた日の朝八時までに出してください。前の日の夜に出さないでください。カラスや猫がごみを散らかすことがあります。\n・燃えるごみ（生ごみ、紙くずなど）……月曜日と木曜日\n・燃えないごみ（ガラス、金属など）……第二水曜日\n・プラスチック……火曜日\n・びん・かん・ペットボトル……金曜日\nペットボトルは、キャップとラベルを取って、中を軽く洗ってから出してください。\n大きいごみ（いす、自転車など）は、市役所に電話して、予約してください。\nわからないことがあれば、町の事務所に聞いてください。", "qs": [
+ {"q": "When should garbage be put out?", "o": ["By 8 a.m. on the collection day", "The night before", "Any time on the collection day"], "a": 0},
+ {"q": "When is burnable garbage collected?", "o": ["Mondays and Thursdays", "Tuesdays", "The second Wednesday"], "a": 0},
+ {"q": "What should you do with a bicycle you want to throw away?", "o": ["Call the city office and book a pickup", "Put it out on Friday", "Leave it at the town office"], "a": 0}]},
+{"id": "n4-7", "level": "N4", "title": "雪の朝", "en": "A snowy morning", "text": "けさ起きて窓を開けたら、外が真っ白でした。夜の間に雪がたくさん降ったようです。わたしの町で雪が積もるのは、五年ぶりだそうです。\nニュースによると、電車もバスも遅れているので、会社から「今日は家で仕事をしてください」というメールが来ました。\n午前中はパソコンで仕事をして、昼休みに少し外に出てみました。近所の子どもたちが雪だるまを作っていて、とても楽しそうでした。わたしも小さい雪だるまを作って、玄関の前に置きました。\n夕方になると雪はやみましたが、道がこおって、すべりやすくなりました。明日は気をつけて歩かなければなりません。", "qs": [
+ {"q": "How rare is settled snow in the writer's town?", "o": ["It is the first time in five years", "It happens every winter", "It is the first time ever"], "a": 0},
+ {"q": "Why did the writer work from home?", "o": ["Trains and buses were delayed, so the company told them to", "They were sick", "It was a holiday"], "a": 0},
+ {"q": "What does the writer worry about for tomorrow?", "o": ["Icy, slippery roads", "More snow falling", "Losing the snowman"], "a": 0}]},
+{"id": "n4-8", "level": "N4", "title": "先生からのメール", "en": "An email from the teacher", "text": "件名：明日の授業について\n日本語クラスのみなさん\nこんにちは。山本です。\n明日の授業ですが、わたしが急に出張に行くことになったので、休みにします。すみません。\nその代わりに、来週の水曜日の午後二時から、教室で代わりの授業をします。来られない人は、メールで知らせてください。\nそれから、宿題は予定どおり、金曜日までに出してください。作文のテーマは「わたしの国の祭り」です。四百字ぐらいで書いてください。\n質問があれば、いつでも連絡してください。\n山本", "qs": [
+ {"q": "Why is tomorrow's class cancelled?", "o": ["The teacher suddenly has a business trip", "The classroom is being repaired", "It is a national holiday"], "a": 0},
+ {"q": "What should students do if they can't come next Wednesday?", "o": ["Tell the teacher by email", "Come on Friday instead", "Do extra homework"], "a": 0},
+ {"q": "What is the homework?", "o": ["A 400-character essay about a festival in their country", "Reading a textbook chapter", "Preparing a presentation"], "a": 0}]},
+{"id": "n4-9", "level": "N4", "title": "運動会", "en": "Sports day", "text": "日曜日に、娘の小学校の運動会がありました。\n朝早く起きて、お弁当を作りました。娘の好きな卵焼きとからあげを入れました。\n運動会は九時に始まりました。娘は一年生なので、最初に走りました。娘は走るのがあまり得意ではありません。でも、一生懸命走って、四人の中で二番になりました。ゴールの後、娘はわたしたちのほうを見て、手を振りました。\n昼は家族みんなでお弁当を食べました。午後は父親たちのリレーがあって、夫も出ました。夫はとちゅうで転んでしまいましたが、みんなが拍手してくれました。\n帰り道、娘は「来年は一番になる」と言っていました。", "qs": [
+ {"q": "What did the writer put in the lunch box?", "o": ["Rolled omelet and fried chicken", "Sandwiches and fruit", "Rice balls only"], "a": 0},
+ {"q": "How did the daughter do in her race?", "o": ["She came second out of four", "She came first", "She came last"], "a": 0},
+ {"q": "What happened in the fathers' relay?", "o": ["The writer's husband fell, and everyone clapped", "The husband won", "It was cancelled"], "a": 0}]},
+{"id": "n4-10", "level": "N4", "title": "自転車に乗れるようになった", "en": "I learned to ride a bike", "text": "わたしは子どものころ、自転車に乗る練習をしなかったので、大人になっても乗れませんでした。\n日本に来て、みんなが自転車で買い物や駅へ行くのを見て、わたしも乗りたいと思いました。そこで、ルームメイトのゆいさんに教えてもらうことにしました。\n最初の日は、何回も倒れそうになって、こわかったです。ゆいさんは「前を見て。下を見ないで」と何回も言いました。\n一週間毎日練習したら、少しずつ乗れるようになりました。今では、自転車で十五分の大学まで通っています。歩くより速いし、風が気持ちいいです。", "qs": [
+ {"q": "Why couldn't the writer ride a bike as an adult?", "o": ["They never practiced as a child", "They had an accident", "Bikes were not allowed"], "a": 0},
+ {"q": "What advice did Yui keep giving?", "o": ["Look ahead, not down", "Go faster", "Hold on tightly"], "a": 0},
+ {"q": "How does the writer use the bike now?", "o": ["To go to the university, 15 minutes away", "Only on weekends", "To deliver food"], "a": 0}]},
+{"id": "n4-11", "level": "N4", "title": "ホームステイ", "en": "A homestay", "text": "夏休みに、二週間、大阪の家族の家にホームステイをしました。お父さんとお母さんと、高校生の息子さんの三人家族です。\n家族はみんなとても親切でした。お母さんは毎朝、和食の朝ごはんを作ってくれました。最初はみそしるや納豆に慣れませんでしたが、二週間たつと、大好きになりました。\n週末には、息子さんがお好み焼きの作り方を教えてくれました。わたしが作ったお好み焼きは形が悪かったですが、味はよかったと言ってくれました。\n最後の日、お母さんは「また来てね」と言って、泣いていました。わたしも泣いてしまいました。今もときどき、家族にメールを送っています。", "qs": [
+ {"q": "How long was the homestay?", "o": ["Two weeks", "Two months", "One weekend"], "a": 0},
+ {"q": "How did the writer's feelings about the breakfast change?", "o": ["Not used to it at first, then loved it", "Loved it at first, then got tired of it", "Never liked it"], "a": 0},
+ {"q": "What happened on the last day?", "o": ["The mother and the writer both cried", "They made okonomiyaki again", "The son took the writer to the airport"], "a": 0}]},
+{"id": "n4-12", "level": "N4", "title": "料理教室", "en": "A cooking class", "text": "毎月第一土曜日に、駅前の料理教室に通っています。一回二時間で、先生が日本の家庭料理を教えてくれます。\n先週は肉じゃがを作りました。まず、じゃがいもとにんじんと玉ねぎを切って、肉といっしょになべでいためました。それから、水としょうゆと砂糖を入れて、二十分ぐらい煮ました。\n作った後は、みんなでいっしょに食べます。生徒は会社員や大学生や、子育て中の人など、いろいろです。料理をしながら話すので、すぐに仲よくなりました。\n来月はすしの作り方を習う予定です。今から楽しみです。", "qs": [
+ {"q": "How often does the writer go to the cooking class?", "o": ["On the first Saturday of every month", "Every weekend", "Twice a month"], "a": 0},
+ {"q": "What did they do right after cutting the vegetables?", "o": ["Stir-fried them with the meat", "Simmered them for 20 minutes", "Added soy sauce and sugar"], "a": 0},
+ {"q": "What will they learn next month?", "o": ["How to make sushi", "Nikujaga again", "Okonomiyaki"], "a": 0}]}
+]

@@ -1,0 +1,50 @@
+[
+{"id": "n5-1", "level": "N5", "title": "わたしの家族", "en": "My family", "text": "わたしの家族は四人です。父と母と兄とわたしです。\n父は会社員です。毎日電車で会社へ行きます。母は小学校の先生です。母の学校は家の近くにあります。\n兄は大学生です。東京の大学で英語を勉強しています。兄は今、一人で東京に住んでいます。\nわたしは高校生です。週末は母と買い物に行きます。夏休みには、家族みんなで兄に会いに行きます。", "qs": [
+ {"q": "How many people are in the writer's family?", "o": ["Four", "Three", "Five"], "a": 0},
+ {"q": "What does the writer's mother do?", "o": ["She teaches at an elementary school", "She works at a company", "She is a university student"], "a": 0},
+ {"q": "What does the family do in the summer holidays?", "o": ["They all go to see the older brother", "They go shopping every day", "The brother comes home"], "a": 0}]},
+{"id": "n5-2", "level": "N5", "title": "雨の日", "en": "A rainy day", "text": "今日は朝から雨です。とても寒いです。\nわたしは傘を持って、学校へ行きました。でも、バスがなかなか来ませんでした。バスていで二十分待ちました。\n学校に着いたとき、九時五分でした。先生は「おはようございます。だいじょうぶですか」と言いました。\n午後、雨はやみました。帰りは友達と歩いて帰りました。空がきれいでした。", "qs": [
+ {"q": "Why was the writer late?", "o": ["The bus took a long time to come", "The writer woke up late", "The writer forgot an umbrella"], "a": 0},
+ {"q": "How long did the writer wait at the bus stop?", "o": ["20 minutes", "5 minutes", "9 minutes"], "a": 0},
+ {"q": "How did the writer go home?", "o": ["On foot, with a friend", "By bus", "By train, alone"], "a": 0}]},
+{"id": "n5-3", "level": "N5", "title": "レストランで", "en": "At a restaurant", "text": "店の人「いらっしゃいませ。何名さまですか。」\nキム「二人です。」\n店の人「こちらへどうぞ。」\nキム「すみません、メニューをください。」\n店の人「はい、どうぞ。」\nキム「山田さん、何を食べますか。」\n山田「わたしはカレーにします。キムさんは？」\nキム「わたしはてんぷらそばにします。それから、水を二つください。」\n店の人「カレーとてんぷらそばと、お水を二つですね。少々お待ちください。」", "qs": [
+ {"q": "How many people came to the restaurant?", "o": ["Two", "One", "Three"], "a": 0},
+ {"q": "What does Yamada order?", "o": ["Curry", "Tempura soba", "Only water"], "a": 0},
+ {"q": "What else does Kim ask for?", "o": ["Two glasses of water", "Two curries", "A different table"], "a": 0}]},
+{"id": "n5-4", "level": "N5", "title": "わたしの町", "en": "My town", "text": "わたしの町は小さいです。でも、とても静かで、いい町です。\n駅の前に大きいスーパーがあります。スーパーのとなりは本屋です。わたしはよくその本屋で雑誌を買います。\n駅の北に川があります。川の近くに公園があります。春は公園の木に花がたくさんさきます。\n町には大きいデパートや映画館はありません。映画を見たいときは、電車で三十分の町へ行きます。", "qs": [
+ {"q": "What is next to the supermarket?", "o": ["A bookstore", "A park", "A movie theater"], "a": 0},
+ {"q": "Where is the park?", "o": ["Near the river, north of the station", "In front of the station", "Next to the department store"], "a": 0},
+ {"q": "What does the writer do to see a movie?", "o": ["Takes a 30-minute train ride to another town", "Goes to the theater by the station", "Watches it at the park"], "a": 0}]},
+{"id": "n5-5", "level": "N5", "title": "先生へのはがき", "en": "A postcard to a teacher", "text": "田中先生\nお元気ですか。わたしは今、北海道にいます。\n北海道はとてもすずしいです。きのうは山に登りました。山の上から海が見えました。夜は友達とおいしい魚を食べました。\nあしたはバスで小さい町へ行きます。その町でおみやげを買います。\n来週の月曜日に学校へ行きます。そのとき、写真を見せますね。\nマリア", "qs": [
+ {"q": "Where is Maria now?", "o": ["Hokkaido", "At school", "In Tanaka's house"], "a": 0},
+ {"q": "What did Maria do yesterday?", "o": ["She climbed a mountain", "She went shopping for souvenirs", "She took a bus to a small town"], "a": 0},
+ {"q": "What will Maria do next Monday?", "o": ["Show her photos at school", "Climb another mountain", "Buy fish"], "a": 0}]},
+{"id": "n5-6", "level": "N5", "title": "買い物", "en": "Shopping", "text": "店の人「いらっしゃいませ。」\nリー「すみません。あのかばんはいくらですか。」\n店の人「あの黒いかばんですか。五千円です。」\nリー「ちょっと高いですね。もう少し安いかばんはありますか。」\n店の人「この青いかばんは三千八百円です。」\nリー「いいですね。でも、少し小さいです。」\n店の人「では、こちらはどうですか。大きくて、三千五百円ですよ。」\nリー「じゃあ、それをください。」", "qs": [
+ {"q": "How much is the black bag?", "o": ["5,000 yen", "3,800 yen", "3,500 yen"], "a": 0},
+ {"q": "What is wrong with the blue bag?", "o": ["It is a little small", "It is too expensive", "It is the wrong color"], "a": 0},
+ {"q": "Which bag does Lee buy?", "o": ["A big one for 3,500 yen", "The black one", "The blue one"], "a": 0}]},
+{"id": "n5-7", "level": "N5", "title": "日曜日のさんぽ", "en": "A Sunday walk", "text": "日曜日の朝、天気がよかったので、犬とさんぽに行きました。\n家から川まで歩きました。川の水はとてもきれいでした。子どもたちが川の近くで遊んでいました。\nそれから、公園のベンチで少し休みました。となりのおじいさんが「いい犬ですね。名前は何ですか」と聞きました。わたしは「ハナです」と答えました。\n十一時ごろ家に帰りました。ハナはつかれて、すぐに寝ました。", "qs": [
+ {"q": "Why did the writer go for a walk?", "o": ["The weather was good", "The dog was sick", "A friend asked"], "a": 0},
+ {"q": "What is the dog's name?", "o": ["Hana", "It is not given", "Tama"], "a": 0},
+ {"q": "What did the dog do after getting home?", "o": ["It was tired and fell asleep", "It went to the river again", "It played with children"], "a": 0}]},
+{"id": "n5-8", "level": "N5", "title": "ねこのタマ", "en": "Tama the cat", "text": "わたしの家にはねこがいます。名前はタマです。タマは白くて、少し大きいねこです。\nタマは朝ごはんを食べた後、いつも窓の前で寝ます。窓の前は暖かいからです。\n午後、わたしが学校から帰ると、タマはドアの前で待っています。そして、「ニャー」と言います。\nタマは魚が大好きです。でも、野菜はぜんぜん食べません。", "qs": [
+ {"q": "What does Tama look like?", "o": ["White and a little big", "Black and small", "Brown and thin"], "a": 0},
+ {"q": "Why does Tama sleep in front of the window?", "o": ["Because it is warm there", "Because it can see birds", "Because the writer is there"], "a": 0},
+ {"q": "What doesn't Tama eat?", "o": ["Vegetables", "Fish", "Breakfast"], "a": 0}]},
+{"id": "n5-9", "level": "N5", "title": "たんじょうび", "en": "A birthday", "text": "きのうはわたしのたんじょうびでした。二十さいになりました。\n夜、友達が三人、わたしのアパートに来ました。みんなでケーキを食べて、歌を歌いました。\n友達からプレゼントをもらいました。青いセーターと、本と、きれいなカップです。セーターはとても暖かいです。\n十二時ごろまで話しました。とても楽しい一日でした。", "qs": [
+ {"q": "How old did the writer turn?", "o": ["20", "12", "23"], "a": 0},
+ {"q": "Where did the friends come?", "o": ["To the writer's apartment", "To a restaurant", "To school"], "a": 0},
+ {"q": "Which of these was NOT a present?", "o": ["A cake", "A sweater", "A cup"], "a": 0}]},
+{"id": "n5-10", "level": "N5", "title": "電話", "en": "A phone call", "text": "ゆき「もしもし、けんさん？ゆきです。」\nけん「ああ、ゆきさん。こんにちは。」\nゆき「土曜日、いっしょに映画を見ませんか。」\nけん「いいですね。何時ごろですか。」\nゆき「二時の映画はどうですか。」\nけん「すみません、土曜日の午後はアルバイトがあります。夜はだいじょうぶですよ。」\nゆき「じゃあ、六時半の映画にしましょう。六時に駅の前で会いましょう。」\nけん「わかりました。じゃあ、土曜日に。」", "qs": [
+ {"q": "What does Yuki invite Ken to do?", "o": ["See a movie", "Eat dinner", "Go to work"], "a": 0},
+ {"q": "Why can't Ken go at two o'clock?", "o": ["He has his part-time job", "He has a class", "The movie is sold out"], "a": 0},
+ {"q": "When and where will they meet?", "o": ["At 6:00 in front of the station", "At 6:30 at the theater", "At 2:00 at Ken's house"], "a": 0}]},
+{"id": "n5-11", "level": "N5", "title": "わたしのへや", "en": "My room", "text": "わたしのへやはあまり広くありませんが、明るいです。\nドアの右にベッドがあります。ベッドの上にはいつもねこの人形があります。\n窓の前につくえといすがあります。つくえの上にパソコンとランプがあります。つくえの下には、かばんがあります。\nへやのすみに小さい本だながあります。本だなには日本語の本と、まんががたくさんあります。", "qs": [
+ {"q": "Where is the bed?", "o": ["To the right of the door", "In front of the window", "In the corner"], "a": 0},
+ {"q": "What is under the desk?", "o": ["A bag", "A lamp", "A computer"], "a": 0},
+ {"q": "What is on the bookshelf?", "o": ["Japanese books and manga", "A stuffed cat", "Nothing"], "a": 0}]},
+{"id": "n5-12", "level": "N5", "title": "夏休みの日記", "en": "A summer holiday diary", "text": "八月三日（土）はれ\n今日は家族と海へ行きました。車で二時間かかりました。\n海はとても青くて、人がたくさんいました。わたしは弟と海で泳ぎました。水は少しつめたかったですが、気持ちがよかったです。\n昼ごはんは海の近くの店で食べました。わたしはラーメンを食べました。父はビールを飲みました。\n帰りの車の中で、弟は家に着くまで寝ていました。また来年も来たいです。", "qs": [
+ {"q": "How did the family get to the sea?", "o": ["By car, in two hours", "By train, in two hours", "On foot"], "a": 0},
+ {"q": "How was the water?", "o": ["A little cold, but it felt good", "Very warm", "Too dirty to swim"], "a": 0},
+ {"q": "What did the younger brother do on the way home?", "o": ["He slept the whole time", "He ate ramen", "He swam again"], "a": 0}]}
+]

@@ -782,3 +782,10 @@ body { font-family: var(--ui-font, "Segoe UI", system-ui), var(--jp); line-heigh
 .tp-prev b { position: absolute; left: 12%; right: 12%; top: 46%; bottom: 14%; border-radius: 4px; box-shadow: 0 1px 2px rgba(0, 0, 0, .2); }
 .tp-prev u { position: absolute; right: 18%; top: 58%; width: .7rem; height: .7rem; border-radius: 50%; }
 .tp-name { font-size: .78rem; line-height: 1.25; }
+
+/* Reader: level filter, comprehension questions, next text */
+.rd-levels { margin: -.3rem 0 .8rem; }
+.rd-q { margin-bottom: .8rem; } .rd-q p { margin: 0 0 .35rem; }
+.rd-q .btn.ok { border-color: var(--ok); background: var(--ok-soft); color: var(--ink); opacity: 1; }
+.rd-q .btn.no { border-color: var(--shu); background: var(--shu-soft); color: var(--ink); opacity: 1; }
+.rd-next { justify-content: flex-end; }
