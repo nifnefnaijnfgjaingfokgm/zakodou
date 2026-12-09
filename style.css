@@ -407,6 +407,11 @@ main > h1::after { content: ''; display: block; width: 3.6rem; height: 8px; marg
 .tile { box-shadow: 0 2px 0 color-mix(in srgb, var(--line), var(--ink) 12%); }
 .tile.learning { background: var(--pink-soft); color: var(--pink); border-color: color-mix(in srgb, var(--pink) 35%, var(--line)); }
 .tile.known { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 35%, var(--line)); }
+/* Status is also shown by a mark, not only colour (WCAG 1.4.1): a dashed border and dot for learning, a tick for known. */
+a.tile.learning, a.tile.known { position: relative; } a.tile.learning { border-style: dashed; }
+a.tile.learning::after, a.tile.known::after { position: absolute; top: .1rem; right: .25rem; font: 700 .62rem/1 system-ui, sans-serif; }
+a.tile.learning::after { content: "●"; font-size: .45rem; top: .25rem; } a.tile.known::after { content: "✓"; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .tag { font-weight: 600; }
 .bar .b { background: var(--pink); }
 .heat i.l1 { background: color-mix(in srgb, var(--ai) 30%, var(--line)); }
@@ -601,6 +606,9 @@ nav a.warn::after { content: ' !'; color: var(--shu); font-weight: 800; }
 .read-need { display: flex; flex-wrap: wrap; gap: .3rem; margin: .3rem 0 .6rem; } .read-need .chip.on { opacity: .55; }
 .reader { font-size: 1.25rem; line-height: 2.3; word-break: break-all; }
 .reader .rw { cursor: pointer; border-radius: .25rem; }
+/* Vertical text: columns run right to left; the box scrolls sideways and starts at the right edge. */
+.reader.vert { writing-mode: vertical-rl; width: 100%; box-sizing: border-box; max-height: 70vh; word-break: normal; line-break: strict; height: 34rem; overflow-x: auto; line-height: 2.1; text-orientation: mixed; }
+.reader.vert .rw.new { text-underline-offset: .2em; } .reader.vert rt { font-size: .5em; }
 .reader .rw.new { text-decoration: underline dotted color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: .3em; }
 .reader .rw:hover, .reader .rw:focus-visible { background: var(--ai-soft); outline: none; }
 .reader .rw.on { background: var(--ai-soft); box-shadow: 0 0 0 2px var(--ai); }
@@ -611,6 +619,11 @@ nav a.warn::after { content: ' !'; color: var(--shu); font-weight: 800; }
 .gram-item { display: flex; flex-direction: column; padding: .5rem .7rem; border: 1px solid var(--line); border-radius: .6rem; text-decoration: none; color: inherit; }
 .gram-item:hover { border-color: var(--ai); } .gram-item.learning { border-color: color-mix(in srgb, var(--pink) 45%, var(--line)); } .gram-item.known { border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); }
 .gram-st { margin-top: .15rem; opacity: .8; }
+.gtags { display: flex; flex-wrap: wrap; gap: .3rem; margin: .4rem 0; } .gtag-why { margin: .2rem 0 .4rem; padding-left: 1.1rem; }
+.gtag { font-size: .8rem; padding: .1rem .55rem; border-radius: 99px; border: 1px solid var(--line); text-decoration: none; color: var(--ink); background: var(--paper); }
+.gtag:hover { border-color: var(--ai); } .gtag.on { background: var(--ai); color: var(--paper); border-color: var(--ai); }
+.gtag-casual, .gtag-spoken { border-color: color-mix(in srgb, var(--pink) 50%, var(--line)); } .gtag-formal, .gtag-honorific, .gtag-polite, .gtag-official { border-color: color-mix(in srgb, var(--ai) 50%, var(--line)); }
+.gtag-literary, .gtag-written { border-color: color-mix(in srgb, var(--ok) 50%, var(--line)); }
 .gram-ex { margin: .2rem 0 .7rem; } .gram-ja { font-size: 1.2rem; margin: 0; } .gram-ja b { color: var(--ai); }
 .fc-gram { font-size: 1.45rem; line-height: 1.6; } .fc-gram b { color: var(--ai); }
 /* Listening and shadowing */
@@ -627,3 +640,7 @@ nav a.warn::after { content: ' !'; color: var(--shu); font-weight: 800; }
 .pitch .up.dn { box-shadow: inset 2px 0 0 currentColor, inset -2px 0 0 currentColor; }
 .gram-form { font-size: .95rem; }
 .gram-form b { margin-right: .4rem; }
+
+/* Placement test */
+.pl-q { text-align: center; } .pl-k { font: 5rem/1.2 var(--jp-serif, var(--jp)); margin: .5rem 0 1rem; }
+.pl-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .5rem; max-width: 34rem; margin: 0 auto; } .pl-opts .btn { justify-content: flex-start; text-align: left; }

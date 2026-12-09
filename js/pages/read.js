@@ -1,12 +1,12 @@
 // The reader: graded texts and your own, split into words you can tap for their meaning. Each text shows how
 // many of its words you know and which few to learn to reach 95%. A tapped word can become a flashcard that
 // keeps the sentence you met it in; looking up a word you're reviewing brings its card back today.
-import * as S from '../store.js?v=20261208192122';
-import * as Disk from '../storage.js?v=20261208192122';
-import * as Rd from '../reader.js?v=20261208192122';
-import { LIBRARY, loadLibrary } from '../library.js?v=20261208192122';
-import { findGrammar, loadGrammar } from '../grammar.js?v=20261208192122';
-import { app, ctx, esc, num, say, knownText, furiMode, FURI, setFuri, link, confirmTwice } from './ui.js?v=20261208192122';
+import * as S from '../store.js?v=20261209002044';
+import * as Disk from '../storage.js?v=20261209002044';
+import * as Rd from '../reader.js?v=20261209002044';
+import { LIBRARY, loadLibrary } from '../library.js?v=20261209002044';
+import { findGrammar, loadGrammar } from '../grammar.js?v=20261209002044';
+import { app, ctx, esc, num, say, knownText, furiMode, FURI, setFuri, link, confirmTwice } from './ui.js?v=20261209002044';
 
 let dictP = null;
 /** The reader's dictionary, loaded once (about 600 KB). */
@@ -91,8 +91,9 @@ function reader(d, t, mine) {
     ${gram.length ? `<div class="card"><p class="small"><b>Grammar in this text</b> <span class="muted">(tap one for its lesson)</span></p><div class="read-need">${gram.map(({ g, n }) =>
       `<a class="chip${S.itemStatus('grammar:' + g.id) !== 'new' ? ' on' : ''}" href="#/grammar/${g.id}" title="${esc(g.m)}"><span lang="ja">${esc(g.t)}</span>${n > 1 ? ` <span class="muted small">×${n}</span>` : ''}</a>`).join('')}</div></div>` : ''}
     <div class="row small"><label>Furigana <select id="rd-furi">${FURI.map(([v, l]) => `<option value="${v}"${furiMode() === v ? ' selected' : ''}>${l.replace("kanji I don't know yet", "words I don't know yet")}</option>`).join('')}</select></label>
+      <label><input type="checkbox" id="rd-vert"${S.state.settings.readVertical ? ' checked' : ''}> Vertical text (縦書き)</label>
       ${own ? '<button class="btn small" id="rd-del">Delete this text</button><span class="small" id="rd-dmsg"></span>' : ''}</div>
-    <div class="card reader" lang="ja" data-furi="${furiMode()}">${tokens.map(wordHtml).join('')}</div>
+    <div class="card reader${S.state.settings.readVertical ? ' vert' : ''}" lang="ja" data-furi="${furiMode()}">${tokens.map(wordHtml).join('')}</div>
     <div id="rd-pop" class="card rd-pop" hidden></div>`;
     scrollTo(0, y);
     wire(toAdd);
@@ -125,6 +126,7 @@ function reader(d, t, mine) {
     box.onclick = ev => { const w = ev.target.closest('.rw'); if (w) show(+w.dataset.n); };
     box.onkeydown = ev => { const w = ev.target.closest('.rw'); if (w && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); show(+w.dataset.n); } };
     app.querySelector('#rd-furi').onchange = ev => { setFuri(ev.target.value); box.dataset.furi = furiMode(); };
+    app.querySelector('#rd-vert').onchange = ev => { S.state.settings.readVertical = ev.target.checked; S.save(); box.classList.toggle('vert', ev.target.checked); };
     const all = app.querySelector('#rd-addall');
     if (all) all.onclick = () => {
       for (const { entry: e } of need) { const tk = tokens.find(x => x.entry === e); S.saveWord(e, Rd.sentenceAt(t.text, tk.at), Rd.rubyParts(e.w, e.w, e.r)); }

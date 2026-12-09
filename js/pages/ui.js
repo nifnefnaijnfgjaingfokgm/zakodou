@@ -1,27 +1,27 @@
 // Shared page helpers and the state pages share (moved from app.js).
-import * as S from '../store.js?v=20261208192122';
-import * as D from '../draw.js?v=20261208192122';
-import * as G from '../games.js?v=20261208192122';
-import * as M from '../match.js?v=20261208192122';
-import * as P from '../puzzles.js?v=20261208192122';
-import * as H from '../handwrite.js?v=20261208192122';
-import * as C from '../challenge.js?v=20261208192122';
-import * as R from '../srs.js?v=20261208192122';
-import * as Acc from '../account.js?v=20261208192122';
-import * as F from '../fish.js?v=20261208192122';
-import * as FG from '../fishgames.js?v=20261208192122';
-import * as Sim from '../similar.js?v=20261208192122';
-import * as Pf from '../prefs.js?v=20261208192122';
-import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261208192122';
-import { historyCard, kanjiPage } from './kanji.js?v=20261208192122';
-import { browse, searchPage, search } from './browse.js?v=20261208192122';
-import { drawPage } from './writing.js?v=20261208192122';
-import { quiz, makeQuestion } from './quiz.js?v=20261208192122';
-import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261208192122';
-import { sets, pickMode, myListCard } from './sets.js?v=20261208192122';
-import { progress } from './progress.js?v=20261208192122';
-import { GAMES, gamesHub } from './hub.js?v=20261208192122';
-import { FB_TYPES, feedbackPage } from './feedback.js?v=20261208192122';
+import * as S from '../store.js?v=20261209002044';
+import * as D from '../draw.js?v=20261209002044';
+import * as G from '../games.js?v=20261209002044';
+import * as M from '../match.js?v=20261209002044';
+import * as P from '../puzzles.js?v=20261209002044';
+import * as H from '../handwrite.js?v=20261209002044';
+import * as C from '../challenge.js?v=20261209002044';
+import * as R from '../srs.js?v=20261209002044';
+import * as Acc from '../account.js?v=20261209002044';
+import * as F from '../fish.js?v=20261209002044';
+import * as FG from '../fishgames.js?v=20261209002044';
+import * as Sim from '../similar.js?v=20261209002044';
+import * as Pf from '../prefs.js?v=20261209002044';
+import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261209002044';
+import { historyCard, kanjiPage } from './kanji.js?v=20261209002044';
+import { browse, searchPage, search } from './browse.js?v=20261209002044';
+import { drawPage } from './writing.js?v=20261209002044';
+import { quiz, makeQuestion } from './quiz.js?v=20261209002044';
+import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261209002044';
+import { sets, pickMode, myListCard } from './sets.js?v=20261209002044';
+import { progress } from './progress.js?v=20261209002044';
+import { GAMES, gamesHub } from './hub.js?v=20261209002044';
+import { FB_TYPES, feedbackPage } from './feedback.js?v=20261209002044';
 export const { data, esc } = S;
 export const app = document.getElementById('app'), qInput = document.getElementById('q');
 // keys: the current page's keyboard handler. token: bumped on every page change, so slow loads for an old page stop.
@@ -48,7 +48,8 @@ export const furiMode = () => S.state.settings.furigana === 'auto' ? 'auto' : S.
 export const FURI = [['auto', 'Only over kanji I don\'t know yet'], ['all', 'Over every kanji'], ['none', 'Hidden']];
 export const setFuri = v => { S.state.settings.furigana = v === 'auto' ? 'auto' : v === 'all'; S.save(); };
 export const link = c => `#/k/${encodeURIComponent(c)}`;
-export const tile = (c, cls = '') => `<a class="tile ${S.status(c)} ${cls}" lang="ja" href="${link(c)}" title="${esc(data.by.get(c)?.m[0] || '')}">${esc(c)}</a>`;
+export const tile = (c, cls = '') => { const st = S.status(c), word = st === 'learning' || st === 'known' ? st : '';
+  return `<a class="tile ${st} ${cls}" lang="ja" href="${link(c)}" title="${esc(data.by.get(c)?.m[0] || '')}${word ? ' · ' + word : ''}">${esc(c)}${word ? `<span class="vh" lang="en"> (${word})</span>` : ''}</a>`; };
 /** A sentence with its word in bold (a verb or adjective may be bent, so its stem is enough: 書いた has 書). */
 export function markWord(sent, w) {
   const at = [w, w.slice(0, -1)].filter(Boolean).map(x => [x, sent.indexOf(x)]).find(([, i]) => i >= 0);

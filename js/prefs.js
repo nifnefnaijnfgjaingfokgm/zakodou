@@ -1,6 +1,6 @@
 // General and appearance preferences. They are applied to <html> as data attributes and CSS
 // variables, so every page picks them up without re-rendering.
-import * as S from './store.js?v=20261208192122';
+import * as S from './store.js?v=20261209002044';
 
 export const THEMES = { system: 'Ocean (follows my device)', ocean: 'Ocean · shallows (light)', deepsea: 'Ocean · deep sea (dark)', light: 'Paper (plain light)', dark: 'Ink (plain dark)', sepia: 'Sepia (warm paper)', black: 'Black (for OLED screens)', contrast: 'High contrast' };
 // Accent colour: [for light themes, for dark themes]
@@ -10,7 +10,7 @@ export const ACCENTS = {
 };
 export const FONTS = {
   mincho: ['Mincho (printed, with brush strokes)', '"Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", "BIZ UDPMincho", "MS PMincho", serif'],
-  textbook: ['Textbook (handwriting style)', '"UD Digi Kyokasho N-R", "UD デジタル 教科書体 N-R", "UD Digi Kyokasho NK-R", "Klee One", "Yu Mincho", serif'],
+  textbook: ['Textbook (handwriting style)', '"UD Digi Kyokasho N-R", "UD デジタル 教科書体 N-R", "UD Digi Kyokasho NK-R", "Klee One", "Klee One Zakodou", "Yu Mincho", serif'],
   gothic: ['Gothic (plain)', '"Yu Gothic UI", "Yu Gothic", "Hiragino Sans", "Noto Sans JP", Meiryo, sans-serif'],
   ud: ['UD Gothic (easy to read)', '"BIZ UDPGothic", "BIZ UDGothic", "Yu Gothic UI", "Hiragino Sans", "Noto Sans JP", sans-serif'],
 };
@@ -41,6 +41,8 @@ export function apply() {
   root.style.setProperty('--ai-soft', `color-mix(in srgb, ${ai} ${isDark ? 22 : 13}%, var(--card))`);
   root.style.setProperty('--jp-serif', (FONTS[L.kanjiFont] || FONTS.mincho)[1]);
   root.style.setProperty('--jp', (FONTS[L.jpFont] || FONTS.gothic)[1]);
+  // The textbook font: a device without a textbook-style font downloads Klee One from fonts/, only the slices it needs.
+  if ((L.kanjiFont === 'textbook' || L.jpFont === 'textbook') && !document.getElementById('klee')) document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" id="klee" href="fonts/klee.css?v=1">');
   root.style.fontSize = `${Math.min(140, Math.max(80, +L.text || 100))}%`;
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', ai);
   // Menu: show only the chosen items (Settings always stays, so it can't be lost).

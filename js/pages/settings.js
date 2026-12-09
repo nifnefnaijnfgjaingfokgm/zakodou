@@ -1,27 +1,27 @@
 // Moved from app.js. Settings, about and the account box.
-import * as S from '../store.js?v=20261208192122';
-import * as D from '../draw.js?v=20261208192122';
-import * as G from '../games.js?v=20261208192122';
-import * as M from '../match.js?v=20261208192122';
-import * as P from '../puzzles.js?v=20261208192122';
-import * as H from '../handwrite.js?v=20261208192122';
-import * as C from '../challenge.js?v=20261208192122';
-import * as R from '../srs.js?v=20261208192122';
-import * as Acc from '../account.js?v=20261208192122';
-import * as F from '../fish.js?v=20261208192122';
-import * as FG from '../fishgames.js?v=20261208192122';
-import * as Sim from '../similar.js?v=20261208192122';
-import * as Pf from '../prefs.js?v=20261208192122';
-import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261208192122';
-import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261208192122';
-import { historyCard, kanjiPage } from './kanji.js?v=20261208192122';
-import { browse, searchPage, search } from './browse.js?v=20261208192122';
-import { drawPage } from './writing.js?v=20261208192122';
-import { quiz, makeQuestion } from './quiz.js?v=20261208192122';
-import { sets, pickMode, myListCard } from './sets.js?v=20261208192122';
-import { progress } from './progress.js?v=20261208192122';
-import { GAMES, gamesHub } from './hub.js?v=20261208192122';
-import { FB_TYPES, feedbackPage } from './feedback.js?v=20261208192122';
+import * as S from '../store.js?v=20261209002044';
+import * as D from '../draw.js?v=20261209002044';
+import * as G from '../games.js?v=20261209002044';
+import * as M from '../match.js?v=20261209002044';
+import * as P from '../puzzles.js?v=20261209002044';
+import * as H from '../handwrite.js?v=20261209002044';
+import * as C from '../challenge.js?v=20261209002044';
+import * as R from '../srs.js?v=20261209002044';
+import * as Acc from '../account.js?v=20261209002044';
+import * as F from '../fish.js?v=20261209002044';
+import * as FG from '../fishgames.js?v=20261209002044';
+import * as Sim from '../similar.js?v=20261209002044';
+import * as Pf from '../prefs.js?v=20261209002044';
+import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261209002044';
+import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261209002044';
+import { historyCard, kanjiPage } from './kanji.js?v=20261209002044';
+import { browse, searchPage, search } from './browse.js?v=20261209002044';
+import { drawPage } from './writing.js?v=20261209002044';
+import { quiz, makeQuestion } from './quiz.js?v=20261209002044';
+import { sets, pickMode, myListCard } from './sets.js?v=20261209002044';
+import { progress } from './progress.js?v=20261209002044';
+import { GAMES, gamesHub } from './hub.js?v=20261209002044';
+import { FB_TYPES, feedbackPage } from './feedback.js?v=20261209002044';
 /* ---------- Settings and about ---------- */
 /* ---------- Flashcard options: the same groups and options as Anki's deck options ---------- */
 export const ONOFF = [['on', 'On'], ['off', 'Off']];
@@ -169,6 +169,9 @@ export function settings(jump, tab) {
    <section id="s-challenge">${C.optionsCard()}</section>
    <section class="card" id="s-backup"><h2>Backup and reset</h2><p>Progress is saved only in this browser. Clearing browsing data erases it, so save a backup now and then. A backup can be restored here or in another browser.</p>
     <p class="row"><button class="btn" id="ex">Save a backup file</button><label class="btn">Restore from a file<input type="file" id="im" accept=".json,application/json" hidden></label></p>
+    <h3>Anki and spreadsheets</h3><p class="small muted">Export everything you have started or marked as known. For Anki, choose File → Import and pick the .txt file; the fields are front, back and tags. To bring a list in, use an Anki deck exported as <i>Notes in Plain Text</i>, or any CSV or TSV: the first field of each line is read (a kanji, or a word in kanji or kana).</p>
+    <p class="row"><button class="btn" id="ax-anki">Export for Anki</button><button class="btn" id="ax-csv">Export as CSV</button><label class="btn">Import a word list<input type="file" id="ax-im" accept=".txt,.csv,.tsv,text/plain,text/csv" hidden></label></p>
+    <div id="ax-res" aria-live="polite"></div>
     <p class="row"><button class="btn" id="rset">Reset all settings</button><span class="small muted">Every option on this page goes back to its default. Progress, study sets and your study list stay.</span></p>
     <p class="row"><button class="btn danger" id="rs">Erase all progress</button><span class="small muted">Flashcards, history, challenges and learned kanji. Your settings and study list stay.</span></p>
     <div id="undo-up" hidden></div>
@@ -228,6 +231,24 @@ export function settings(jump, tab) {
       $('#imyes').onclick = async () => { S.replaceState(raw); await S.whenSaved(); location.reload(); };
       $('#imno').onclick = () => { $('#msg').textContent = ''; e.target.value = ''; };
     } catch { msg('That file is not a Zakodou backup.'); } };
+  // Anki / CSV export and import.
+  const A = () => import('../anki.js?v=20261209002044'), down = (text, name, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+  const axRes = $('#ax-res'), axSay = t => { axRes.innerHTML = `<p class="msg">${t}</p>`; };
+  $('#ax-anki').onclick = async () => { const m = await A(), r = await m.rows(); if (!r.length) return axSay('Nothing to export yet: start some flashcards or mark kanji as known first.'); down(m.toAnki(r), `zakodou-anki-${S.dayKey()}.txt`, 'text/plain'); axSay(`Exported ${r.length} notes.`); };
+  $('#ax-csv').onclick = async () => { const m = await A(), r = await m.rows(); if (!r.length) return axSay('Nothing to export yet: start some flashcards or mark kanji as known first.'); down(m.toCSV(r), `zakodou-${S.dayKey()}.csv`, 'text/csv'); axSay(`Exported ${r.length} rows.`); };
+  $('#ax-im').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    const m = await A(); await S.allWords();
+    const { kanji, words, unknown } = m.match(m.fronts(await f.text()), S.data.by, S.data.words);
+    e.target.value = '';
+    if (!kanji.length && !words.length) return axSay(`No kanji or words from this site were found in that file${unknown.length ? ` (${unknown.length} lines not recognised)` : ''}.`);
+    axRes.innerHTML = `<p>Found <b>${kanji.length}</b> kanji and <b>${words.length}</b> words${unknown.length ? `; ${unknown.length} lines were not recognised (for example <span lang="ja">${esc(unknown.slice(0, 5).join('、'))}</span>)` : ''}.</p>
+      <p class="row"><button class="btn primary" id="ax-know">Mark them all as known</button>${kanji.length ? '<button class="btn" id="ax-add">Add the kanji to my study list</button>' : ''}<button class="btn" id="ax-no">Cancel</button></p>
+      <p class="small muted">Known items are skipped in flashcards and count as known in the reader. This can be undone kanji by kanji from each kanji's page.</p>`;
+    $('#ax-no').onclick = () => { axRes.innerHTML = ''; };
+    $('#ax-know').onclick = () => { const t = Date.now(); for (const c of kanji) S.state.learned[c] ??= t; for (const w of words) S.state.learned['word:' + w.i] ??= t; S.save(); axSay(`Marked ${kanji.length} kanji and ${words.length} words as known.`); };
+    const add = $('#ax-add'); if (add) add.onclick = () => { for (const c of kanji) if (!S.isLearned(c)) S.addKanji(c); axSay(`Added ${kanji.length} kanji to your study list (kanji already marked as known were left as they are).`); };
+  };
   // For 30 days after progress is upgraded to a new format, the copy from before can be put back.
   S.upgradeBackup().then(b => {
     const box = $('#undo-up'); if (!b || !box) return;
@@ -247,6 +268,7 @@ export function about() {
    <li>Example sentences and their English translations come from the ${a('https://tatoeba.org/', 'Tatoeba')} project, including the Tanaka Corpus it maintains, ${a('https://creativecommons.org/licenses/by/2.0/fr/', 'CC BY 2.0 FR')}.</li>
    <li>Word levels come from Jonathan Waller's JLPT vocabulary lists (${a('https://web.archive.org/web/2019/http://www.tanos.co.uk/jlpt/', 'tanos.co.uk')}), ${a('https://creativecommons.org/licenses/by/4.0/', 'CC BY')}, as collected in ${a('https://github.com/elzup/jlpt-word-list', 'jlpt-word-list')}. Like the kanji levels, they are an estimate: there is no official list.</li>
    <li>Pitch accent: "The pitch accent notation, verb particle data, phonetics, homonyms and other additions or modifications to EDICT, KANJIDIC or KRADFILE were provided by Uros O. through his free database." From ${a('https://github.com/mifunetoshiro/kanjium', 'Kanjium')}, ${a('https://creativecommons.org/licenses/by-sa/4.0/', 'CC BY-SA 4.0')}.</li>
+   <li>The textbook font, where the device has none of its own, is ${a('https://github.com/fontworks-fonts/Klee', 'Klee One')} © The Klee Project Authors (Fontworks), ${a('fonts/OFL.txt', 'SIL Open Font License 1.1')}.</li>
    <li>JLPT levels come from ${a('https://github.com/davidluzgouveia/kanji-data', 'kanji-data')} (MIT). There is no official JLPT kanji list, so levels are a community estimate. The site has exactly the 2,136 kanji of the official jōyō list (2010, the current one), no more and no fewer. The 172 jōyō kanji that list leaves out were given their old-JLPT level (4 → N5, 2 → N3) or N1.</li>
    <li>Flashcards are scheduled like Anki, with FSRS on by default (Anki's SM-2 is an option); FSRS uses ${a('https://github.com/open-spaced-repetition/ts-fsrs', 'ts-fsrs')} (MIT). Kana conversion uses ${a('https://wanakana.com/', 'WanaKana')} (MIT).</li>
    <li>Optional accounts use ${a('https://firebase.google.com/', 'Firebase')} Authentication and Cloud Firestore. Signed-in users' email address and progress are stored there; guests send nothing.</li></ul>

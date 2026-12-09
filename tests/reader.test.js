@@ -1,8 +1,8 @@
 // Phase 2: the reader's word splitting, scoring and furigana, and words saved from it. Uses a tiny made-up
 // dictionary (the real one is data/dict.json), so it runs anywhere.
-import { test, eq, ok } from './t.js?v=20261208192122';
-import * as R from '../js/reader.js?v=20261208192122';
-import * as S from '../js/store.js?v=20261208192122';
+import { test, eq, ok } from './t.js?v=20261209002044';
+import * as R from '../js/reader.js?v=20261209002044';
+import * as S from '../js/store.js?v=20261209002044';
 
 const D = R.makeDict([
   [1, '私|わたし', 'わたし', 'I; me', 'pronoun', ''],
