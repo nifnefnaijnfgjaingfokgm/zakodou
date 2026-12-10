@@ -132,7 +132,8 @@ test('log: adds, reads back, drops and counts mistakes', async () => {
 // JLPT word, so a level's section can only show that level's kanji.
 import * as St from '../js/engine/store.js?v=20261210175746';
 test('placement: every word is tested at a level that covers all its kanji (real data)', async () => {
-  const get = p => fetch(new URL('../data/' + p, import.meta.url)).then(r => r.json());
+  const get = async p => { const u = new URL('../data/' + p, import.meta.url); // Node reads the file, a browser fetches it
+    return u.protocol === 'file:' ? JSON.parse((await import('node:fs')).readFileSync(u, 'utf8')) : (await fetch(u)).json(); };
   const idx = await Promise.all(St.ORDER.map(l => get(`${l}/index.json`)));
   const words = (await Promise.all(St.ORDER.map(l => get(`words/${l}.json`)))).flat();
   const saved = St.data.by;
