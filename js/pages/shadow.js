@@ -2,11 +2,11 @@
 // pitch of your voice. Loaded only when the page opens. The recording never leaves the device.
 // The browser's speech voice can't be recorded, so your pitch line is compared with the expected pattern (Tokyo
 // accent, from the dictionary) instead: engine/pitch.js tracks, cleans and scores it word by word.
-import * as P from '../engine/pitch.js?v=20261210080226';
-import * as Log from '../engine/log.js?v=20261210080226';
-import * as S from '../engine/store.js?v=20261210080226';
-import { app, esc } from './ui.js?v=20261210080226';
-import { C as Co, manifest, tokenizer, library } from '../engine/course.js?v=20261210080226';
+import * as P from '../engine/pitch.js?v=20261210175746';
+import * as Log from '../engine/log.js?v=20261210175746';
+import * as S from '../engine/store.js?v=20261210175746';
+import { app, esc } from './ui.js?v=20261210175746';
+import { C as Co, manifest, tokenizer, library } from '../engine/course.js?v=20261210175746';
 const { LIBRARY, loadLibrary } = await library();
 const { GRAMMAR, plain, loadGrammar } = Co;
 
@@ -117,7 +117,7 @@ export async function shadowPage() {
     if (pa) reader().then(dict => {
       if (!pa.isConnected) return;
       const ms = sentencePitch(dict, s.ja), known = ms.filter(x => x.m && !x.unk).length;
-      pa.innerHTML = known ? `<p class="small muted">Expected pitch (Tokyo accent): a line over the high sounds, and a step down where the pitch falls. Grey sounds are word forms the dictionary can't mark.</p>${pitchHtml(ms)}`
+      pa.innerHTML = known ? `<p class="small muted">Expected pitch (Tokyo accent): a line over the high sounds, and a step down where the pitch falls. Gray sounds are word forms the dictionary can't mark.</p>${pitchHtml(ms)}`
         : '<p class="small muted">No pitch pattern for this sentence.</p>';
     }).catch(() => { pa.innerHTML = '<p class="small muted">Couldn’t load the pitch pattern.</p>'; });
     const cb = $('#sh-check');
@@ -204,7 +204,7 @@ function drawPitch(box, curve, expected, sentence) {
       <div class="read-need">${words}</div>` : ''}
     <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="sh-svg" role="img" aria-label="${res ? `Your pitch line over the expected pattern; overall ${res.score} of 100` : 'Your pitch line'}">
       ${overlay}${runs.map(p => `<path d="${smooth(p)}" class="sh-line"/>`).join('')}${marks}</svg>
-    <p class="small muted">${res ? 'Your voice is the line; the expected pattern is the grey steps, set at your own high and low. Each word is scored on whether its high sounds are higher than its low ones (most of all, the drop after the accent, ↘), whatever your voice’s range. Where each sound falls is estimated from the rhythm, so a very uneven pace can blur the comparison.' : 'The pitch of your voice (higher up is higher). Listen for where the computer voice drops and check your line drops there too.'}</p>`;
+    <p class="small muted">${res ? 'Your voice is the line; the expected pattern is the gray steps, set at your own high and low. Each word is scored on whether its high sounds are higher than its low ones (most of all, the drop after the accent, ↘), whatever your voice’s range. Where each sound falls is estimated from the rhythm, so a very uneven pace can blur the comparison.' : 'The pitch of your voice (higher up is higher). Listen for where the computer voice drops and check your line drops there too.'}</p>`;
 }
 
 /** For tests and checks in the browser console. */

@@ -1,8 +1,8 @@
 // Fitting FSRS to your reviews, from Settings → Flashcards: runs engine/fit.js and shows the result.
 // Loaded only when "Fit now" is pressed.
-import * as S from '../engine/store.js?v=20261210080226';
-import * as R from '../engine/srs.js?v=20261210080226';
-import { app, num } from './ui.js?v=20261210080226';
+import * as S from '../engine/store.js?v=20261210175746';
+import * as R from '../engine/srs.js?v=20261210175746';
+import { app, num } from './ui.js?v=20261210175746';
 
 const pc = v => (v * 100).toFixed(1) + '%';
 /** A small table of the fit, before and after, on the cards it fitted on and the ones held back. */
@@ -20,7 +20,7 @@ function fitTable(r) {
 export async function runFit({ $, s, out, msg, fitText }) {
   const go = $('#fit-go'); go.disabled = true; out.innerHTML = '<p>Replaying your reviews… <progress id="fit-p" max="1" value="0"></progress></p>';
   try {
-    const Fit = await import('../engine/fit.js?v=20261210080226');
+    const Fit = await import('../engine/fit.js?v=20261210175746');
     const sched = await R.fsrsScheduler(+s.retention || 0.9), defaults = await R.fsrsDefaults();
     const r = await Fit.fit({ sched, defaults, cards: S.state.cards, onProgress: f => { const p = app.querySelector('#fit-p'); if (p) p.value = f; } });
     if (r.reason === 'few') {

@@ -4,7 +4,7 @@
 //
 // Before progress is upgraded to a newer format, the old copy is kept here too, so Settings can offer
 // "Undo the upgrade" for 30 days.
-import { manifest } from './course.js?v=20261210080226';
+import { manifest } from './course.js?v=20261210175746';
 export const LEGACY_KEY = manifest.storage.legacyKey;
 export const KEEP_DAYS = 30;
 const DB = manifest.storage.db, STORE = 'kv';

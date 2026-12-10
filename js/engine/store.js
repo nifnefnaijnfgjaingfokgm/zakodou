@@ -1,9 +1,9 @@
 // Data loading, saved progress (see storage.js and items.js) and flashcard scheduling (see srs.js).
-import * as R from './srs.js?v=20261210080226';
-import * as Disk from './storage.js?v=20261210080226';
-import * as Log from './log.js?v=20261210080226';
-import * as I from './items.js?v=20261210080226';
-import { C, manifest } from './course.js?v=20261210080226';
+import * as R from './srs.js?v=20261210175746';
+import * as Disk from './storage.js?v=20261210175746';
+import * as Log from './log.js?v=20261210175746';
+import * as I from './items.js?v=20261210175746';
+import { C, manifest } from './course.js?v=20261210175746';
 const { grammarBy, loadGrammar, KANA, kanaBy } = C;
 const DEFAULTS = { newPerDay: 20, retention: 0.9, writing: true, level: manifest.levels[0], set: null, studySet: null, studySets: null, furigana: 'auto', v: 2 };
 /** The course's levels, easiest first (course.json). */
@@ -360,6 +360,18 @@ const KANJI_G = /[㐀-鿿豈-﫿]/g;
 export const kanaOf = item => kanaBy.get(I.parseItem(item).key);
 const kanjiReady = c => isLearned(c) || state.cards['r:' + c]?.type === 2;
 export const wordReady = w => [...w.k].every(kanjiReady);
+/**
+ * The level a word belongs to in the placement tests: the harder of its own level and its hardest kanji's level.
+ * The word and kanji lists are separate estimates, so many words are listed below their kanji (会社 is an N5 word, but
+ * 会 and 社 are N4 kanji; 講義 is N4, its kanji N2 and N1). A test section for a level must only show that level's
+ * kanji, so such a word is tested with the harder level instead. null for a word with a kanji outside the lists.
+ * Both placement tests (kanji, #/placement, and vocabulary, #/words/test) use this, so they can't drift apart.
+ */
+export function placeLevel(w) {
+  let i = ORDER.indexOf(w.l); if (i < 0) return null;
+  for (const c of w.k || '') { const k = data.by.get(c), j = ORDER.indexOf(k?.lv); if (j < 0) return null; if (j > i) i = j; }
+  return ORDER[i];
+}
 /** 'new', 'learning' or 'known' (an interval of 3 weeks or more), for any item's reading card. */
 export function itemStatus(item) {
   const p = I.parseItem(item); if (p.type === 'kanji') return status(item);

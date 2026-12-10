@@ -2,10 +2,10 @@
 // four choices isn't enough: 4 kanji meanings (choose), 4 word readings (choose, with near-miss readings such as a
 // missing long vowel or small っ) and 4 word readings typed in. A level counts as passed at 9 of 12; the test stops
 // at the first level that isn't. The result suggests where to start, and can mark the passed levels' kanji as known.
-import * as S from '../engine/store.js?v=20261210080226';
-import * as Log from '../engine/log.js?v=20261210080226';
-import { app, ctx, esc } from './ui.js?v=20261210080226';
-import { C as Co } from '../engine/course.js?v=20261210080226';
+import * as S from '../engine/store.js?v=20261210175746';
+import * as Log from '../engine/log.js?v=20261210175746';
+import { app, ctx, esc } from './ui.js?v=20261210175746';
+import { C as Co } from '../engine/course.js?v=20261210175746';
 
 const PER = 12, PASS = 9;
 const pick = (a, n) => S.shuffle(a).slice(0, n);
@@ -31,10 +31,9 @@ export const nearMisses = r => Co.nearMisses(r);
 
 /** Words to test at a level: written with kanji, read in hiragana, among the more common two thirds of the level.
  *  The word and kanji lists are separate estimates, so many words are listed below their kanji (講義 is an N4 word,
- *  but its kanji are N2 and N1): only words whose kanji are all at or below the level are used. */
-const kanjiAtMost = (w, lv) => [...w.k].every(c => S.ORDER.indexOf(S.data.by.get(c)?.lv) <= S.ORDER.indexOf(lv) && S.data.by.has(c));
-function levelWords(lv) {
-  const ws = S.data.words.filter(w => w.l === lv && w.k && /^[ぁ-ゖー]+$/.test(w.r) && w.w !== w.r && kanjiAtMost(w, lv));
+ *  but its kanji are N2 and N1): only words whose kanji are all at or below the level are used (S.placeLevel). */
+export function levelWords(lv) {
+  const ws = S.data.words.filter(w => w.l === lv && w.k && /^[ぁ-ゖー]+$/.test(w.r) && w.w !== w.r && S.placeLevel(w) === lv);
   return ws.slice(0, Math.max(12, Math.ceil(ws.length * 2 / 3)));
 }
 

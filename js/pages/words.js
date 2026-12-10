@@ -3,14 +3,18 @@
 // in engine/store.js). The page shows each level's progress and when, at your pace, you'd finish it.
 // The test estimates how many words you know: at each level it samples words from three frequency bands, asks whether
 // you know each, and checks every "yes" with a meaning question, so guessing doesn't inflate the estimate.
-import * as S from '../engine/store.js?v=20261210080226';
-import * as Log from '../engine/log.js?v=20261210080226';
-import * as Fc from '../engine/forecast.js?v=20261210080226';
-import { app, ctx, esc, num } from './ui.js?v=20261210080226';
+import * as S from '../engine/store.js?v=20261210175746';
+import * as Log from '../engine/log.js?v=20261210175746';
+import * as Fc from '../engine/forecast.js?v=20261210175746';
+import { app, ctx, esc, num } from './ui.js?v=20261210175746';
 
 const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '–';
 const wordsOf = lv => S.data.words.filter(w => w.l === lv).sort((a, b) => a.n - b.n);
 const idOf = w => 'r:word:' + w.i;
+/** The words a level's section of the test uses: those whose placement level (S.placeLevel: the harder of the word's
+ *  level and its kanji's) is this level, so the N5 section shows only N5 kanji. A word listed lower than its kanji is
+ *  tested with the harder level, so every word still counts once. The more common words of lower lists come first. */
+const testWords = lv => S.data.words.filter(w => w.g?.length && S.placeLevel(w) === lv).sort((a, b) => S.ORDER.indexOf(a.l) - S.ORDER.indexOf(b.l) || a.n - b.n);
 
 export async function wordsPage(arg) {
   const me = ctx.token;
@@ -77,7 +81,7 @@ function page() {
 const PER_BAND = 5, BANDS = 3;
 const shuffle = a => S.shuffle(a);
 function sample(lv) {
-  const ws = wordsOf(lv).filter(w => w.g?.length), n = ws.length, qs = [];
+  const ws = testWords(lv), n = ws.length, qs = [];
   for (let b = 0; b < BANDS; b++) {
     const band = ws.slice(Math.floor(b * n / BANDS), Math.floor((b + 1) * n / BANDS));
     for (const w of shuffle(band).slice(0, PER_BAND)) qs.push({ w, band: b, size: band.length, from: Math.floor(b * n / BANDS) });
@@ -86,7 +90,7 @@ function sample(lv) {
 }
 /** Four meanings: the word's and three of other words of the level that don't share a gloss with it. */
 function choices(w, lv) {
-  const mine = new Set(w.g), pool = shuffle(wordsOf(lv).filter(x => x !== w && x.g?.length && !x.g.some(g => mine.has(g))));
+  const mine = new Set(w.g), pool = shuffle(testWords(lv).filter(x => x !== w && !x.g.some(g => mine.has(g))));
   const out = [w.g.slice(0, 2).join('; ')];
   for (const x of pool) { const t = x.g.slice(0, 2).join('; '); if (!out.includes(t)) out.push(t); if (out.length === 4) break; }
   return { right: out[0], opts: shuffle(out) };
@@ -132,7 +136,7 @@ function test() {
     // (a cautious range: band errors aren't all in the same direction). Levels not reached count as unknown.
     let size = 0, low = 0, high = 0;
     const rows = results.map(r => {
-      const ws = wordsOf(r.lv).filter(w => w.g?.length), n = ws.length;
+      const ws = testWords(r.lv), n = ws.length;
       let est = 0, lo = 0, hi = 0;
       r.bands.forEach(([a, k], b) => { const bandN = Math.floor((b + 1) * n / BANDS) - Math.floor(b * n / BANDS), [l, h] = Fc.wilson(k, a); est += bandN * k / a; lo += bandN * l; hi += bandN * h; });
       size += est; low += lo; high += hi;
@@ -141,7 +145,7 @@ function test() {
     const said = results.reduce((a, r) => a + r.said, 0), missed = results.reduce((a, r) => a + r.missed, 0);
     // Bands where every sampled word was known: the course can skip them.
     const sure = []; for (const r of results) r.bands.forEach(([a, k], b) => { if (a && k === a) sure.push([r.lv, b]); });
-    const sureWords = sure.flatMap(([lv, b]) => { const ws = wordsOf(lv).filter(w => w.g?.length), n = ws.length; return ws.slice(Math.floor(b * n / BANDS), Math.floor((b + 1) * n / BANDS)); })
+    const sureWords = sure.flatMap(([lv, b]) => { const ws = testWords(lv), n = ws.length; return ws.slice(Math.floor(b * n / BANDS), Math.floor((b + 1) * n / BANDS)); })
       .filter(w => S.itemStatus('word:' + w.i) === 'new');
     const startAt = rows.find(r => r.est / r.n < 0.8)?.lv || levels.at(-1);
     S.state.settings.vocabTest = { at: Date.now(), size: Math.round(size), low: Math.round(low), high: Math.round(high), by: rows.map(r => [r.lv, Math.round(r.est)]) }; S.save();
@@ -150,6 +154,7 @@ function test() {
       <p>Of the JLPT words tested, you likely know between ${num(Math.round(low))} and ${num(Math.round(high))}. ${results.length < levels.length ? `It stopped at ${results.at(-1).lv}, where you knew under half; harder levels count as unknown.` : 'You reached every level.'}</p>
       <div class="pl-res-wrap"><table class="pl-res"><tr><th>Level</th><th>Estimate</th>${band.map(b => `<th>${b}</th>`).join('')}</tr>
         ${rows.map(r => `<tr><td>${r.lv}</td><td><b>${num(Math.round(r.est))}</b> of ${num(r.n)}</td>${r.bands.map(([a, k]) => `<td>${k} of ${a}</td>`).join('')}</tr>`).join('')}</table></div>
+      <p class="small muted">Each level's section uses only that level's kanji: a word listed at a lower level than its kanji (会社 is an N5 word with N4 kanji) is tested, and counted, with the harder level.</p>
       ${said ? `<p class="small muted">You said yes to ${said} words and picked the right meaning for ${said - missed}${missed ? `; the other ${missed} count as not known` : ''}.</p>` : ''}
       <div class="row">${sureWords.length ? `<button class="btn primary" id="vt-know">Mark ${num(sureWords.length)} words as known</button>` : ''}
         <button class="btn" id="vt-course">Start the course at ${startAt}</button><a class="btn" href="#/words">Back to the course</a></div>

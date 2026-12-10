@@ -1,12 +1,12 @@
 // Insights (#/insights): what your mistakes have in common, worked out from the answer log once there is enough of
 // it. The statistics are in engine/insights.js; this page says what each item is (for Japanese: its kanji, their
 // parts, how they're read, the sounds and the word class) and shows the results.
-import * as S from '../engine/store.js?v=20261210080226';
-import * as Log from '../engine/log.js?v=20261210080226';
-import * as I from '../engine/insights.js?v=20261210080226';
-import { C as Co, insightsHelpers } from '../engine/course.js?v=20261210080226';
-import { app, ctx, esc, num, link } from './ui.js?v=20261210080226';
-import { KIND } from './report.js?v=20261210080226';
+import * as S from '../engine/store.js?v=20261210175746';
+import * as Log from '../engine/log.js?v=20261210175746';
+import * as I from '../engine/insights.js?v=20261210175746';
+import { C as Co, insightsHelpers } from '../engine/course.js?v=20261210175746';
+import { app, ctx, esc, num, link } from './ui.js?v=20261210175746';
+import { KIND } from './report.js?v=20261210175746';
 
 const pc = v => Math.round(v * 100) + '%';
 const FAMILY = { part: 'Kanji parts', kanji: 'Kanji in words', reading: 'Kinds of reading', kread: 'Particular readings', sound: 'Sounds', pos: 'Word classes', level: 'Levels', kana: 'Kana', time: 'Time of day', session: 'Long sessions' };

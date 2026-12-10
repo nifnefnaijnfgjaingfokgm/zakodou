@@ -6,7 +6,7 @@
 //   2. Replays each card through FSRS-7 and, before every review after the first, asks the model how likely you were
 //      to remember (its retrievability). Again counts as forgotten; Hard, Good and Easy as remembered.
 //   3. Scores a set of weights by log loss (how surprised the model was by what you actually did), plus a small pull
-//      towards the default weights, so a few hundred reviews can't drag the model somewhere silly.
+//      toward the default weights, so a few hundred reviews can't drag the model somewhere silly.
 //   4. Searches the 34 weights one at a time (pattern search with shrinking steps), within FSRS-7's own bounds.
 //   5. Checks that fitting helps by cross-validation: five times, it fits on four fifths of the cards and tests on the
 //      fifth it didn't see (split by a hash of the card, so the same way every time). The new weights, fitted on all

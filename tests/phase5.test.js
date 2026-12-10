@@ -1,10 +1,10 @@
 // Pitch tracking and scoring (engine/pitch.js), Insights statistics (engine/insights.js), forecasts
 // (engine/forecast.js) and the answer log (engine/log.js), on synthetic data with known answers.
-import { test, eq, ok } from './t.js?v=20261210080226';
-import * as P from '../js/engine/pitch.js?v=20261210080226';
-import * as I from '../js/engine/insights.js?v=20261210080226';
-import * as Fc from '../js/engine/forecast.js?v=20261210080226';
-import * as Log from '../js/engine/log.js?v=20261210080226';
+import { test, eq, ok } from './t.js?v=20261210175746';
+import * as P from '../js/engine/pitch.js?v=20261210175746';
+import * as I from '../js/engine/insights.js?v=20261210175746';
+import * as Fc from '../js/engine/forecast.js?v=20261210175746';
+import * as Log from '../js/engine/log.js?v=20261210175746';
 
 const RATE = 16000;
 const frames = (hz, n) => Array(n).fill(hz);
@@ -125,4 +125,35 @@ test('log: adds, reads back, drops and counts mistakes', async () => {
   ok(Log.wrong([0, 'p', 'pitch', 40]) && !Log.wrong([0, 'p', 'pitch', 70]), 'pitch under 50 is a miss');
   Log.drop(e); eq((await Log.all()).length, 1, 'dropped on undo');
   await Log.clear();
+});
+
+// Placement levels on the real data. The kanji placement test once showed N5 learners words with harder kanji
+// (fixed Dec 9); the vocabulary test, added later, brought it back. Both now use S.placeLevel; this checks it on every
+// JLPT word, so a level's section can only show that level's kanji.
+import * as St from '../js/engine/store.js?v=20261210175746';
+test('placement: every word is tested at a level that covers all its kanji (real data)', async () => {
+  const get = p => fetch(new URL('../data/' + p, import.meta.url)).then(r => r.json());
+  const idx = await Promise.all(St.ORDER.map(l => get(`${l}/index.json`)));
+  const words = (await Promise.all(St.ORDER.map(l => get(`words/${l}.json`)))).flat();
+  const saved = St.data.by;
+  St.data.by = new Map(idx.flatMap((d, i) => d.kanji.map(k => [k.c, { ...k, lv: St.ORDER[i] }])));
+  try {
+    const at = c => St.ORDER.indexOf(St.data.by.get(c)?.lv);
+    let n = 0, moved = 0;
+    for (const w of words) {
+      const lv = St.placeLevel(w); if (!lv) continue; n++;
+      const i = St.ORDER.indexOf(lv);
+      ok(i >= St.ORDER.indexOf(w.l), `${w.w}: never easier than its own level`);
+      for (const c of w.k || '') ok(at(c) <= i, `${w.w} (${w.l}) is placed at ${lv}, but ${c} is ${St.data.by.get(c)?.lv}`);
+      if (lv !== w.l) moved++;
+    }
+    ok(n > words.length * 0.95, `almost every word gets a level (${n} of ${words.length})`);
+    ok(moved > 0, 'some words move up to their kanji');
+    const n5 = words.filter(w => St.placeLevel(w) === 'N5');
+    ok(n5.length >= 200, `the N5 section still has plenty of words (${n5.length})`);
+    ok(n5.every(w => [...(w.k || '')].every(c => St.data.by.get(c)?.lv === 'N5')), 'the N5 section has only N5 kanji');
+    const kaisha = words.find(w => w.w === '会社' && w.l === 'N5');
+    if (kaisha && St.data.by.get('社')?.lv === 'N4') eq(St.placeLevel(kaisha), 'N4', '会社 is tested with N4');
+    eq(St.placeLevel({ w: '薔薇', k: '薔薇', l: 'N1' }), null, 'a kanji outside the lists: not tested');
+  } finally { St.data.by = saved; }
 });

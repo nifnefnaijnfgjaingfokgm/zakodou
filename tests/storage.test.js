@@ -1,8 +1,8 @@
 // IndexedDB storage (browser only): moving an old localStorage save over, backups, and the 30-day limit.
 // Uses its own database and a test key, so real progress is never touched.
-import { test, eq, ok } from './t.js?v=20261210080226';
-import * as D from '../js/engine/storage.js?v=20261210080226';
-import * as Log from '../js/engine/log.js?v=20261210080226';
+import { test, eq, ok } from './t.js?v=20261210175746';
+import * as D from '../js/engine/storage.js?v=20261210175746';
+import * as Log from '../js/engine/log.js?v=20261210175746';
 
 const DB = 'zakodou-test';
 // Earlier tests' answers are written to the log on a timer; write them now, so it can't open the test database mid-test.

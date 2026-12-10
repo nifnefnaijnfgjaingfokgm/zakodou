@@ -9,7 +9,7 @@
 //
 // Why each step: YIN gives a confidence with every estimate, so breathy or noisy frames can be dropped rather than
 // drawn as spikes. Octave errors (the estimate jumping to double or half the true pitch for a frame or two) are the
-// commonest failure of any pitch tracker; they're pulled back towards the running median. The median filter removes
+// commonest failure of any pitch tracker; they're pulled back toward the running median. The median filter removes
 // single-frame outliers without rounding off real steps, and the final smoothing (a short Gaussian, ~35 ms) takes
 // out the jitter that's left. Short unvoiced gaps (most consonants: か, た, さ…) are bridged in log-frequency so a word
 // reads as one line; longer gaps (pauses) stay gaps.

@@ -27,7 +27,7 @@ export function bh(tests, q = FDR) {
   return tests;
 }
 
-/** Answers to analyse: { t, id, kind, wrong, ms, given, want, x } from log entries. wrong(e) decides a miss. */
+/** Answers to analyze: { t, id, kind, wrong, ms, given, want, x } from log entries. wrong(e) decides a miss. */
 export function prepare(entries, wrong) {
   const out = [];
   for (const e of entries) {
@@ -43,7 +43,7 @@ export function readiness(answers) {
   const days = new Set(answers.map(a => Math.floor(a.t / DAY))).size;
   return { n: answers.length, days, ready: answers.length >= MIN_ANSWERS && days >= MIN_DAYS };
 }
-/** Your miss rate for each kind of answer (smoothed a little towards the overall rate, so rare kinds aren't 0 or 1). */
+/** Your miss rate for each kind of answer (smoothed a little toward the overall rate, so rare kinds aren't 0 or 1). */
 export function baseRates(answers) {
   const all = answers.filter(a => a.wrong).length / Math.max(1, answers.length), by = new Map();
   for (const a of answers) { const b = by.get(a.kind) || [0, 0]; b[0]++; if (a.wrong) b[1]++; by.set(a.kind, b); }
