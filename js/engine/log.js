@@ -10,7 +10,7 @@
 //   extra     an object: st = card state before (0 new, 1 learning, 2 review, 3 relearning), el = days since the
 //             last review, q = question type, and so on
 // The log keeps the most recent MAX entries (older ones are dropped, 10% at a time); a backup file includes it.
-import * as Disk from './storage.js?v=20261210175746';
+import * as Disk from './storage.js?v=20261210181840';
 
 export const MAX = 30000, MAX_LOCAL = 8000;
 const KEY = 'log', clip = (s, n = 60) => s == null ? undefined : String(s).slice(0, n);

@@ -1,10 +1,10 @@
 // The weekly report (#/report): the last 7 days next to the 7 before, true retention, finish forecasts, reading and
 // listening, the week's mistakes, and how much of a text you chose you can read (measured again whenever you like).
 // Everything comes from your cards' review lists, the day totals and the answer log, on this device.
-import * as S from '../engine/store.js?v=20261210175746';
-import * as Log from '../engine/log.js?v=20261210175746';
-import * as Fc from '../engine/forecast.js?v=20261210175746';
-import { app, ctx, esc, num } from './ui.js?v=20261210175746';
+import * as S from '../engine/store.js?v=20261210181840';
+import * as Log from '../engine/log.js?v=20261210181840';
+import * as Fc from '../engine/forecast.js?v=20261210181840';
+import { app, ctx, esc, num } from './ui.js?v=20261210181840';
 
 const DAY = Fc.DAY, pc = v => v == null ? '–' : Math.round(v * 100) + '%';
 const mins = ms => ms >= 36e5 ? `${(ms / 36e5).toFixed(1)} h` : `${Math.round(ms / 6e4)} min`;
@@ -86,7 +86,7 @@ export const KIND = { r: 'reading cards', w: 'writing cards', l: 'listening card
 /** The benchmark text: pick one, measure the share of its words you know, and see it change over time. */
 async function bench() {
   const box = app.querySelector('#rp-bench'), me = ctx.token; if (!box) return;
-  const R = await import('./read.js?v=20261210175746'), list = await R.textList(); if (me !== ctx.token) return;
+  const R = await import('./read.js?v=20261210181840'), list = await R.textList(); if (me !== ctx.token) return;
   const id = S.state.settings.benchText, snaps = Object.entries(S.state.bench || {}).filter(([, v]) => v.id === id).sort((a, b) => a[0] < b[0] ? -1 : 1);
   const t = list.find(x => x.id === id);
   box.innerHTML = `<h2>A text you want to read</h2><p class="small muted">Pick something you'd like to be able to read: a graded text, or one of your own (add it in the <a href="#/read">reader</a>). Measuring it now and then shows how much more of it you can read, counted the reader's way (words you know, not counting particles).</p>

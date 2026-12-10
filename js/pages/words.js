@@ -3,10 +3,10 @@
 // in engine/store.js). The page shows each level's progress and when, at your pace, you'd finish it.
 // The test estimates how many words you know: at each level it samples words from three frequency bands, asks whether
 // you know each, and checks every "yes" with a meaning question, so guessing doesn't inflate the estimate.
-import * as S from '../engine/store.js?v=20261210175746';
-import * as Log from '../engine/log.js?v=20261210175746';
-import * as Fc from '../engine/forecast.js?v=20261210175746';
-import { app, ctx, esc, num } from './ui.js?v=20261210175746';
+import * as S from '../engine/store.js?v=20261210181840';
+import * as Log from '../engine/log.js?v=20261210181840';
+import * as Fc from '../engine/forecast.js?v=20261210181840';
+import { app, ctx, esc, num } from './ui.js?v=20261210181840';
 
 const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '–';
 const wordsOf = lv => S.data.words.filter(w => w.l === lv).sort((a, b) => a.n - b.n);

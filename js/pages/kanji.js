@@ -1,24 +1,24 @@
 // Moved from app.js. A kanji's page.
-import * as S from '../engine/store.js?v=20261210175746';
-import * as D from '../engine/draw.js?v=20261210175746';
-import * as G from '../engine/games.js?v=20261210175746';
-import * as M from '../engine/match.js?v=20261210175746';
-import * as H from '../engine/handwrite.js?v=20261210175746';
-import * as R from '../engine/srs.js?v=20261210175746';
-import * as Acc from '../engine/account.js?v=20261210175746';
-import * as F from '../engine/fish.js?v=20261210175746';
-import * as Sim from '../engine/similar.js?v=20261210175746';
-import * as Pf from '../engine/prefs.js?v=20261210175746';
-import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261210175746';
-import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261210175746';
-import { browse, searchPage, search } from './browse.js?v=20261210175746';
-import { drawPage } from './writing.js?v=20261210175746';
-import { quiz, makeQuestion } from './quiz.js?v=20261210175746';
-import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261210175746';
-import { sets, pickMode, myListCard } from './sets.js?v=20261210175746';
-import { progress } from './progress.js?v=20261210175746';
-import { GAMES, gamesHub } from './hub.js?v=20261210175746';
-import { FB_TYPES, feedbackPage } from './feedback.js?v=20261210175746';
+import * as S from '../engine/store.js?v=20261210181840';
+import * as D from '../engine/draw.js?v=20261210181840';
+import * as G from '../engine/games.js?v=20261210181840';
+import * as M from '../engine/match.js?v=20261210181840';
+import * as H from '../engine/handwrite.js?v=20261210181840';
+import * as R from '../engine/srs.js?v=20261210181840';
+import * as Acc from '../engine/account.js?v=20261210181840';
+import * as F from '../engine/fish.js?v=20261210181840';
+import * as Sim from '../engine/similar.js?v=20261210181840';
+import * as Pf from '../engine/prefs.js?v=20261210181840';
+import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261210181840';
+import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261210181840';
+import { browse, searchPage, search } from './browse.js?v=20261210181840';
+import { drawPage } from './writing.js?v=20261210181840';
+import { quiz, makeQuestion } from './quiz.js?v=20261210181840';
+import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261210181840';
+import { sets, pickMode, myListCard } from './sets.js?v=20261210181840';
+import { progress } from './progress.js?v=20261210181840';
+import { GAMES, gamesHub } from './hub.js?v=20261210181840';
+import { FB_TYPES, feedbackPage } from './feedback.js?v=20261210181840';
 export function historyCard(c) {
   const h = S.historyOf(c), rc = S.state.cards['r:' + c], wc = S.state.cards['w:' + c];
   const cardLine = (card, what) => !card ? '' : card.susp ? `<li>${what}: <b>suspended</b></li>` : !card.type ? (card.flag ? `<li>${what}: not started, ${S.FLAGS[card.flag][0].toLowerCase()} flag</li>` : '')

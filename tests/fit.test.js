@@ -1,7 +1,7 @@
 // Fitting FSRS to a learner's own reviews (js/engine/fit.js), on a simulated learner.
-import { test, eq, ok } from './t.js?v=20261210175746';
-import * as R from '../js/engine/srs.js?v=20261210175746';
-import * as Fit from '../js/engine/fit.js?v=20261210175746';
+import { test, eq, ok } from './t.js?v=20261210181840';
+import * as R from '../js/engine/srs.js?v=20261210181840';
+import * as Fit from '../js/engine/fit.js?v=20261210181840';
 
 /** Reviews of a learner who remembers by FSRS-7 with weights w: random gaps, grade 1 when forgotten, else 3. */
 async function simulate(w, nCards = 160, perCard = 6, seed = 7) {

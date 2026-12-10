@@ -1,10 +1,10 @@
 // Pitch tracking and scoring (engine/pitch.js), Insights statistics (engine/insights.js), forecasts
 // (engine/forecast.js) and the answer log (engine/log.js), on synthetic data with known answers.
-import { test, eq, ok } from './t.js?v=20261210175746';
-import * as P from '../js/engine/pitch.js?v=20261210175746';
-import * as I from '../js/engine/insights.js?v=20261210175746';
-import * as Fc from '../js/engine/forecast.js?v=20261210175746';
-import * as Log from '../js/engine/log.js?v=20261210175746';
+import { test, eq, ok } from './t.js?v=20261210181840';
+import * as P from '../js/engine/pitch.js?v=20261210181840';
+import * as I from '../js/engine/insights.js?v=20261210181840';
+import * as Fc from '../js/engine/forecast.js?v=20261210181840';
+import * as Log from '../js/engine/log.js?v=20261210181840';
 
 const RATE = 16000;
 const frames = (hz, n) => Array(n).fill(hz);
@@ -130,7 +130,7 @@ test('log: adds, reads back, drops and counts mistakes', async () => {
 // Placement levels on the real data. The kanji placement test once showed N5 learners words with harder kanji
 // (fixed Dec 9); the vocabulary test, added later, brought it back. Both now use S.placeLevel; this checks it on every
 // JLPT word, so a level's section can only show that level's kanji.
-import * as St from '../js/engine/store.js?v=20261210175746';
+import * as St from '../js/engine/store.js?v=20261210181840';
 test('placement: every word is tested at a level that covers all its kanji (real data)', async () => {
   const get = async p => { const u = new URL('../data/' + p, import.meta.url); // Node reads the file, a browser fetches it
     return u.protocol === 'file:' ? JSON.parse((await import('node:fs')).readFileSync(u, 'utf8')) : (await fetch(u)).json(); };

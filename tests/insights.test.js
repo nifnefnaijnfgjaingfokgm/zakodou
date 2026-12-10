@@ -1,8 +1,8 @@
 // Insights statistics (engine/insights.js) on simulated learners whose items differ in difficulty, as real ones do.
 // The answers to the same item are not independent evidence; these tests check that hard items alone don't produce
 // "patterns", that real ones are still found, and the newer measures (overlap, overcome, time of day, slow passes).
-import { test, eq, ok } from './t.js?v=20261210175746';
-import * as I from '../js/engine/insights.js?v=20261210175746';
+import { test, eq, ok } from './t.js?v=20261210181840';
+import * as I from '../js/engine/insights.js?v=20261210181840';
 
 const rng = seed => { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 const normal = r => { let u = 0; for (let k = 0; k < 6; k++) u += r(); return (u - 3) / Math.sqrt(0.5); };
