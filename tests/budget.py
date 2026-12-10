@@ -30,9 +30,13 @@ def static_imports(js, seen):
 def main():
     html = SITE / 'index.html'
     mods = set(); static_imports((SITE / 'js' / 'app.js').resolve(), mods)
+    # The course's module and manifest load before the first page too (js/engine/course.js).
+    import json
+    cdir = (re.search(r'<meta name="course" content="([^"]+)"', html.read_text(encoding='utf8')) or [None, 'course/ja/'])[1]
+    static_imports((SITE / cdir / json.loads((SITE / cdir / 'course.json').read_text(encoding='utf8'))['module']).resolve(), mods)
     scripts = [SITE / s for s in re.findall(r'<script src="([^"?]+)', html.read_text(encoding='utf8'))]
     code = [html, SITE / 'style.css', *scripts, *sorted(mods)]
-    data = [SITE / 'data' / 'levels.json', SITE / 'data' / 'words' / 'N5.json', *sorted((SITE / 'data').glob('*/index.json'))]
+    data = [SITE / cdir / 'course.json', SITE / 'data' / 'levels.json', SITE / 'data' / 'words' / 'N5.json', *sorted((SITE / 'data').glob('*/index.json'))]
     sizes = {'code (HTML, CSS, JavaScript)': sum(map(gz, code)), 'data loaded at start': sum(map(gz, data))}
     sizes['first visit in total'] = sum(sizes.values())
     sizes['words for N4 to N1 (loaded after the first page)'] = sum(gz(SITE / 'data' / 'words' / f'{lv}.json') for lv in ('N4', 'N3', 'N2', 'N1'))

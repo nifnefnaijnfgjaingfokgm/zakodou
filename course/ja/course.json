@@ -1,0 +1,31 @@
+{
+  "id": "ja",
+  "name": "Zakodou",
+  "native": "雑魚道",
+  "title": "Zakodou · JLPT kanji",
+  "lang": "ja",
+  "voice": "ja-JP",
+  "levels": ["N5", "N4", "N3", "N2", "N1"],
+  "levelNames": { "N5": "Beginner", "N4": "Elementary", "N3": "Intermediate", "N2": "Upper intermediate", "N1": "Advanced" },
+  "levelSystem": "JLPT",
+  "items": ["kana", "kanji", "word", "grammar", "text"],
+  "script": "cjk",
+  "characterName": "kanji",
+  "data": "data/",
+  "module": "index.js",
+  "tokenizer": "reader.js",
+  "library": "library.js",
+  "insights": "readings.js",
+  "mascot": "fish",
+  "theme": "system",
+  "storage": { "db": "zakodou", "legacyKey": "fude.v1", "prefix": "zakodou.", "cache": "zakodou" },
+  "account": {
+    "flag": "fude.account",
+    "firebase": { "apiKey": "AIzaSyDBauaZ-_U0nVcuYmm3VpzoFA1dP6n2cjQ", "authDomain": "fude-kanji.firebaseapp.com", "projectId": "fude-kanji",
+      "storageBucket": "fude-kanji.firebasestorage.app", "messagingSenderId": "329864065465", "appId": "1:329864065465:web:fbed9e51529a14212e4668" }
+  },
+  "pageTitles": { "learn": "学ぶ", "practice": "練習", "": "勉強", "study": "勉強", "quiz": "クイズ", "games": "ゲーム", "match": "マッチング", "memory": "神経衰弱",
+    "wordsearch": "言葉探し", "crossword": "クロスワード", "swim": "泳いで食べよう", "fishing": "釣り", "chase": "サメから逃げろ", "challenge": "挑戦", "draw": "書き取り",
+    "browse": "漢字一覧", "sets": "学習セット", "progress": "進歩", "settings": "設定", "account": "アカウント", "feedback": "ご意見", "kana": "かな", "read": "読む",
+    "grammar": "文法", "shadow": "シャドーイング", "placement": "実力テスト", "about": "出典", "search": "検索", "insights": "分析", "words": "語彙", "report": "週報" }
+}

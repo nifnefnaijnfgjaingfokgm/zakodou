@@ -4,26 +4,30 @@
 //
 // Before progress is upgraded to a newer format, the old copy is kept here too, so Settings can offer
 // "Undo the upgrade" for 30 days.
-export const LEGACY_KEY = 'fude.v1';
+import { manifest } from './course.js?v=20261210080226';
+export const LEGACY_KEY = manifest.storage.legacyKey;
 export const KEEP_DAYS = 30;
-const DB = 'zakodou', STORE = 'kv';
+const DB = manifest.storage.db, STORE = 'kv';
 let name = DB, dbp = null, where = null;
 
 /** Use another database (tests). */
-export function useDatabase(n) { name = n; dbp = null; where = null; }
+export function useDatabase(n) { dbp?.then(db => db.close(), () => {}); name = n; dbp = null; where = null; }
 /** Keep progress in memory only, so tests never touch real saved progress. */
 let memory = null;
 export function useMemory() { where = 'memory'; memory = { progress: null }; }
 
 function open() {
-  return dbp ??= new Promise((ok, fail) => {
+  if (dbp) return dbp;
+  const mine = dbp = new Promise((ok, fail) => {
     if (typeof indexedDB === 'undefined') return fail(new Error('No IndexedDB'));
     const r = indexedDB.open(name, 1);
     r.onupgradeneeded = () => r.result.createObjectStore(STORE);
-    r.onsuccess = () => ok(r.result);
+    // Let go when the database is being deleted or upgraded elsewhere (another tab, or a test wiping it).
+    r.onsuccess = () => { const db = r.result; db.onversionchange = () => { db.close(); if (dbp === mine) dbp = null; }; ok(db); };
     r.onerror = () => fail(r.error);
     r.onblocked = () => fail(new Error('IndexedDB is blocked'));
-  }).catch(e => { dbp = null; throw e; });
+  }).catch(e => { if (dbp === mine) dbp = null; throw e; });
+  return mine;
 }
 function tx(mode, fn) {
   return open().then(db => new Promise((ok, fail) => {
@@ -82,7 +86,7 @@ export const whenSaved = () => writing || Promise.resolve();
 export const onFail = fn => { failed = fn; };
 
 /* ---------- The copy kept from before an upgrade ---------- */
-const lsBackupKey = 'zakodou.backup';
+const lsBackupKey = manifest.storage.prefix + 'backup';
 /** Keep raw (progress in its old format) before upgrading it from version `from`. An older backup is kept, not replaced. */
 export async function keepBackup(raw, from) {
   if (await getBackup()) return;
@@ -110,7 +114,7 @@ export async function tidy() {
   if (moved && Date.now() - moved >= KEEP_DAYS * 864e5) { try { localStorage.removeItem(LEGACY_KEY); } catch { /* ignore */ } await idbDel('movedAt').catch(() => {}); }
 }
 /* ---------- Other things kept on this device only (not synced): the reader's texts ---------- */
-const lsExtra = key => 'zakodou.' + key;
+const lsExtra = key => manifest.storage.prefix + key;
 /** A value kept under a name (JSON-able), or null. */
 export async function readExtra(key) {
   if (where === 'memory') return parse(memory['x:' + key]);
@@ -124,7 +128,7 @@ export async function writeExtra(key, value) {
   if (where === 'idb') return idbPut('x:' + key, text).then(() => true, () => false);
   try { localStorage.setItem(lsExtra(key), text); return true; } catch { return false; }
 }
-const EXTRAS = ['texts'];
+const EXTRAS = ['texts', 'log'];
 /** Erase everything this file keeps (tests, and "erase everything"). */
 export async function eraseAll() {
   if (where === 'memory') { memory = { progress: null }; return; }

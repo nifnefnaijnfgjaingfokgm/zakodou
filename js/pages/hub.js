@@ -1,33 +1,34 @@
 // Moved from app.js. The games hub.
-import * as S from '../store.js?v=20261209153212';
-import * as D from '../draw.js?v=20261209153212';
-import * as G from '../games.js?v=20261209153212';
-import * as M from '../match.js?v=20261209153212';
-import * as P from '../puzzles.js?v=20261209153212';
-import * as H from '../handwrite.js?v=20261209153212';
-import * as C from '../challenge.js?v=20261209153212';
-import * as R from '../srs.js?v=20261209153212';
-import * as Acc from '../account.js?v=20261209153212';
-import * as F from '../fish.js?v=20261209153212';
-import * as FG from '../fishgames.js?v=20261209153212';
-import * as Sim from '../similar.js?v=20261209153212';
-import * as Pf from '../prefs.js?v=20261209153212';
-import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261209153212';
-import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261209153212';
-import { historyCard, kanjiPage } from './kanji.js?v=20261209153212';
-import { browse, searchPage, search } from './browse.js?v=20261209153212';
-import { drawPage } from './writing.js?v=20261209153212';
-import { quiz, makeQuestion } from './quiz.js?v=20261209153212';
-import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261209153212';
-import { sets, pickMode, myListCard } from './sets.js?v=20261209153212';
-import { progress } from './progress.js?v=20261209153212';
-import { FB_TYPES, feedbackPage } from './feedback.js?v=20261209153212';
+import * as S from '../engine/store.js?v=20261210080226';
+import * as D from '../engine/draw.js?v=20261210080226';
+import * as G from '../engine/games.js?v=20261210080226';
+import * as M from '../engine/match.js?v=20261210080226';
+import * as P from '../engine/puzzles.js?v=20261210080226';
+import * as H from '../engine/handwrite.js?v=20261210080226';
+import * as C from '../engine/challenge.js?v=20261210080226';
+import * as R from '../engine/srs.js?v=20261210080226';
+import * as Acc from '../engine/account.js?v=20261210080226';
+import * as F from '../engine/fish.js?v=20261210080226';
+import * as FG from '../engine/fishgames.js?v=20261210080226';
+import * as Sim from '../engine/similar.js?v=20261210080226';
+import * as Pf from '../engine/prefs.js?v=20261210080226';
+import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261210080226';
+import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261210080226';
+import { historyCard, kanjiPage } from './kanji.js?v=20261210080226';
+import { browse, searchPage, search } from './browse.js?v=20261210080226';
+import { drawPage } from './writing.js?v=20261210080226';
+import { quiz, makeQuestion } from './quiz.js?v=20261210080226';
+import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261210080226';
+import { sets, pickMode, myListCard } from './sets.js?v=20261210080226';
+import { progress } from './progress.js?v=20261210080226';
+import { FB_TYPES, feedbackPage } from './feedback.js?v=20261210080226';
 /* ---------- Games hub ---------- */
 export const GAMES = [['challenge', '挑', 'Challenge', 'One kanji through random tests and games. Choose which ones, and how many stages.'], ['swim', '泳', 'Swim & Eat', 'Swim as a fish with a kanji on it and eat the food with its reading.'], ['fishing', '釣', 'Fishing', 'Hook the fish carrying the kanji that matches the clue.'], ['chase', '逃', 'Shark Chase', 'A shark is after you: eat the right readings to stay ahead. It speeds up!'], ['match', '合', 'Matching', 'Drag bouncing kanji onto their readings.'], ['memory', '記', 'Memory', 'Turn over cards two at a time to find pairs.'],
   ['wordsearch', '探', 'Word search', 'Drag a line across the grid to circle hidden words.'], ['crossword', '縦', 'Crossword', 'Type the readings of kanji words into the grid.']];
 /* ---------- Site sections: the menu has five, each with tabs for its pages ---------- */
 export const SECTIONS = {
-  learn: [['learn', 'Overview'], ['browse', 'Kanji'], ['sets', 'Study sets'], ['kana', 'Kana'], ['grammar', 'Grammar'], ['placement', 'Placement test']],
+  learn: [['learn', 'Overview'], ['browse', 'Kanji'], ['sets', 'Study sets'], ['words', 'Vocabulary'], ['kana', 'Kana'], ['grammar', 'Grammar'], ['placement', 'Placement test']],
+  progress: [['progress', 'Overview'], ['report', 'Weekly report'], ['insights', 'Insights']],
   read: [['read', 'Texts'], ['shadow', 'Shadowing']],
   practice: [['practice', 'Overview'], ['quiz', 'Quiz'], ['challenge', 'Challenge'], ['draw', 'Writing']],
 };
@@ -55,6 +56,7 @@ export function learnHub() {
   <div class="hubgrid">${[
     ['browse', '漢', 'Kanji', `All ${num(data.kanji.length)} JLPT kanji by level, with search by meaning, reading or parts.`],
     ['sets', '組', 'Study sets', `What your flashcards come from. Now: <b>${esc(S.setsLabel())}</b> (${p.known} of ${p.total} known).`],
+    ['words', '語', 'Vocabulary course', `The JLPT words level by level, most common first, with a placement test${S.vocabOn() ? `. On: <b>${esc(S.vocab().levels.join(', '))}</b>` : ''}.`],
     ['kana', 'か', 'Kana', 'Hiragana and katakana, with a starter course if you are new to Japanese.'],
     ['grammar', '文', 'Grammar', 'Short lessons from N5 to N1, with examples and tags for politeness and tone.'],
     ['placement', '測', 'Placement test', 'A few minutes of questions to find the level to start at.'],

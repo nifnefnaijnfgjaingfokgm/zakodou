@@ -1,10 +1,14 @@
 // Shadowing: hear a sentence (normal or slow), record yourself saying it, then play both and look at the
 // pitch of your voice. Loaded only when the page opens. The recording never leaves the device.
-// (The browser's speech voice can't be recorded, so only your own pitch line is drawn; compare by ear.)
-import * as S from '../store.js?v=20261209153212';
-import { GRAMMAR, plain, loadGrammar } from '../grammar.js?v=20261209153212';
-import { LIBRARY, loadLibrary } from '../library.js?v=20261209153212';
-import { app, esc } from './ui.js?v=20261209153212';
+// The browser's speech voice can't be recorded, so your pitch line is compared with the expected pattern (Tokyo
+// accent, from the dictionary) instead: engine/pitch.js tracks, cleans and scores it word by word.
+import * as P from '../engine/pitch.js?v=20261210080226';
+import * as Log from '../engine/log.js?v=20261210080226';
+import * as S from '../engine/store.js?v=20261210080226';
+import { app, esc } from './ui.js?v=20261210080226';
+import { C as Co, manifest, tokenizer, library } from '../engine/course.js?v=20261210080226';
+const { LIBRARY, loadLibrary } = await library();
+const { GRAMMAR, plain, loadGrammar } = Co;
 
 const sentencesOf = text => text.split(/(?<=[。！？])\s*|\n+/).map(x => x.replace(/^[「」\s]+|[「」\s]+$/g, '')).filter(x => x.length > 3);
 const SOURCES = {
@@ -18,7 +22,7 @@ const Recog = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 /* ---------- Pronunciation check: the browser's speech recognition, compared sound by sound ---------- */
 let dictP = null;
-const reader = () => dictP ??= Promise.all([import('../reader.js?v=20261209153212'), S.allWords()])
+const reader = () => dictP ??= Promise.all([tokenizer(), S.allWords()])
   .then(async ([Rd, w]) => ({ Rd, d: await Rd.loadDict(new Set(w.map(x => x.i))) })).catch(e => { dictP = null; throw e; });
 const hira = t => t.replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
 /** A sentence in kana, by the reader's dictionary: 毎朝走る → まいあさはしる. Punctuation and letters are dropped. */
@@ -34,19 +38,23 @@ const isHigh = (a, i) => a === 0 ? i > 0 : a === 1 ? i === 0 : i > 0 && i < a;
  * particles and the like after it stay high after a flat (heiban) word and low after a fall.
  */
 function sentencePitch({ Rd, d }, text) {
-  const out = []; let after = null;
+  const out = [], words = []; let after = null;
+  const word = (t, e, known) => { words.push({ t: t.t, e, known }); return words.length - 1; };
   for (const t of Rd.tokenize(d, text)) {
     const k = tokKana(Rd, t), mor = k.match(MORA) || [];
     if (!mor.length) { if (/[、。！？!?,.]/.test(t.t)) { out.push({ gap: true }); after = null; } continue; }
     const e = t.entry, gram = e && Rd.isGrammar(e);
     // です has its own fall (で high, す low) after a flat word; other particles just carry the pitch on.
-    if (gram && after === 'high' && /^でし?|^です/.test(k) && /^(です|だ)$/.test(e.w)) { mor.forEach((m, i) => out.push({ m, h: i === 0, dn: i === 0 })); after = 'low'; continue; }
-    if (gram && after) { mor.forEach(m => out.push({ m, h: after === 'high' })); continue; }
+    // Particles and です belong to the word before them: it's the particle that shows a flat word from one falling at its end.
+    const w = words.length - 1;
+    if (gram && after === 'high' && /^でし?|^です/.test(k) && /^(です|だ)$/.test(e.w)) { mor.forEach((m, i) => out.push({ m, h: i === 0, dn: i === 0, w })); words[w].t += t.t; after = 'low'; continue; }
+    if (gram && after) { mor.forEach(m => out.push({ m, h: after === 'high', w })); words[w].t += t.t; continue; }
     if (e && e.a != null && !gram && (t.t === e.w || t.t === t.base || !e.cls)) {
-      const a = e.a; mor.forEach((m, i) => out.push({ m, h: isHigh(a, i), up: i > 0 && isHigh(a, i) && !isHigh(a, i - 1), dn: a > 0 && i === a - 1 }));
+      const a = e.a, wi = word(t, e, true); mor.forEach((m, i) => out.push({ m, h: isHigh(a, i), up: i > 0 && isHigh(a, i) && !isHigh(a, i - 1), dn: a > 0 && i === a - 1, w: wi }));
       after = a === 0 ? 'high' : 'low';
-    } else { mor.forEach(m => out.push({ m, unk: true })); after = null; }
+    } else { const wi = word(t, e, false); mor.forEach(m => out.push({ m, unk: true, w: wi })); after = null; }
   }
+  out.words = words;
   return out;
 }
 const pitchHtml = ms => `<span class="pitch sh-pline" lang="ja" role="img" aria-label="Expected pitch, high sounds in brackets: ${esc(ms.map((x, i) => (x.h && !ms[i - 1]?.h ? '［' : '') + (x.m || '、') + (x.h && !ms[i + 1]?.h ? '］' : '')).join(''))}">${ms.map(x => x.gap ? '<span class="gap">　</span>' : `<span class="${x.unk ? 'u' : x.h ? 'h' : 'l'}${x.up ? ' up' : ''}${x.dn ? ' dn' : ''}">${esc(x.m)}</span>`).join('')}</span>`;
@@ -99,7 +107,8 @@ export async function shadowPage() {
         rb.textContent = '● Record again'; rb.classList.remove('danger');
         mine = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
         $('#sh-play').disabled = false; msg('');
-        try { drawPitch($('#sh-pitch'), await pitchOf(mine)); } catch { /* no pitch line: still playable */ }
+        try { const curve = await pitchOf(mine); const dict = await reader().catch(() => null); drawPitch($('#sh-pitch'), curve, dict && s.ja ? sentencePitch(dict, s.ja) : null, s.ja); }
+        catch (e) { console.error(e); /* no pitch line: still playable */ }
       };
       rec.start(); rb.textContent = '■ Stop'; rb.classList.add('danger'); msg('Recording… say the sentence.');
       setTimeout(() => rec?.state === 'recording' && rec.stop(), 15000);
@@ -119,7 +128,7 @@ export async function shadowPage() {
       const dict = await reader().catch(() => null);
       if (!dict) { fb.innerHTML = '<p class="small">Couldn’t load the dictionary. Check the connection.</p>'; return; }
       const want = kanaOf(dict, target);
-      const r = listener = new Recog(); r.lang = 'ja-JP'; r.interimResults = false; r.maxAlternatives = 5;
+      const r = listener = new Recog(); r.lang = manifest.voice; r.interimResults = false; r.maxAlternatives = 5;
       let got = false;
       r.onresult = e => {
         got = true;
@@ -141,33 +150,62 @@ export async function shadowPage() {
   paint();
 }
 
-/** The pitch of a recording, in Hz every 20 ms (0 where there's no voice), by autocorrelation. */
+/** The pitch of a recording, cleaned (engine/pitch.js): semitones from your median every 10 ms, null where unvoiced. */
 async function pitchOf(blob) {
   const ctx = new (window.AudioContext || window.webkitAudioContext)();
   try {
-    const buf = await ctx.decodeAudioData(await blob.arrayBuffer()), x = buf.getChannelData(0), rate = buf.sampleRate;
-    const win = Math.round(rate * 0.04), hop = Math.round(rate * 0.02), minLag = Math.floor(rate / 500), maxLag = Math.ceil(rate / 70), out = [];
-    for (let s = 0; s + win + maxLag < x.length; s += hop) {
-      let energy = 0; for (let j = 0; j < win; j++) energy += x[s + j] * x[s + j];
-      if (energy / win < 1e-4) { out.push(0); continue; }
-      let best = 0, lag = 0;
-      for (let L = minLag; L <= maxLag; L++) {
-        let r = 0; for (let j = 0; j < win; j++) r += x[s + j] * x[s + j + L];
-        if (r > best) { best = r; lag = L; }
-      }
-      out.push(best / energy > 0.5 && lag ? rate / lag : 0);
-    }
-    return out;
+    const buf = await ctx.decodeAudioData(await blob.arrayBuffer());
+    // Down to about 16 kHz first: pitch needs no more, and YIN's cost grows with the sample rate.
+    const step = Math.max(1, Math.floor(buf.sampleRate / 16000)), raw = buf.getChannelData(0), x = new Float32Array(Math.floor(raw.length / step));
+    for (let i = 0; i < x.length; i++) { let s = 0; for (let j = 0; j < step; j++) s += raw[i * step + j]; x[i] = s / step; }
+    return P.clean(P.track(x, buf.sampleRate / step));
   } finally { ctx.close?.(); }
 }
-/** Draw the pitch line: higher is higher pitch; gaps are silence. */
-function drawPitch(box, hz) {
-  const voiced = hz.filter(Boolean); if (voiced.length < 3) { box.hidden = true; return; }
-  const lo = Math.min(...voiced), hi = Math.max(...voiced), W = 600, H = 120, y = f => H - 10 - (Math.log(f / lo) / Math.log(Math.max(hi / lo, 1.2))) * (H - 20);
-  const segs = []; let cur = [];
-  hz.forEach((f, n) => { if (f) cur.push(`${(n / (hz.length - 1) * W).toFixed(1)},${y(f).toFixed(1)}`); else if (cur.length) { segs.push(cur); cur = []; } });
-  if (cur.length) segs.push(cur);
+/** A smooth SVG path through points (Catmull-Rom as cubic Béziers). */
+const smooth = pts => pts.length < 2 ? '' : pts.map(([x, y], i) => {
+  if (!i) return `M${x.toFixed(1)},${y.toFixed(1)}`;
+  const p0 = pts[i - 2] || pts[i - 1], p1 = pts[i - 1], p3 = pts[i + 1] || [x, y];
+  const c1 = [p1[0] + (x - p0[0]) / 6, p1[1] + (y - p0[1]) / 6], c2 = [x - (p3[0] - p1[0]) / 6, y - (p3[1] - p1[1]) / 6];
+  return `C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${x.toFixed(1)},${y.toFixed(1)}`;
+}).join('');
+const band = v => v >= 80 ? 'good' : v >= 50 ? 'ok' : 'bad';
+/**
+ * Draw your pitch line over the expected pattern (when there is one), and score each word.
+ * expected: sentencePitch's sounds (with .words), or null.
+ */
+function drawPitch(box, curve, expected, sentence) {
+  const { st, voicedFrom, voicedTo } = curve;
+  if (voicedFrom < 0) { box.hidden = false; box.innerHTML = '<p class="small">No voice found in the recording. Try again a little closer to the microphone.</p>'; return; }
+  const from = Math.max(0, voicedFrom - 10), to = Math.min(st.length - 1, voicedTo + 10), vals = st.filter(v => v != null);
+  const lo = Math.min(-3, ...vals) - 1, hi = Math.max(3, ...vals) + 1, W = 600, H = 140;
+  const X = i => (i - from) / Math.max(1, to - from) * W, Y = v => H - 12 - (v - lo) / (hi - lo) * (H - 24);
+  // Your line, in voiced runs.
+  const runs = []; let cur = [];
+  for (let i = from; i <= to; i++) { if (st[i] != null) cur.push([X(i), Y(st[i])]); else if (cur.length) { runs.push(cur); cur = []; } }
+  if (cur.length) runs.push(cur);
+  const units = expected ? expected.filter(x => x.gap || x.m).map(x => x.gap ? { gap: true } : { h: !!x.h, w: x.w, skip: !!x.unk, m: x.m }) : [];
+  const res = units.some(u => !u.gap && !u.skip) ? P.score(units, curve) : null;
+  let overlay = '', marks = '', words = '';
+  if (res) {
+    // The expected pattern as steps at your own high and low (the 80th and 20th percentiles of your line).
+    const sorted = [...vals].sort((a, b) => a - b), hv = sorted[Math.floor(sorted.length * 0.8)], lv = sorted[Math.floor(sorted.length * 0.2)];
+    const gap = Math.max(1.5, hv - lv), H_ = (lv + hv) / 2 + gap / 2, L_ = (lv + hv) / 2 - gap / 2;
+    overlay = res.units.filter(u => !u.skip).map(u => `<line x1="${X(u.from).toFixed(1)}" x2="${X(u.to).toFixed(1)}" y1="${Y(u.h ? H_ : L_).toFixed(1)}" y2="${Y(u.h ? H_ : L_).toFixed(1)}" class="sh-exp"/>`).join('');
+    marks = res.units.map(u => `<text x="${((X(u.from) + X(u.to)) / 2).toFixed(1)}" y="${H - 1}" class="sh-mora${u.skip ? ' u' : ''}" text-anchor="middle">${esc(u.m)}</text>`).join('');
+    const ws = expected.words || [];
+    words = [...res.words].map(([wi, r]) => `<span class="chip sh-w ${band(r.score)}" lang="ja" title="${r.drop ? (r.drop.got ? 'The fall is there' : 'The fall is missing') : ''}">${esc(ws[wi]?.t || '?')} <b>${r.score}</b>${r.drop && !r.drop.got ? ' <span class="small">↘?</span>' : ''}</span>`).join('');
+    // Into the answer log, a word at a time: the score, and the word's accent (for Insights).
+    const t = Date.now();
+    for (const [wi, r] of res.words) { const w = ws[wi]; if (!w?.e) continue;
+      Log.add({ id: S.data.word?.has('word:' + w.e.i) ? 'word:' + w.e.i : 'pitch:' + w.e.w, kind: 'pitch', score: r.score, given: w.t, want: w.e.r, extra: { a: w.e.a, s: sentence.slice(0, 40) }, t }); }
+  }
   box.hidden = false;
-  box.innerHTML = `<p class="small muted">The pitch of your voice (higher up is higher). Japanese words rise and fall on set syllables; listen for where the computer voice drops, and check your line drops there too.</p>
-    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Pitch line of your recording">${segs.map(p => `<polyline points="${p.join(' ')}" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`).join('')}</svg>`;
+  box.innerHTML = `${res ? `<p><b>${res.score}</b> / 100 for the rise and fall${res.score >= 80 ? ': close to the pattern.' : res.score >= 50 ? ': partly there. Check the words in red and orange.' : ': quite different from the pattern. Listen again for where the voice drops.'}</p>
+      <div class="read-need">${words}</div>` : ''}
+    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="sh-svg" role="img" aria-label="${res ? `Your pitch line over the expected pattern; overall ${res.score} of 100` : 'Your pitch line'}">
+      ${overlay}${runs.map(p => `<path d="${smooth(p)}" class="sh-line"/>`).join('')}${marks}</svg>
+    <p class="small muted">${res ? 'Your voice is the line; the expected pattern is the grey steps, set at your own high and low. Each word is scored on whether its high sounds are higher than its low ones (most of all, the drop after the accent, ↘), whatever your voice’s range. Where each sound falls is estimated from the rhythm, so a very uneven pace can blur the comparison.' : 'The pitch of your voice (higher up is higher). Listen for where the computer voice drops and check your line drops there too.'}</p>`;
 }
+
+/** For tests and checks in the browser console. */
+export const internals = { pitchOf, drawPitch, sentencePitch, reader };

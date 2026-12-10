@@ -1,31 +1,37 @@
 // Moved from app.js. The progress page.
-import * as S from '../store.js?v=20261209153212';
-import * as D from '../draw.js?v=20261209153212';
-import * as G from '../games.js?v=20261209153212';
-import * as M from '../match.js?v=20261209153212';
-import * as P from '../puzzles.js?v=20261209153212';
-import * as H from '../handwrite.js?v=20261209153212';
-import * as C from '../challenge.js?v=20261209153212';
-import * as R from '../srs.js?v=20261209153212';
-import * as Acc from '../account.js?v=20261209153212';
-import * as F from '../fish.js?v=20261209153212';
-import * as FG from '../fishgames.js?v=20261209153212';
-import * as Sim from '../similar.js?v=20261209153212';
-import * as Pf from '../prefs.js?v=20261209153212';
-import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261209153212';
-import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261209153212';
-import { historyCard, kanjiPage } from './kanji.js?v=20261209153212';
-import { browse, searchPage, search } from './browse.js?v=20261209153212';
-import { drawPage } from './writing.js?v=20261209153212';
-import { quiz, makeQuestion } from './quiz.js?v=20261209153212';
-import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261209153212';
-import { sets, pickMode, myListCard } from './sets.js?v=20261209153212';
-import { GAMES, gamesHub } from './hub.js?v=20261209153212';
-import { FB_TYPES, feedbackPage } from './feedback.js?v=20261209153212';
-import { KANA } from '../kana.js?v=20261209153212';
-import { GRAMMAR } from '../grammar.js?v=20261209153212';
+import * as S from '../engine/store.js?v=20261210080226';
+import * as D from '../engine/draw.js?v=20261210080226';
+import * as G from '../engine/games.js?v=20261210080226';
+import * as M from '../engine/match.js?v=20261210080226';
+import * as P from '../engine/puzzles.js?v=20261210080226';
+import * as H from '../engine/handwrite.js?v=20261210080226';
+import * as C from '../engine/challenge.js?v=20261210080226';
+import * as R from '../engine/srs.js?v=20261210080226';
+import * as Acc from '../engine/account.js?v=20261210080226';
+import * as F from '../engine/fish.js?v=20261210080226';
+import * as FG from '../engine/fishgames.js?v=20261210080226';
+import * as Sim from '../engine/similar.js?v=20261210080226';
+import * as Pf from '../engine/prefs.js?v=20261210080226';
+import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261210080226';
+import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261210080226';
+import { historyCard, kanjiPage } from './kanji.js?v=20261210080226';
+import { browse, searchPage, search } from './browse.js?v=20261210080226';
+import { drawPage } from './writing.js?v=20261210080226';
+import { quiz, makeQuestion } from './quiz.js?v=20261210080226';
+import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261210080226';
+import { sets, pickMode, myListCard } from './sets.js?v=20261210080226';
+import { GAMES, gamesHub } from './hub.js?v=20261210080226';
+import { FB_TYPES, feedbackPage } from './feedback.js?v=20261210080226';
+import { C as Co } from '../engine/course.js?v=20261210080226';
+const { KANA } = Co;
+const { GRAMMAR } = Co;
 /* ---------- Overall progress ---------- */
+/** The honest-measures card, filled in once the forecast code has loaded (it's loaded only for pages that use it). */
+function fillHonest() {
+  import('../engine/forecast.js?v=20261210080226').then(Fc => { const el = app.querySelector('#pg-honest'); if (el) el.outerHTML = honest(Fc); }).catch(e => console.error(e));
+}
 export function progress() {
+  queueMicrotask(fillHonest);
   const all = data.kanji, hs = all.map(k => [k, S.historyOf(k.c)]).filter(([, h]) => h?.seen);
   const tot = S.progressOf(all), answers = hs.reduce((a, [, h]) => a + h.seen, 0), right = hs.reduce((a, [, h]) => a + h.right, 0);
   const modes = Object.entries(S.MODES).map(([m, name]) => { let n = 0, r = 0, ks = 0; for (const [, h] of hs) if (h.x[m]) { n += h.x[m][0]; r += h.x[m][1]; ks++; } return { name, n, r, ks }; });
@@ -44,6 +50,7 @@ export function progress() {
       <div class="stat"><b>${answers}</b>answers</div><div class="stat"><b>${pct(right, answers)}</b>success rate</div><div class="stat"><b>${activeDays}</b>days studied</div></div>
     <div class="grid2"><div class="card"><h2>Last 26 weeks</h2><div class="heat">${cells.join('')}</div></div>
       <div class="card"><h2>Coming up</h2>${week.map(([n, c]) => `<div class="row" style="justify-content:space-between"><span>${n}</span><span class="muted">${c} review${c === 1 ? '' : 's'}</span></div>`).join('')}</div></div>
+    <div id="pg-honest"></div>
     ${beyondKanji()}
     <div class="card"><h2>Every kanji, by level</h2><p class="small muted">Each square is one kanji: <span class="sw known"></span> known, <span class="sw learning"></span> learning, <span class="sw"></span> not started. Select one to open it.</p>
       ${S.setLevels().map(lv => { const ks = all.filter(k => k.lv === lv), p = S.progressOf(ks);
@@ -76,6 +83,24 @@ export function progress() {
   draw();
 }
 
+
+/** Measures that don't flatter: what you still remember, time spent reading and listening, how much of a text you
+ *  chose you can read, and when you'll finish at this pace. Details on the weekly report and Insights pages. */
+function honest(Fc) {
+  const cards = S.state.cards, ret = Fc.retention(cards, { days: 30 }), d = Object.values(S.state.days);
+  const rm = d.reduce((a, x) => a + (x.rm || 0), 0), lm = d.reduce((a, x) => a + (x.lm || 0), 0), rc = d.reduce((a, x) => a + (x.rc || 0), 0);
+  const h = ms => ms >= 36e5 ? (ms / 36e5).toFixed(1) + ' h' : Math.round(ms / 6e4) + ' min', p = v => Math.round(v * 100) + '%';
+  const id = S.state.settings.benchText, snaps = Object.entries(S.state.bench || {}).filter(([, v]) => v.id === id).sort((a, b) => a[0] < b[0] ? -1 : 1);
+  const ids = Object.keys(cards).filter(k => k[0] === 'r' && data.by.has(k.slice(2))), sp = S.progressOf(S.studyKanji());
+  const fc = Fc.finish({ remaining: sp.total - sp.known - sp.learning, learning: sp.learning, pace: [Fc.pace(cards, ids, 28), Fc.pace(cards, ids, 7)], known: Fc.daysToKnown(cards, ids) });
+  return `<div class="card"><h2>Honest measures</h2><div class="rd-grid">
+    <div><b>${ret.n ? p(ret.rate) : '–'}</b><span class="muted small">${ret.n ? `remembered in the last 30 days (${num(ret.n)} reviews; likely ${p(ret.ci[0])}–${p(ret.ci[1])})` : 'remembered in the last 30 days: no reviews yet'}</span></div>
+    <div><b>${h(rm)}</b><span class="muted small">reading in the reader${rc ? `, ${num(rc)} characters` : ''}</span></div>
+    <div><b>${h(lm)}</b><span class="muted small">listening (read-aloud, listening and audio cards)</span></div>
+    <div><b>${snaps.length ? p(snaps.at(-1)[1].p) : '–'}</b><span class="muted small">${snaps.length ? `of your chosen text readable (${snaps.at(-1)[0]}${snaps.length > 1 ? `; ${p(snaps[0][1].p)} on ${snaps[0][0]}` : ''})` : 'of a text you choose: pick one on the weekly report'}</span></div>
+    <div><b>${!fc ? '–' : fc.done ? '✓' : Fc.when(fc.known).replace(/^(by|around|in) /, '')}</b><span class="muted small">${!fc ? 'study sets finished: no pace yet' : fc.done ? 'study sets known' : 'study sets known, at your pace'}</span></div></div>
+    <p class="row"><a class="btn small" href="#/report">Weekly report</a><a class="btn small" href="#/insights">Insights</a><a class="btn small" href="#/words">Vocabulary course</a></p></div>`;
+}
 
 /** Kana, words and grammar, and two honest measures: cards still remembered a month or more after learning, and time spent. */
 function beyondKanji() {

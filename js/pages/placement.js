@@ -2,8 +2,10 @@
 // four choices isn't enough: 4 kanji meanings (choose), 4 word readings (choose, with near-miss readings such as a
 // missing long vowel or small っ) and 4 word readings typed in. A level counts as passed at 9 of 12; the test stops
 // at the first level that isn't. The result suggests where to start, and can mark the passed levels' kanji as known.
-import * as S from '../store.js?v=20261209153212';
-import { app, ctx, esc } from './ui.js?v=20261209153212';
+import * as S from '../engine/store.js?v=20261210080226';
+import * as Log from '../engine/log.js?v=20261210080226';
+import { app, ctx, esc } from './ui.js?v=20261210080226';
+import { C as Co } from '../engine/course.js?v=20261210080226';
 
 const PER = 12, PASS = 9;
 const pick = (a, n) => S.shuffle(a).slice(0, n);
@@ -24,25 +26,8 @@ export async function placementPage() {
   };
 }
 
-const VOICE = { か: 'が', き: 'ぎ', く: 'ぐ', け: 'げ', こ: 'ご', さ: 'ざ', し: 'じ', す: 'ず', せ: 'ぜ', そ: 'ぞ', た: 'だ', ち: 'ぢ', つ: 'づ', て: 'で', と: 'ど', は: 'ば', ひ: 'び', ふ: 'ぶ', へ: 'べ', ほ: 'ぼ' };
-const UNVOICE = Object.fromEntries(Object.entries(VOICE).map(([a, b]) => [b, a]));
-/** Readings that are easy to mistake for r: a long vowel or small っ added or dropped, a sound voiced or not. */
-export function nearMisses(r) {
-  const out = new Set(), at = (i, s) => out.add(r.slice(0, i) + s + r.slice(i + 1));
-  for (let i = 0; i < r.length; i++) {
-    const ch = r[i], next = r[i + 1];
-    if (ch === 'う' && i > 0 && /[おこそとのほもよろごぞどぼぽょ]/.test(r[i - 1])) at(i, '');
-    if (ch === 'い' && i > 0 && /[えけせてねへめれげぜでべぺ]/.test(r[i - 1])) at(i, '');
-    if (/[おこそとのほもよろごぞどぼぽょ]/.test(ch) && next !== 'う') at(i, ch + 'う');
-    if (ch === 'っ') at(i, '');
-    if (i > 0 && /[かきくけこさしすせそたちつてとぱぴぷぺぽ]/.test(ch) && r[i - 1] !== 'っ' && r[i - 1] !== 'ん') at(i, 'っ' + ch);
-    if (VOICE[ch]) at(i, VOICE[ch]);
-    if (UNVOICE[ch]) at(i, UNVOICE[ch]);
-    if (/[ゃゅょ]/.test(ch)) at(i, { ゃ: 'や', ゅ: 'ゆ', ょ: 'よ' }[ch]);
-  }
-  out.delete(r);
-  return [...out];
-}
+/** Readings that are easy to mistake for r (the course's near misses: long vowels, small っ, voicing). */
+export const nearMisses = r => Co.nearMisses(r);
 
 /** Words to test at a level: written with kanji, read in hiragana, among the more common two thirds of the level.
  *  The word and kanji lists are separate estimates, so many words are listed below their kanji (講義 is an N4 word,
@@ -61,15 +46,15 @@ function questions(lv) {
   const ks = S.data.kanji.filter(k => k.lv === lv), ws = levelWords(lv), qs = [];
   for (const k of pick(ks, 4)) {
     const pool = ks.filter(x => x.c !== k.c && x.m[0] !== k.m[0]);
-    qs.push({ kind: 'meaning', show: k.c, a: k.m[0], opts: S.shuffle([k.m[0], ...[...new Set(pick(pool, 6).map(x => x.m[0]))].slice(0, 3)]) });
+    qs.push({ kind: 'meaning', id: k.c, show: k.c, a: k.m[0], opts: S.shuffle([k.m[0], ...[...new Set(pick(pool, 6).map(x => x.m[0]))].slice(0, 3)]) });
   }
   const chosen = pick(ws, 8);
   for (const w of chosen.slice(0, 4)) {
     const same = ws.filter(x => x !== w && x.r !== w.r && Math.abs(x.r.length - w.r.length) <= 1).map(x => x.r);
     const ok = readings(w), wrong = [...new Set([...pick(nearMisses(w.r), 2), ...pick(same, 3)])].filter(r => !ok.has(r)).slice(0, 3);
-    qs.push({ kind: 'reading', show: w.w, a: w.r, opts: S.shuffle([w.r, ...wrong]) });
+    qs.push({ kind: 'reading', id: 'word:' + w.i, show: w.w, a: w.r, opts: S.shuffle([w.r, ...wrong]) });
   }
-  for (const w of chosen.slice(4, 8)) qs.push({ kind: 'typed', show: w.w, ok: readings(w) });
+  for (const w of chosen.slice(4, 8)) qs.push({ kind: 'typed', id: 'word:' + w.i, show: w.w, a: w.r, ok: readings(w) });
   return S.shuffle(qs);
 }
 
@@ -77,8 +62,12 @@ function run(levels) {
   const me = ctx.token, scores = [];
   let li = 0, qs = [], qi = 0, tally = {};
   const startLevel = () => { qs = questions(levels[li]); qi = 0; tally = { meaning: 0, reading: 0, typed: 0 }; ask(); };
-  const answer = ok => {
-    if (ok) tally[qs[qi].kind]++;
+  let shown = 0;
+  // Every answer goes in the answer log (kind "placement"), with what was picked or typed; "I don't know" is logged as given "?".
+  const answer = (ok, given) => {
+    const q = qs[qi];
+    Log.add({ id: q.id, kind: 'placement', score: ok ? 1 : 0, ms: performance.now() - shown, given, want: q.a, extra: { q: q.kind, lv: levels[li] } });
+    if (ok) tally[q.kind]++;
     if (++qi < qs.length) return ask();
     const right = tally.meaning + tally.reading + tally.typed;
     scores.push({ lv: levels[li], right, of: qs.length, tally });
@@ -87,6 +76,7 @@ function run(levels) {
   };
   const ask = () => {
     if (me !== ctx.token) return;
+    shown = performance.now();
     const q = qs[qi], head = `<p class="small muted">${levels[li]} · question ${qi + 1} of ${qs.length}</p>`;
     if (q.kind === 'typed') {
       ctx.keys = null;
@@ -96,15 +86,15 @@ function run(levels) {
           <button class="btn primary">Check</button><button class="btn" type="button" id="pl-skip">I don't know</button></form></div>`;
       const inp = S.kanaInput(app.querySelector('#pl-in')); inp.placeholder = 'romaji or kana';
       inp.focus();
-      app.querySelector('form').onsubmit = e => { e.preventDefault(); if (inp.value.trim()) answer(q.ok.has(S.typedKana(inp.value.trim()))); };
-      app.querySelector('#pl-skip').onclick = () => answer(false);
+      app.querySelector('form').onsubmit = e => { e.preventDefault(); const t = S.typedKana(inp.value.trim()); if (t) answer(q.ok.has(t), t); };
+      app.querySelector('#pl-skip').onclick = () => answer(false, '?');
       return;
     }
     app.innerHTML = `<h1>Placement test</h1><div class="card pl-q">${head}<p>${q.kind === 'meaning' ? 'What does this kanji mean?' : 'How is this word read?'}</p>
       <div class="pl-k${q.kind === 'reading' ? ' pl-w' : ''}" lang="ja">${esc(q.show)}</div>
       <div class="pl-opts">${q.opts.map((m, i) => `<button class="btn" data-i="${i}"><span class="muted small">${i + 1}</span> <span${q.kind === 'reading' ? ' lang="ja"' : ''}>${esc(m)}</span></button>`).join('')}
         <button class="btn" data-i="-1"><span class="muted small">0</span> I don't know</button></div></div>`;
-    const choose = i => answer(i >= 0 && q.opts[i] === q.a);
+    const choose = i => answer(i >= 0 && q.opts[i] === q.a, i >= 0 ? q.opts[i] : '?');
     app.querySelectorAll('.pl-opts button').forEach(b => b.onclick = () => choose(+b.dataset.i));
     ctx.keys = e => { const n = '01234'.indexOf(e.key); if (n < 0 || n > q.opts.length) return false; choose(n - 1); return true; };
   };

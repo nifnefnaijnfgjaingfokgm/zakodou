@@ -102,7 +102,7 @@ const files = {};
 /** Add lessons to GRAMMAR and grammarBy (ids already there are skipped). */
 export const addGrammar = list => { for (const g of list) if (!grammarBy.has(g.id)) { GRAMMAR.push(g); grammarBy.set(g.id, g); } };
 /** Load the lessons kept in data files into GRAMMAR and grammarBy (once; safe to call often). */
-export const loadGrammar = () => Promise.all(GRAMMAR_FILES.map(lv => files[lv] ??= fetch(new URL(`../data/grammar/${lv}.json`, import.meta.url))
+export const loadGrammar = () => Promise.all(GRAMMAR_FILES.map(lv => files[lv] ??= fetch(new URL(`../../data/grammar/${lv}.json`, import.meta.url))
   .then(r => { if (!r.ok) throw new Error(`Could not load the ${lv} grammar (${r.status})`); return r.json(); })
   .then(addGrammar)
   .catch(e => { delete files[lv]; throw e; }))).then(() => GRAMMAR);

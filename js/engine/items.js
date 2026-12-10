@@ -4,9 +4,11 @@
 // Item ids:  "日" for a kanji (a bare kanji, as the site has always used), otherwise "type:key",
 //            e.g. "word:食べる", "kana:あ", "grammar:ても".
 // Card ids:  "<skill letter>:<item id>", e.g. "r:日" (read 日), "w:日" (write 日), "l:word:食べる".
+// Words also have cloze cards (c: the word missing from a sentence), production cards (p: from the meaning, type the
+// word, then pick its spelling) and audio-only cards (a: hear a sentence with the word, with no text).
 // Kanji cards keep the ids they always had, so saved progress needs no renaming.
 export const TYPES = ['kana', 'kanji', 'word', 'grammar'];
-export const SKILLS = { r: 'reading', w: 'writing', l: 'listening', s: 'speaking' };
+export const SKILLS = { r: 'reading', w: 'writing', l: 'listening', s: 'speaking', c: 'cloze', p: 'production', a: 'audio' };
 const LETTER = Object.fromEntries(Object.entries(SKILLS).map(([k, v]) => [v, k]));
 
 /** The id of an item. */

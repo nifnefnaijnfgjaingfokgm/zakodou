@@ -1,16 +1,13 @@
 // Accounts (optional). Firebase Authentication handles sign-in, email verification and password resets;
 // Firestore keeps a copy of each verified user's progress so it syncs between devices.
 // Firebase is only loaded for people who open the account page or are already signed in.
-import * as S from './store.js?v=20261209153212';
-import * as Ch from './chunks.js?v=20261209153212';
+import * as S from './store.js?v=20261210080226';
+import * as Ch from './chunks.js?v=20261210080226';
+import { manifest } from './course.js?v=20261210080226';
 
 const SDK = 'https://www.gstatic.com/firebasejs/13.4.0/';
 // A Firebase web config is public by design: access is controlled by the security rules (users/{uid}, own data only, verified email).
-const CONFIG = {
-  apiKey: 'AIzaSyDBauaZ-_U0nVcuYmm3VpzoFA1dP6n2cjQ', authDomain: 'fude-kanji.firebaseapp.com', projectId: 'fude-kanji',
-  storageBucket: 'fude-kanji.firebasestorage.app', messagingSenderId: '329864065465', appId: '1:329864065465:web:fbed9e51529a14212e4668',
-};
-const FLAG = 'fude.account';
+const CONFIG = manifest.account.firebase, FLAG = manifest.account.flag;
 
 let fb = null, loading = null;
 export const acct = { user: null, sync: 'off', syncedAt: 0, error: '' };

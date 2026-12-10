@@ -15,7 +15,8 @@ export async function run() {
   const out = [];
   for (const t of tests) {
     if (t.browser && !inBrowser) { out.push({ name: t.name, pass: true, skipped: true }); continue; }
-    try { await t.fn(); out.push({ name: t.name, pass: true }); }
+    // A test that never finishes fails after 20 s instead of stopping the whole run.
+    try { await Promise.race([t.fn(), new Promise((_, no) => setTimeout(() => no(new Error('timed out after 20 s')), 20000))]); out.push({ name: t.name, pass: true }); }
     catch (e) { out.push({ name: t.name, pass: false, error: String(e?.stack || e) }); }
   }
   return out;

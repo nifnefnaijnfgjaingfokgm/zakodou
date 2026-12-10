@@ -1,10 +1,12 @@
 // IndexedDB storage (browser only): moving an old localStorage save over, backups, and the 30-day limit.
 // Uses its own database and a test key, so real progress is never touched.
-import { test, eq, ok } from './t.js?v=20261209153212';
-import * as D from '../js/storage.js?v=20261209153212';
+import { test, eq, ok } from './t.js?v=20261210080226';
+import * as D from '../js/engine/storage.js?v=20261210080226';
+import * as Log from '../js/engine/log.js?v=20261210080226';
 
 const DB = 'zakodou-test';
-const wipe = () => new Promise(r => { const q = indexedDB.deleteDatabase(DB); q.onsuccess = q.onerror = q.onblocked = () => r(); });
+// Earlier tests' answers are written to the log on a timer; write them now, so it can't open the test database mid-test.
+const wipe = () => Log.flush().then(() => new Promise(r => { const q = indexedDB.deleteDatabase(DB); q.onsuccess = q.onerror = q.onblocked = () => r(); }));
 
 test('IndexedDB: save, read back, and keep a backup', async () => {
   // A save left in localStorage by the older version would be copied over; run with none, to leave real data alone.

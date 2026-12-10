@@ -187,11 +187,21 @@ export function buttonLabel(kind, now, roll) {
 }
 
 /* ---------- FSRS, for the FSRS option ---------- */
-let fsrs = null, fsrsRet = null;
-export async function fsrsScheduler(retention) {
-  if (!fsrs || fsrsRet !== retention) { fsrs = await FSRS.DefaultScheduler({ desiredRetention: retention, enableFuzz: false, allowModelOverride: false }); fsrsRet = retention; } // fuzz is applied in fsrsNext, the way Anki does it
+let fsrs = null, fsrsKey = null;
+/** The FSRS scheduler for this retention, with your fitted weights if you applied some (34 numbers), else the defaults. */
+export async function fsrsScheduler(retention, weights) {
+  const w = Array.isArray(weights) && weights.length === 34 && weights.every(Number.isFinite) ? weights : undefined;
+  const key = retention + '|' + (w ? w.join(',') : '');
+  if (!fsrs || fsrsKey !== key) {
+    try { fsrs = await FSRS.DefaultScheduler({ desiredRetention: retention, enableFuzz: false, allowModelOverride: false, weights: w }); } // fuzz is applied in fsrsNext, the way Anki does it
+    catch (e) { console.error(e); fsrs = await FSRS.DefaultScheduler({ desiredRetention: retention, enableFuzz: false, allowModelOverride: false }); }
+    fsrsKey = key;
+  }
   return fsrs;
 }
+/** FSRS-7's default weights, for comparing against fitted ones. */
+let defaults = null;
+export async function fsrsDefaults() { return defaults ??= [...(await FSRS.DefaultScheduler({})).model.config.weights]; }
 const asDate = v => v ? new Date(v) : null;
 /** An FSRS card for one of our cards: the one saved from its last FSRS review, or one made from its interval. */
 function toFsrs(c, now) {

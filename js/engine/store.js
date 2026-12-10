@@ -1,14 +1,16 @@
 // Data loading, saved progress (see storage.js and items.js) and flashcard scheduling (see srs.js).
-import * as R from './srs.js?v=20261209153212';
-import * as Disk from './storage.js?v=20261209153212';
-import * as I from './items.js?v=20261209153212';
-import { grammarBy, loadGrammar } from './grammar.js?v=20261209153212';
-import { KANA, kanaBy } from './kana.js?v=20261209153212';
-const DEFAULTS = { newPerDay: 20, retention: 0.9, writing: true, level: 'N5', set: null, studySet: null, studySets: null, furigana: 'auto', v: 2 };
-export const ORDER = ['N5', 'N4', 'N3', 'N2', 'N1'];
+import * as R from './srs.js?v=20261210080226';
+import * as Disk from './storage.js?v=20261210080226';
+import * as Log from './log.js?v=20261210080226';
+import * as I from './items.js?v=20261210080226';
+import { C, manifest } from './course.js?v=20261210080226';
+const { grammarBy, loadGrammar, KANA, kanaBy } = C;
+const DEFAULTS = { newPerDay: 20, retention: 0.9, writing: true, level: manifest.levels[0], set: null, studySet: null, studySets: null, furigana: 'auto', v: 2 };
+/** The course's levels, easiest first (course.json). */
+export const ORDER = manifest.levels;
 /** The format of saved progress. Bump it, and add a step to MIGRATIONS, whenever the format changes. */
 export const SCHEMA = 3;
-const fresh = () => ({ v: SCHEMA, cards: {}, days: {}, quiz: { right: 0, total: 0 }, games: {}, hist: {}, challenge: { cur: null, log: [] }, learned: {}, notes: {}, marks: {}, saved: {}, settings: { ...DEFAULTS } });
+const fresh = () => ({ v: SCHEMA, cards: {}, days: {}, quiz: { right: 0, total: 0 }, games: {}, hist: {}, challenge: { cur: null, log: [] }, learned: {}, notes: {}, marks: {}, saved: {}, read: {}, bench: {}, settings: { ...DEFAULTS } });
 
 export let state = fresh();
 export const data = { levels: [], kanji: [], by: new Map(), aux: {}, sets: [], setOf: new Map(), words: [], word: new Map() };
@@ -55,6 +57,8 @@ function merge(raw) {
     if (raw.notes && typeof raw.notes === 'object') s.notes = raw.notes;
     if (raw.marks && typeof raw.marks === 'object') s.marks = raw.marks;
     if (raw.saved && typeof raw.saved === 'object') s.saved = raw.saved;
+    if (raw.read && typeof raw.read === 'object') s.read = raw.read;
+    if (raw.bench && typeof raw.bench === 'object') s.bench = raw.bench;
     if (raw.challenge && typeof raw.challenge === 'object') s.challenge = { cur: raw.challenge.cur || null, log: Array.isArray(raw.challenge.log) ? raw.challenge.log : [] };
     Object.assign(s.quiz, raw.quiz);
     Object.assign(s.games, raw.games);
@@ -106,16 +110,18 @@ export function mergeStates(local, remote) {
   for (const [c, at] of Object.entries(b.marks)) a.marks[c] ??= at;
   for (const [c, n] of Object.entries(b.notes)) a.notes[c] ??= n;
   for (const [w, x] of Object.entries(b.saved)) a.saved[w] ??= x;
+  for (const [id, r] of Object.entries(b.read)) { const m = a.read[id]; a.read[id] = !m ? r : { n: Math.max(m.n || 0, r.n || 0), ms: Math.max(m.ms || 0, r.ms || 0), c: m.c || r.c, lv: m.lv || r.lv, at: Math.max(m.at || 0, r.at || 0) }; }
+  for (const [d, v] of Object.entries(b.bench)) a.bench[d] ??= v;
   a.quiz = { right: Math.max(a.quiz.right || 0, b.quiz.right || 0), total: Math.max(a.quiz.total || 0, b.quiz.total || 0) };
   for (const [k, v] of Object.entries(b.games)) if (typeof v === 'number') a.games[k] = Math.max(+a.games[k] || 0, v); else a.games[k] ??= v;
   const ids = new Set(a.challenge.log.map(x => x.id)); a.challenge.log.push(...b.challenge.log.filter(x => !ids.has(x.id)));
   a.challenge.cur ||= b.challenge.cur;
   return a;
 }
-export function resetState() { const keep = state.settings; state = fresh(); state.settings = keep; save(); }
+export function resetState() { const keep = state.settings; state = fresh(); state.settings = keep; save(); Log.clear(); }
 
 async function get(path) {
-  const r = await fetch(`data/${path}`);
+  const r = await fetch(manifest.data + path);
   if (!r.ok) throw new Error(`Could not load ${path} (${r.status})`);
   return r.json();
 }
@@ -139,9 +145,10 @@ async function loadSet(name) {
 export const ready = {};
 export const load = name => (cache[name] ??= loadSet(name).then(d => (ready[name] = d)).catch(e => { delete cache[name]; throw e; }));
 
-export async function makeScheduler() { await R.fsrsScheduler(+state.settings.retention || 0.9); }
+export async function makeScheduler() { await R.fsrsScheduler(+state.settings.retention || 0.9, state.settings.fsrsW?.w); }
 export async function init() {
   const raw = await Disk.readProgress(), from = versionOf(raw);
+  Log.load();
   // Keep the old copy before upgrading it, so the upgrade can be undone.
   if (raw && from < SCHEMA) await Disk.keepBackup(raw, from).catch(e => console.error(e));
   state = merge(raw);
@@ -151,11 +158,11 @@ export async function init() {
   const have = data.levels.map(l => l.level);
   if (!have.includes(state.settings.level)) state.settings.level = have.at(-1);
   if (state.settings.set) state.settings.set = ORDER.filter(l => have.includes(l) && state.settings.set.includes(l));
-  document.title = 'Zakodou · JLPT kanji';
+  document.title = manifest.title;
   const idx = await load('index');
   data.kanji = idx.kanji; data.aux = idx.aux; data.by = new Map(idx.kanji.map(k => [k.c, k]));
   buildSets();
-  if (!data.sets.some(x => x.id === state.settings.studySet)) state.settings.studySet = `${state.settings.level || 'N5'}-1`;
+  if (!data.sets.some(x => x.id === state.settings.studySet)) state.settings.studySet = `${state.settings.level || ORDER[0]}-1`;
   if (!data.sets.some(x => x.id === state.settings.studySet)) state.settings.studySet = data.sets[0].id;
   // Several study sets can be chosen at once; older saves had just one.
   const ids = (state.settings.studySets || [state.settings.studySet]).filter(id => getSet(id));
@@ -165,7 +172,7 @@ export async function init() {
   // Words up to your hardest study level before the first page; the other levels just after it.
   // Grammar from N3 up is in data files: wait for it only if you have cards for it.
   const needGrammar = Object.keys(state.cards).some(id => id.startsWith('r:grammar:') && !grammarBy.has(id.slice(10)));
-  await Promise.all([makeScheduler(), ...ORDER.slice(0, studyMax() + 1).map(wordsFile), needGrammar && loadGrammar().catch(e => console.error(e))]);
+  await Promise.all([makeScheduler(), ...ORDER.slice(0, studyMax() + 1).map(wordsFile), ...(vocabOn() ? vocab().levels.map(wordsFile) : []), needGrammar && loadGrammar().catch(e => console.error(e))]);
   setTimeout(() => { allWords(); loadGrammar().catch(e => console.error(e)); }, 1500);
 }
 
@@ -184,7 +191,7 @@ const studyMax = () => Math.max(0, ...studySets().map(x => ORDER.indexOf(x.lv)))
 // Card ids: "r:衛" = read it (meaning + reading), "w:衛" = write it from memory.
 /* ---------- Study sets: each level cut into small sets, most common kanji first ---------- */
 export const SET_SIZE = 23;
-export const LEVEL_NAMES = { N5: 'Beginner', N4: 'Elementary', N3: 'Intermediate', N2: 'Upper intermediate', N1: 'Advanced' };
+export const LEVEL_NAMES = manifest.levelNames;
 function buildSets() {
   data.sets = []; data.setOf = new Map();
   for (const lv of setLevels()) {
@@ -259,24 +266,10 @@ export function learnMany(cs) { const t = Date.now(); for (const c of cs) if (da
 export function unlearnMany(cs) { for (const c of cs) delete state.learned[c]; save(); }
 /** Hide learned kanji from a list of kanji. */
 export const notLearned = ks => ks.filter(k => !isLearned(k.c));
-/** Turn a text box into a kana box, like WaniKani: romaji becomes kana as you type (nn → ん, a lone n waits
- *  for the next letter). Typing with a Japanese keyboard still works as usual. */
-export function kanaInput(el) {
-  if (!el || el.dataset.kana) return el;
-  try { wanakana.bind(el, { IMEMode: true }); el.dataset.kana = '1'; el.setAttribute('lang', 'ja'); el.placeholder = 'Type the reading: romaji turns into kana'; } catch (e) { console.error(e); }
-  return el;
-}
-/** Typed romaji to hiragana, the way a Japanese keyboard does it: nn or n' for ん (kinnnenn = きんねん),
- *  doubled consonants for っ, x or l for small kana (xtu = っ), - for ー. A lone n at the end becomes ん,
- *  like pressing Enter. Kana typed with a Japanese keyboard pass straight through. */
-export function typedKana(s) {
-  const t = s.toLowerCase().replace(/\s/g, '').replace(/-/g, 'ー').replace(/tch/g, 'cch').replace(/m(?=[bp])/g, 'n');
-  return wanakana.toHiragana(t, { IMEMode: true }).replace(/n$/, 'ん').replace(/[ァ-ヶ]/g, ch => wanakana.toHiragana(ch));
-}
-/** Kun'yomi as shown everywhere: okurigana in brackets (ひと.つ → ひと(つ)), and a dash for prefix/suffix readings. */
-export const kunText = r => { const s = String(r); const i = s.indexOf('.'); return i < 0 ? s : `${s.slice(0, i)}(${s.slice(i + 1).replace(/-$/, '')})${s.endsWith('-') ? '-' : ''}`; };
+/* Text helpers come from the course (course/ja/text.js): typing kana, kun'yomi brackets. */
+export const { kanaInput, typedKana, kunText } = C;
 /** On'yomi are written in katakana; the "hiragana readings" setting shows them in hiragana instead. */
-export const kana = r => state.settings.hiraganaOn ? String(r).replace(/[ァ-ヶ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60)) : r;
+export const kana = r => state.settings.hiraganaOn ? C.hira(r) : r;
 export function setStudySets(ids) {
   const l = data.sets.filter(x => ids.includes(x.id)); if (!l.length) return;
   state.settings.studySets = l.map(x => x.id); state.settings.studySet = l[0].id; state.settings.level = l[0].lv; save();
@@ -304,9 +297,14 @@ export const MODES = { flash: 'Flashcards: reading', write: 'Flashcards: writing
 let saveTimer;
 const saveSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(save, 400); };
 const histOf = c => (state.hist[c] ??= { x: {}, e: [] });
-/** One answer for kanji c in an exercise. ok: got it right without help. */
-export function record(c, mode, ok) {
+/** One answer for kanji c in an exercise. ok: got it right without help. info: { given, want, ms, extra } for the
+ *  answer log (your answer when it was wrong, the right one, and how long it took). */
+export function record(c, mode, ok, info = {}) {
   if (!data.by.has(c) || !MODES[mode]) return;
+  Log.add({ id: c, kind: mode, score: ok ? 1 : 0, ms: info.ms, given: info.given, want: info.want, extra: info.extra });
+  hist(c, mode, ok);
+}
+function hist(c, mode, ok) {
   const h = histOf(c), m = (h.x[mode] ??= [0, 0]), now = Date.now();
   m[0]++; if (ok) m[1]++;
   h.e.push([now, mode, ok ? 1 : 0]); if (h.e.length > 20) h.e.splice(0, h.e.length - 20); // keep the 20 most recent
@@ -336,6 +334,20 @@ const dayOf = ms => R.dayNum(ms, roll());
    Words come in just after their kanji: a word is ready once each of its kanji is past its first learning steps
    (or marked as learned). Kana (the kana starter) come before everything else while the starter is on. */
 export const wordsOn = () => state.settings.words !== false;
+/* ---------- The vocab course ----------
+   Words of the levels you choose, most common first, with their own daily limit. Unlike the word cards that follow
+   your kanji, they don't wait for their kanji (unless you ask them to). While it's on, it replaces those word cards.
+   settings.vocab: { on, levels: ['N5', …], perDay, gate (wait for kanji) } */
+export const VOCAB_DEFAULTS = { on: false, levels: ['N5'], perDay: 10, gate: false };
+export const vocab = () => ({ ...VOCAB_DEFAULTS, ...state.settings.vocab });
+export const vocabOn = () => !!state.settings.vocab?.on;
+export function setVocab(v) { state.settings.vocab = { ...vocab(), ...v }; save(); return Promise.all(vocab().levels.map(wordsFile)); }
+/** Words the vocab course would start next, in order (all of them; the queue takes today's share). */
+export function vocabNext() {
+  const v = vocab(), lv = new Set(v.levels);
+  return data.words.filter(w => lv.has(w.l) && isFresh(state.cards['r:word:' + w.i]) && !isLearned('word:' + w.i) && (!v.gate || wordReady(w)))
+    .sort((a, b) => ORDER.indexOf(a.l) - ORDER.indexOf(b.l) || a.n - b.n);
+}
 export const kanaOn = () => !!state.settings.kana;
 export const listeningOn = () => state.settings.listening !== false;
 /** A word's data: from the common-word list, or saved from the reader ({ i, w, r, g, p, k, u, s: the sentence it was met in }). */
@@ -394,11 +406,14 @@ export const kanaLeft = () => KANA.filter(k => isFresh(state.cards['r:kana:' + k
 
 /* ---------- Queues ---------- */
 function usable(id) {
-  const p = I.parseCard(id); if (!p) return false;
+  const p = I.parseCard(id); if (!p) return false; p.id0 = id[0];
   if (p.type === 'kanji') return data.by.has(p.key) && !isLearned(p.key) && (state.settings.writing || p.skill === 'reading');
   if (p.type === 'word' && p.skill === 'listening') return listeningOn() && (!!state.saved?.[p.item] || data.word.has(p.item));
+  // Cloze cards made from the reader (sentence mining) always count; the others follow their setting.
+  if (p.type === 'word' && (p.skill === 'cloze' || p.skill === 'production' || p.skill === 'audio'))
+    return (!!state.saved?.[p.item] || data.word.has(p.item)) && (cardTypeOn(p.id0) || (p.skill === 'cloze' && !!state.saved?.[p.item]?.mined));
   if (p.skill !== 'reading') return false;
-  if (p.type === 'word') return !!state.saved?.[p.item] || (wordsOn() && data.word.has(p.item) && !isLearned(p.item));
+  if (p.type === 'word') return !!state.saved?.[p.item] || ((wordsOn() || vocabOn()) && data.word.has(p.item) && !isLearned(p.item));
   if (p.type === 'kana') return kanaBy.has(p.key);
   if (p.type === 'grammar') return grammarBy.has(p.key);
   return false;
@@ -446,7 +461,7 @@ export function queue(now = Date.now()) {
     if ((c.type === 1 || c.type === 3) && c.dayLearn) { if (dayOf(due) <= dn) review.push(id); }
     else if (c.type === 1 || c.type === 3) { if (due <= now) learn.push(id); if (due < end) learnToday++; }
     else if (c.type === 2) { if (dayOf(due) <= dn) review.push(id); }
-    else if ((id[0] === 'w' || id[0] === 'l' || c.pri) && due <= now) extra.push(id); // writing and listening cards, and cards added by hand, skip the new-card limit
+    else if ((FOLLOW.includes(id[0]) || c.pri) && due <= now) extra.push(id); // writing, listening, cloze, production and audio cards, and cards added by hand, skip the new-card limit
   }
   learn.sort((a, b) => dueOf(state.cards[a]) - dueOf(state.cards[b]));
   const C = id => state.cards[id], rnd = id => R.seeded(id + dayKey()), over = id => (dn - dayOf(dueOf(C(id))) + 1) / Math.max(1, C(id).ivl);
@@ -465,11 +480,17 @@ export function queue(now = Date.now()) {
   if (cfg.newOrder === 'random') fresh.sort((a, b) => R.seeded(a) - R.seeded(b));
   // Kana first while the kana starter is on; then kanji and words take turns (a word only once its kanji are ready).
   const kanaNew = kanaOn() ? kanaLeft().map(k => 'r:kana:' + k.c).filter(active) : [];
-  const words = wordsOn() ? readyWords().map(w => 'r:word:' + w.i).filter(active) : [], mixed = [];
+  const words = wordsOn() && !vocabOn() ? readyWords().map(w => 'r:word:' + w.i).filter(active) : [], mixed = [];
   // Which goes first follows the new cards started today, so the turns carry on from one card to the next.
   const [one, two] = (t.n || 0) % 2 ? [words, fresh] : [fresh, words];
   for (let i = 0; i < Math.max(one.length, two.length); i++) { if (one[i]) mixed.push(one[i]); if (two[i]) mixed.push(two[i]); }
-  return { learn, review, neu: [...extra, ...[...kanaNew, ...mixed].slice(0, newLeft)], learnToday: Math.max(learnToday, learn.length), slowed: slowed < perDay ? { to: slowed, from: perDay, load } : null, byTime };
+  // The vocab course: its own limit, counted in t.vn, and slowed down by the same rule as other new cards.
+  const vPer = vocabOn() ? +vocab().perDay || 0 : 0, vLoad = (perDay + vPer) * 5;
+  const vSlowed = cfg.newThrottle !== 'off' && vPer > 0 && load > vLoad ? Math.max(0, Math.round(vPer * (2 - load / vLoad))) : vPer;
+  const vocabNew = vSlowed > (t.vn || 0) ? vocabNext().slice(0, vSlowed - (t.vn || 0)).map(w => 'r:word:' + w.i).filter(active) : [];
+  const first = [...kanaNew, ...mixed].slice(0, newLeft), neu = [];
+  for (let i = 0; i < Math.max(first.length, vocabNew.length); i++) { if (first[i]) neu.push(first[i]); if (vocabNew[i]) neu.push(vocabNew[i]); }
+  return { learn, review, neu: [...extra, ...neu], vocabLeft: vocabNew.length, learnToday: Math.max(learnToday, learn.length), slowed: slowed < perDay ? { to: slowed, from: perDay, load } : null, byTime };
 }
 export const dueCards = () => { const q = queue(); return [...q.learn, ...q.review]; };
 export const newCards = () => queue().neu;
@@ -497,6 +518,49 @@ export const unstarted = () => studyKanji().filter(k => isFresh(state.cards['r:'
 export function unlockListening(item) {
   if (I.parseItem(item).type !== 'word' || !listeningOn() || state.cards['l:' + item]) return;
   if (state.cards['r:' + item]?.type === 2) state.cards['l:' + item] = R.newCard(Date.now() + 20 * 3600e3);
+}
+/* ---------- More card types for words ----------
+   Once a word's reading card graduates, it can get a cloze card (the word missing from a sentence), a production
+   card (from the meaning, type the word, then pick how it's written) and an audio-only card (hear a sentence with
+   the word, no text). They come one day apart, and each can be turned off in Settings → Flashcards. */
+export const CARD_TYPES = { c: ['Cloze', 'the word missing from a sentence: type it'], p: ['Production', 'from the meaning, type the word, then pick how it is written'],
+  a: ['Audio only', 'hear a sentence with the word, with no text: what does it say?'] };
+const FOLLOW = ['w', 'l', 'c', 'p', 'a'];
+export const cardTypeOn = k => (state.settings.cardTypes?.[k] ?? 'on') !== 'off';
+export function setCardType(k, on) { state.settings.cardTypes = { ...state.settings.cardTypes, [k]: on ? 'on' : 'off' }; save(); }
+/** The sentence a word's cloze and audio cards use: the one you mined or met it in, else its example. */
+export const sentenceOf = w => w?.s || w?.x?.[0] || '';
+/** Where the word sits in its sentence: { before, word, after } with the exact written form, or null. A mined
+ *  sentence keeps the form you tapped (食べた); an example sentence must contain the dictionary form itself. */
+export function clozeOf(w) {
+  const s = sentenceOf(w), f = w?.f && s.includes(w.f) ? w.f : w?.w;
+  if (!s || !f) return null;
+  const i = s.indexOf(f); if (i < 0) return null;
+  return { before: s.slice(0, i), word: f, reading: f === w.f && w.fr ? w.fr : w.r, after: s.slice(i + f.length), en: w.s ? '' : w.x?.[1] || '' };
+}
+export function unlockMore(item) {
+  if (I.parseItem(item).type !== 'word' || state.cards['r:' + item]?.type !== 2) return;
+  const w = wordOf(item); if (!w) return;
+  const at = Date.now() + 20 * 3600e3;
+  if (cardTypeOn('c') && clozeOf(w) && !state.cards['c:' + item]) state.cards['c:' + item] = R.newCard(at);
+  if (cardTypeOn('p') && !state.cards['p:' + item]) state.cards['p:' + item] = R.newCard(at + 864e5);
+  if (cardTypeOn('a') && listeningOn() && sentenceOf(w) && !state.cards['a:' + item]) state.cards['a:' + item] = R.newCard(at + 2 * 864e5);
+}
+/** Sentence mining: one tap in the reader makes a cloze card from the sentence, with the word as you met it
+ *  (form: the text as written, formReading: its reading). It comes next, outside the new-card limit. */
+export function mineSentence({ i, w, r, g, p }, sentence, form = w, formReading = r, u = null) {
+  const item = 'word:' + i, old = state.saved[item];
+  state.saved[item] = { ...old, w, r, g: Array.isArray(g) ? g : [g], p, s: sentence, f: form, fr: formReading, mined: Date.now(), at: old?.at || Date.now(), ...(u ? { u } : {}) };
+  const id = 'c:' + item;
+  if (isFresh(state.cards[id])) { const x = ensure(id); x.pri = true; x.dueAt = new Date().toISOString(); }
+  save(); return id;
+}
+/** Is a typed answer right for a word: its written form, or its reading typed in romaji or kana. */
+export function typedRight(input, written, reading) {
+  const s = String(input || '').trim(); if (!s) return false;
+  if (s === written) return true;
+  const k = typedKana(s), r = C.hira(reading || '');
+  return !!r && (k === r || C.hira(s) === r);
 }
 export function unlockWriting(c) {
   if (data.by.has(c) && state.settings.writing && !state.cards['w:' + c] && status(c) !== 'new') {
@@ -548,9 +612,11 @@ export function undo() {
   state.days[u.day] = u.t; const c = u.id.slice(2);
   u.hist === undefined ? delete state.hist[c] : state.hist[c] = u.hist;
   u.mark ? state.marks[c] = u.mark : delete state.marks[c];
+  if (u.log) Log.drop(u.log);
   save(); return u;
 }
-export function review(id, grade, ms = 0) {
+/** Answer a flashcard. info: { given, want, extra } for the answer log (a typed answer, the right one). */
+export function review(id, grade, ms = 0, info = {}) {
   if (![1, 2, 3, 4].includes(grade)) return null;
   const now = Date.now(), cfg = srs(), before = cardFor(id), t = today(), c = id.slice(2), sib = (id[0] === 'r' ? 'w:' : 'r:') + c;
   snapshot(id, 'Review');
@@ -558,10 +624,15 @@ export function review(id, grade, ms = 0) {
   n.log = [...(before.log || []), [now, grade, n.type === 2 ? n.ivl : -Math.max(1, Math.round((dueOf(n) - now) / 60e3)), before.type || 0, Math.round(Math.min(ms, (+cfg.maxAnswerSecs || 60) * 1000))]].slice(-40);
   delete n.pri; delete n.bury;
   state.cards[id] = n;
-  t.r++; if (!before.type && id[0] === 'r') t.n++; if (before.type === 2) t.rv = (t.rv || 0) + 1;
+  const vocabCard = vocabOn() && id.startsWith('r:word:') && !before.pri;
+  t.r++; if (!before.type && id[0] === 'r') { if (vocabCard) t.vn = (t.vn || 0) + 1; else t.n++; } if (before.type === 2) t.rv = (t.rv || 0) + 1;
   if (cfg.burySiblings === 'on' && state.cards[sib] && (!state.cards[sib].type || state.cards[sib].type === 2)) state.cards[sib].bury = dayKey();
-  record(c, id[0] === 'r' ? 'flash' : 'write', grade > 1);
-  if (id[0] === 'r') { unlockWriting(c); unlockListening(c); }
+  if (data.by.has(c) && (id[0] === 'r' || id[0] === 'w')) hist(c, id[0] === 'r' ? 'flash' : 'write', grade > 1);
+  const last = before.lastAt ? new Date(before.lastAt).getTime() : 0;
+  const entry = Log.add({ id: c, kind: id[0], score: grade, ms: Math.min(ms, (+cfg.maxAnswerSecs || 60) * 1000), given: info.given, want: info.want,
+    extra: { st: before.type || 0, ...(last ? { el: Math.round((now - last) / 864e4) / 10 } : {}), ...info.extra } });
+  if (undos.at(-1)?.id === id && !undos.at(-1).log) undos.at(-1).log = entry; // Undo takes the answer out of the log too
+  if (id[0] === 'r') { unlockWriting(c); unlockListening(c); unlockMore(c); }
   save();
   return n;
 }
@@ -624,6 +695,22 @@ export function status(c) {
   if (isFresh(k)) return 'new';
   return k.type === 2 && k.ivl >= 21 ? 'known' : 'learning';
 }
+/* ---------- Reading and listening: time, characters read, texts finished (Progress and the weekly report) ----------
+   Each study day keeps rm (ms spent reading), lm (ms spent listening), rc (characters of text finished) and tf (texts
+   finished); state.read keeps each text's total: { n: times finished, ms: reading time, c: characters, lv, at }. */
+export function readingTime(id, ms) {
+  if (!(ms > 0)) return; const t = today(); t.rm = (t.rm || 0) + Math.round(ms);
+  if (id) { const r = (state.read[id] ??= {}); r.ms = (r.ms || 0) + Math.round(ms); }
+  saveSoon();
+}
+export function listeningTime(ms) { if (!(ms > 0)) return; const t = today(); t.lm = (t.lm || 0) + Math.round(ms); saveSoon(); }
+/** A text read to the end: count its characters (kana and kanji only) once per day. */
+export function finishText(text) {
+  const r = (state.read[text.id] ??= {}), day = dayKey(), chars = (text.text.match(/[぀-ヿ㐀-鿿豈-﫿々ー]/g) || []).length;
+  if (r.day === day) return false;
+  Object.assign(r, { n: (r.n || 0) + 1, c: chars, lv: text.level || '', at: Date.now(), day });
+  const t = today(); t.rc = (t.rc || 0) + chars; t.tf = (t.tf || 0) + 1; save(); return true;
+}
 /** The key of a study day (a day starts at the rollover hour), counted from today: 0 today, -1 yesterday, 1 tomorrow. */
 export const dayKeyAt = offset => dayKey(new Date(R.dayStart(dayOf(Date.now()) + offset, roll()) + 3600e3));
 /**
@@ -668,8 +755,8 @@ export function speak(text, rate = 0) {
   if (!('speechSynthesis' in window)) return;
   speechSynthesis.cancel();
   const g = state.settings.general || {}; if (g.speech === 'off') return;
-  const u = new SpeechSynthesisUtterance(text); u.lang = 'ja-JP'; u.rate = +rate || +g.rate || 0.9;
-  const ja = speechSynthesis.getVoices().filter(v => v.lang.replace('_', '-').startsWith('ja')), v = ja.find(v => v.name === g.voice) || ja[0]; if (v) u.voice = v;
+  const u = new SpeechSynthesisUtterance(text); u.lang = manifest.voice; u.rate = +rate || +g.rate || 0.9;
+  const ja = speechSynthesis.getVoices().filter(v => v.lang.replace('_', '-').startsWith(manifest.lang)), v = ja.find(v => v.name === g.voice) || ja[0]; if (v) u.voice = v;
   speechSynthesis.speak(u);
 }
 export const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };

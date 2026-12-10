@@ -1,27 +1,29 @@
 // Moved from app.js. Settings, about and the account box.
-import * as S from '../store.js?v=20261209153212';
-import * as D from '../draw.js?v=20261209153212';
-import * as G from '../games.js?v=20261209153212';
-import * as M from '../match.js?v=20261209153212';
-import * as P from '../puzzles.js?v=20261209153212';
-import * as H from '../handwrite.js?v=20261209153212';
-import * as C from '../challenge.js?v=20261209153212';
-import * as R from '../srs.js?v=20261209153212';
-import * as Acc from '../account.js?v=20261209153212';
-import * as F from '../fish.js?v=20261209153212';
-import * as FG from '../fishgames.js?v=20261209153212';
-import * as Sim from '../similar.js?v=20261209153212';
-import * as Pf from '../prefs.js?v=20261209153212';
-import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261209153212';
-import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261209153212';
-import { historyCard, kanjiPage } from './kanji.js?v=20261209153212';
-import { browse, searchPage, search } from './browse.js?v=20261209153212';
-import { drawPage } from './writing.js?v=20261209153212';
-import { quiz, makeQuestion } from './quiz.js?v=20261209153212';
-import { sets, pickMode, myListCard } from './sets.js?v=20261209153212';
-import { progress } from './progress.js?v=20261209153212';
-import { GAMES, gamesHub } from './hub.js?v=20261209153212';
-import { FB_TYPES, feedbackPage } from './feedback.js?v=20261209153212';
+import * as S from '../engine/store.js?v=20261210080226';
+import * as D from '../engine/draw.js?v=20261210080226';
+import * as G from '../engine/games.js?v=20261210080226';
+import * as M from '../engine/match.js?v=20261210080226';
+import * as P from '../engine/puzzles.js?v=20261210080226';
+import * as H from '../engine/handwrite.js?v=20261210080226';
+import * as C from '../engine/challenge.js?v=20261210080226';
+import * as R from '../engine/srs.js?v=20261210080226';
+import * as Acc from '../engine/account.js?v=20261210080226';
+import * as F from '../engine/fish.js?v=20261210080226';
+import * as FG from '../engine/fishgames.js?v=20261210080226';
+import * as Sim from '../engine/similar.js?v=20261210080226';
+import * as Pf from '../engine/prefs.js?v=20261210080226';
+import * as Log from '../engine/log.js?v=20261210080226';
+import { manifest } from '../engine/course.js?v=20261210080226';
+import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261210080226';
+import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261210080226';
+import { historyCard, kanjiPage } from './kanji.js?v=20261210080226';
+import { browse, searchPage, search } from './browse.js?v=20261210080226';
+import { drawPage } from './writing.js?v=20261210080226';
+import { quiz, makeQuestion } from './quiz.js?v=20261210080226';
+import { sets, pickMode, myListCard } from './sets.js?v=20261210080226';
+import { progress } from './progress.js?v=20261210080226';
+import { GAMES, gamesHub } from './hub.js?v=20261210080226';
+import { FB_TYPES, feedbackPage } from './feedback.js?v=20261210080226';
 /* ---------- Settings and about ---------- */
 /* ---------- Flashcard options: the same groups and options as Anki's deck options ---------- */
 export const ONOFF = [['on', 'On'], ['off', 'Off']];
@@ -34,6 +36,14 @@ export function retEstimate(r) {
   for (const id in S.state.cards) { const c = S.state.cards[id]; if (c?.type === 2 && !c.susp) perDay += 1 / Math.max(1, c.ivl || 1); }
   if (perDay < 1) return 'Once you have review cards, this shows how many reviews a day each choice would mean for you.';
   return `For your cards now: about ${Math.round(perDay * workload(r))} reviews a day at ${Math.round(r * 100)}% (an estimate; new cards add more).`;
+}
+const FIT_MIN = 400;
+const pc = v => (v * 100).toFixed(1) + '%';
+/** What the FSRS weights are now, in words. */
+function fitText(f) {
+  if (!f) return '<p class="muted">Using the default FSRS weights.</p>';
+  return `<p>Using weights fitted to you on ${dateText(f.at)}, from ${num(f.reviews)} reviews of ${num(f.cards)} cards. Tested on cards held out of each fit (${num(f.test)} predictions), it predicts what you remember with
+    log loss ${f.before.toFixed(3)} → ${f.after.toFixed(3)} and RMSE ${pc(f.rmseBefore)} → ${pc(f.rmseAfter)} (lower is better).</p>`;
 }
 export function cardsSection() {
   const F = S.srs(), s = S.state.settings, sel = (id, opts, cur, attr = '') => `<select id="${id}" ${attr}>${opts.map(([v, t]) => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
@@ -57,7 +67,8 @@ export function cardsSection() {
       ${pick('newOrder', 'Insertion order', 'Which new kanji come first', [['set', 'Sequential (study set order, most common first)'], ['random', 'Random']])}
       ${field('Writing cards', 'Write-it-from-memory cards, added once you can read a kanji', sel('wr', [['1', 'On'], ['', 'Off']], s.writing ? '1' : ''), 'wr')}
       ${field('Word cards', `Not in Anki. About 8,000 JLPT words, N5 to N1, each with an example sentence. A word comes once you've learned its kanji and are studying its level, taking turns with new kanji`, sel('wds', [['1', 'On'], ['', 'Off']], S.wordsOn() ? '1' : ''), 'wds')}
-      ${field('Listening cards', 'Not in Anki. Once the card for a word has graduated, a second card plays the word aloud for you to recognize by ear, with a slower button', sel('lis', [['1', 'On'], ['', 'Off']], S.listeningOn() ? '1' : ''), 'lis')}`)}
+      ${field('Listening cards', 'Not in Anki. Once the card for a word has graduated, a second card plays the word aloud for you to recognize by ear, with a slower button', sel('lis', [['1', 'On'], ['', 'Off']], S.listeningOn() ? '1' : ''), 'lis')}
+      ${Object.entries(S.CARD_TYPES).map(([k, [name, what]]) => field(name + ' cards', `Not in Anki. For words: ${what}. Added a day or two after the word's first card graduates${k === 'a' ? ', when listening cards are on' : ''}${k === 'c' ? '. Sentences you mine in the reader always get one' : ''}`, sel('ct-' + k, [['1', 'On'], ['', 'Off']], S.cardTypeOn(k) ? '1' : '', `data-ct="${k}"`), 'ct-' + k)).join('')}`)}
     ${group('Lapses', `
       ${steps('relearnSteps', 'Relearning steps', 'Delays after you forget a review card, like 10m')}
       ${num('minIvl', 'Minimum interval', 'Smallest interval, in days, after a forgotten card is relearned', 1, 365)}
@@ -70,7 +81,10 @@ export function cardsSection() {
     ${group('FSRS', `
       ${pick('algo', 'FSRS', 'On (recommended) predicts when you would forget each kanji, so you reach your target with fewer reviews. Off uses Anki\'s older default scheduler (SM-2)', ONOFF.map(([v, t]) => [v === 'on' ? 'fsrs' : 'sm2', t]))}
       ${field('Desired retention', 'How much you want to remember when a card comes back. 85–90% is the most efficient range; higher costs many more reviews', sel('ret', [.8, .85, .9, .95].map(v => [v, `${v * 100}% · ${workText(v)}`]), s.retention), 'ret')}
-      <p class="small muted" id="ret-est">${retEstimate(+s.retention || 0.9)}</p>`)}
+      <p class="small muted" id="ret-est">${retEstimate(+s.retention || 0.9)}</p>
+      ${field('Fit FSRS to your reviews', `Not in Anki's deck options (Anki calls it Optimize). FSRS starts with weights fitted to millions of other learners. With ${FIT_MIN}+ reviews of cards you started here, it can fit them to how you remember instead, and checks by cross-validation that it predicts cards it wasn't fitted on better. Takes up to half a minute; it runs in this tab`,
+        `<span class="row"><button class="btn small" id="fit-go">Fit now</button><button class="btn small" id="fit-off" ${s.fsrsW ? '' : 'hidden'}>Use the defaults</button></span>`, 'fit-go')}
+      <div class="small" id="fit-out" aria-live="polite">${fitText(s.fsrsW)}</div>`)}
     ${group('Burying', pick('burySiblings', 'Bury siblings', 'After you answer a kanji\'s reading card, its writing card waits until tomorrow (and the other way round)', ONOFF))}
     ${group('Audio', pick('autoAudio', 'Read the answer aloud automatically', 'Says the kanji\'s first word when the answer is shown. R replays it', ONOFF))}
     ${group('Timers', `
@@ -104,6 +118,12 @@ export function wireCards(app, settings) {
   $('#wds').onchange = e => { s.words = !!e.target.value; S.save(); msg(s.words ? 'Word cards on.' : 'Word cards off. Words you started stay in your reviews only while this is on.'); };
   $('#ret').onchange = async e => { s.retention = +e.target.value; S.save(); $('#ret-est').textContent = retEstimate(s.retention); await S.makeScheduler(); };
   $('#wr').onchange = e => { s.writing = !!e.target.value; S.save(); };
+  app.querySelectorAll('#s-cards [data-ct]').forEach(el => el.onchange = () => { const k = el.dataset.ct; S.setCardType(k, !!el.value);
+    msg(`${S.CARD_TYPES[k][0]} cards ${el.value ? 'on: new ones come as your words graduate' : 'off. Ones you have stay, but stop coming up'}.`); });
+  const out = $('#fit-out');
+  $('#fit-off').onclick = async () => { delete s.fsrsW; S.save(); await S.makeScheduler(); $('#fit-off').hidden = true; out.innerHTML = fitText(null); msg('Back to the default FSRS weights.'); };
+  // The fit itself, and its results, load only when asked for (pages/fitui.js).
+  $('#fit-go').onclick = async () => (await import('./fitui.js?v=20261210080226')).runFit({ $, s, out, msg, fitText });
   app.querySelectorAll('#s-cards [data-srs]').forEach(el => el.onchange = () => {
     const key = el.dataset.srs, label = el.closest('.field').querySelector('label').childNodes[0].textContent.trim();
     if ('steps' in el.dataset) {
@@ -119,7 +139,7 @@ export function wireCards(app, settings) {
     S.setSrs(key, el.value); msg(`${label} saved.`);
   });
   app.querySelectorAll('#s-cards [data-ed]').forEach(el => el.onchange = () => { const d = [...S.srs().easyDays]; d[+el.dataset.ed] = +el.value; S.setSrs('easyDays', d); msg('Easy days saved.'); });
-  $('#o-reset').onclick = () => { S.resetSrs(); s.newPerDay = 20; s.writing = true; delete s.minutes; delete s.words; delete s.listening; s.retention = 0.9; S.save(); S.makeScheduler(); settings('cards'); S.tell(app.querySelector('#omsg'), 'Flashcard options are back to their defaults.', true); };
+  $('#o-reset').onclick = () => { S.resetSrs(); s.newPerDay = 20; s.writing = true; delete s.minutes; delete s.words; delete s.listening; delete s.cardTypes; delete s.fsrsW; s.retention = 0.9; S.save(); S.makeScheduler(); settings('cards'); S.tell(app.querySelector('#omsg'), 'Flashcard options are back to their defaults.', true); };
 }
 
 export function settings(jump, tab) {
@@ -209,7 +229,7 @@ export function settings(jump, tab) {
     if (!window.caches) { m.textContent = 'This browser can’t keep files for offline use.'; return; }
     b.disabled = true;
     try {
-      const list = await fetch('offline.json', { cache: 'no-store' }).then(r => r.json()), c = await caches.open('zakodou');
+      const list = await fetch('offline.json', { cache: 'no-store' }).then(r => r.json()), c = await caches.open(manifest.storage.cache);
       let n = 0, bad = 0;
       m.textContent = `Saving 0 of ${list.files.length} files (${(list.bytes / 1e6).toFixed(0)} MB)…`;
       for (let i = 0; i < list.files.length; i += 6) await Promise.all(list.files.slice(i, i + 6).map(async f => {
@@ -240,7 +260,7 @@ export function settings(jump, tab) {
   $$('#g-rate').oninput = e => { $$('#g-rate-v').textContent = (+e.target.value).toFixed(1) + '×'; Pf.setGeneral('rate', +e.target.value); };
   $$('#g-test').onclick = () => { if (Pf.general().speech === 'off') return S.tell($$('#rmsg'), 'Turn pronunciation buttons on first.', false); S.speak('漢字を勉強しましょう'); };
   const voices = () => {
-    const ja = 'speechSynthesis' in window ? speechSynthesis.getVoices().filter(v => v.lang.replace('_', '-').startsWith('ja')) : [], vs = $$('#g-voice'); if (!vs) return;
+    const ja = 'speechSynthesis' in window ? speechSynthesis.getVoices().filter(v => v.lang.replace('_', '-').startsWith(manifest.lang)) : [], vs = $$('#g-voice'); if (!vs) return;
     vs.innerHTML = ja.length ? `<option value="">Default</option>${ja.map(v => `<option ${v.name === Pf.general().voice ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}` : '<option value="">No Japanese voice on this device</option>';
     vs.disabled = !ja.length;
   };
@@ -271,25 +291,27 @@ export function accountPage(tab) {
   app.innerHTML = `<h1>Account</h1>
    <section class="card" id="s-account"><h2>Sign in and sync</h2><div id="acctbox"></div></section>
    <section class="card" id="s-data"><h2>Your data</h2><p>Progress is saved in this browser. Clearing browsing data erases it, so sign in to keep a copy in your account, or save a backup now and then. A backup can be restored here or in another browser.</p>
+    <p class="small muted">The answer log behind the <a href="#/insights">Insights</a> page (every answer, how long it took, what you typed) stays on this device and isn't synced; a backup file includes it.</p>
     <p class="row"><button class="btn" id="ex">Save a backup file</button><label class="btn">Restore from a file<input type="file" id="im" accept=".json,application/json" hidden></label></p>
     <h3>Anki and spreadsheets</h3><p class="small muted">Export everything you have started or marked as known. For Anki, choose File → Import and pick the .txt file; the fields are front, back and tags. To bring a list in, use an Anki deck exported as <i>Notes in Plain Text</i>, or any CSV or TSV: the first field of each line is read (a kanji, or a word in kanji or kana).</p>
     <p class="row"><button class="btn" id="ax-anki">Export for Anki</button><button class="btn" id="ax-csv">Export as CSV</button><label class="btn">Import a word list<input type="file" id="ax-im" accept=".txt,.csv,.tsv,text/plain,text/csv" hidden></label></p>
     <div id="ax-res" aria-live="polite"></div>
-    <p class="row"><button class="btn danger" id="rs">Erase all progress</button><span class="small muted">Flashcards, history, challenges and learned kanji. Your settings and study list stay. If you're signed in, it asks for your password.</span></p><div id="rs-box" hidden></div>
+    <p class="row"><button class="btn danger" id="rs">Erase all progress</button><span class="small muted">Flashcards, history, the answer log, challenges and learned kanji. Your settings and study list stay. If you're signed in, it asks for your password.</span></p><div id="rs-box" hidden></div>
     <div id="undo-up" hidden></div>
     <p class="msg" id="msg" aria-live="polite"></p></section>`;
   accountBox(app.querySelector('#acctbox'), tab);
   const $ = id => app.querySelector(id), msg = t => $('#msg').textContent = t;
-  $('#ex').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S.state)], { type: 'application/json' })); a.download = `zakodou-backup-${S.dayKey()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+  // The backup holds your progress and, as answerLog, the answer log (which stays on this device otherwise).
+  $('#ex').onclick = async () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ ...S.state, answerLog: await Log.exportAll() })], { type: 'application/json' })); a.download = `${manifest.storage.cache}-backup-${S.dayKey()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
   $('#im').onchange = async e => {
     try { const raw = JSON.parse(await e.target.files[0].text()); if (!raw.cards || !raw.settings) throw 0;
       // Ask inside the page before replacing anything.
       $('#msg').innerHTML = 'Replace the progress in this browser with this backup? <button class="btn small danger" id="imyes">Yes, replace it</button> <button class="btn small" id="imno">Cancel</button>';
-      $('#imyes').onclick = async () => { S.replaceState(raw); await S.whenSaved(); location.reload(); };
+      $('#imyes').onclick = async () => { const log = raw.answerLog; delete raw.answerLog; S.replaceState(raw); if (log) await Log.importAll(log); await S.whenSaved(); location.reload(); };
       $('#imno').onclick = () => { $('#msg').textContent = ''; e.target.value = ''; };
     } catch { msg('That file is not a Zakodou backup.'); } };
   // Anki / CSV export and import.
-  const A = () => import('../anki.js?v=20261209153212'), down = (text, name, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+  const A = () => import('../engine/anki.js?v=20261210080226'), down = (text, name, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
   const axRes = $('#ax-res'), axSay = t => { axRes.innerHTML = `<p class="msg">${t}</p>`; };
   $('#ax-anki').onclick = async () => { const m = await A(), r = await m.rows(); if (!r.length) return axSay('Nothing to export yet: start some flashcards or mark kanji as known first.'); down(m.toAnki(r), `zakodou-anki-${S.dayKey()}.txt`, 'text/plain'); axSay(`Exported ${r.length} notes.`); };
   $('#ax-csv').onclick = async () => { const m = await A(), r = await m.rows(); if (!r.length) return axSay('Nothing to export yet: start some flashcards or mark kanji as known first.'); down(m.toCSV(r), `zakodou-${S.dayKey()}.csv`, 'text/csv'); axSay(`Exported ${r.length} rows.`); };

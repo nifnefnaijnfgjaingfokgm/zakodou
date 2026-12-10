@@ -1,27 +1,28 @@
 // Shared page helpers and the state pages share (moved from app.js).
-import * as S from '../store.js?v=20261209153212';
-import * as D from '../draw.js?v=20261209153212';
-import * as G from '../games.js?v=20261209153212';
-import * as M from '../match.js?v=20261209153212';
-import * as P from '../puzzles.js?v=20261209153212';
-import * as H from '../handwrite.js?v=20261209153212';
-import * as C from '../challenge.js?v=20261209153212';
-import * as R from '../srs.js?v=20261209153212';
-import * as Acc from '../account.js?v=20261209153212';
-import * as F from '../fish.js?v=20261209153212';
-import * as FG from '../fishgames.js?v=20261209153212';
-import * as Sim from '../similar.js?v=20261209153212';
-import * as Pf from '../prefs.js?v=20261209153212';
-import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261209153212';
-import { historyCard, kanjiPage } from './kanji.js?v=20261209153212';
-import { browse, searchPage, search } from './browse.js?v=20261209153212';
-import { drawPage } from './writing.js?v=20261209153212';
-import { quiz, makeQuestion } from './quiz.js?v=20261209153212';
-import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261209153212';
-import { sets, pickMode, myListCard } from './sets.js?v=20261209153212';
-import { progress } from './progress.js?v=20261209153212';
-import { GAMES, gamesHub } from './hub.js?v=20261209153212';
-import { FB_TYPES, feedbackPage } from './feedback.js?v=20261209153212';
+import * as S from '../engine/store.js?v=20261210080226';
+import * as D from '../engine/draw.js?v=20261210080226';
+import * as G from '../engine/games.js?v=20261210080226';
+import * as M from '../engine/match.js?v=20261210080226';
+import * as P from '../engine/puzzles.js?v=20261210080226';
+import * as H from '../engine/handwrite.js?v=20261210080226';
+import * as C from '../engine/challenge.js?v=20261210080226';
+import * as R from '../engine/srs.js?v=20261210080226';
+import * as Acc from '../engine/account.js?v=20261210080226';
+import * as F from '../engine/fish.js?v=20261210080226';
+import * as FG from '../engine/fishgames.js?v=20261210080226';
+import * as Sim from '../engine/similar.js?v=20261210080226';
+import * as Pf from '../engine/prefs.js?v=20261210080226';
+import { C as Co } from '../engine/course.js?v=20261210080226';
+import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261210080226';
+import { historyCard, kanjiPage } from './kanji.js?v=20261210080226';
+import { browse, searchPage, search } from './browse.js?v=20261210080226';
+import { drawPage } from './writing.js?v=20261210080226';
+import { quiz, makeQuestion } from './quiz.js?v=20261210080226';
+import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261210080226';
+import { sets, pickMode, myListCard } from './sets.js?v=20261210080226';
+import { progress } from './progress.js?v=20261210080226';
+import { GAMES, gamesHub } from './hub.js?v=20261210080226';
+import { FB_TYPES, feedbackPage } from './feedback.js?v=20261210080226';
 export const { data, esc } = S;
 export const app = document.getElementById('app'), qInput = document.getElementById('q');
 // keys: the current page's keyboard handler. token: bumped on every page change, so slow loads for an old page stop.
@@ -40,7 +41,7 @@ export function confirmTwice(btn, yesText, say, warning, action) {
     clearTimeout(btn._t); btn._t = setTimeout(() => { delete btn.dataset.sure; btn.innerHTML = label; btn.classList.remove('danger'); }, 6000);
   };
 }
-export const KANJI_RE = /[\u3400-\u9fff\uf900-\ufaff\u{20000}-\u{2ffff}々]/u;
+export const KANJI_RE = Co.CHAR_RE;
 export const knownText = t => [...t].every(ch => !KANJI_RE.test(ch) || ch === '々' || S.status(ch) === 'known');
 export const ruby = parts => parts.map(([t, r]) => r ? `<ruby${knownText(t) ? ' class="kf"' : ''}>${esc(t)}<rt>${esc(r)}</rt></ruby>` : esc(t)).join('');
 /** Furigana setting: 'auto' (only over kanji you don't know yet), true (all), false (none). */
@@ -57,17 +58,8 @@ export function markWord(sent, w) {
   const [x, i] = at;
   return esc(sent.slice(0, i)) + `<b>${esc(x)}</b>` + esc(sent.slice(i + x.length));
 }
-/**
- * A reading with its pitch drawn over it (Tokyo pitch accent): a line over the high morae and a drop after the
- * accented one. a = 0: low then high, with no drop (heiban); 1: high then low; n: low, high up to mora n, then low.
- */
-export function pitch(reading, a) {
-  const m = reading.match(/.[ゃゅょぁぃぅぇぉャュョァィゥェォヮゎ]?/g) || [];
-  const high = i => a === 0 ? i > 0 : a === 1 ? i === 0 : i > 0 && i < a;
-  const parts = m.map((x, i) => `<span class="${high(i) ? 'h' : 'l'}${high(i) && !high(i - 1) && i ? ' up' : ''}${a && i === a - 1 ? ' dn' : ''}">${esc(x)}</span>`);
-  const name = a === 0 ? 'flat (heiban)' : a === 1 ? 'high first, then falls (atamadaka)' : a >= m.length ? 'falls after the word (odaka)' : `falls after mora ${a} (nakadaka)`;
-  return `<span class="pitch" lang="ja" title="Pitch: ${name}" aria-label="${esc(reading)}, pitch ${name}">${parts.join('')}</span>`;
-}
+/** A reading with its pitch accent drawn over it (from the course: course/ja/text.js). */
+export const pitch = (reading, a) => Co.pitch(reading, a);
 export const say = t => `<button class="icon" data-say="${esc(t)}" aria-label="Listen to ${esc(t)}">🔊</button>`;
 export const readings = k => `<dl class="read"><dt>On</dt><dd lang="ja">${k.on.map(r => `<span>${esc(S.kana(r))}</span>`).join('') || '—'}</dd>
   <dt>Kun</dt><dd lang="ja">${k.kun.map(r => `<span>${esc(S.kunText(r))}</span>`).join('') || '—'}</dd></dl>`;

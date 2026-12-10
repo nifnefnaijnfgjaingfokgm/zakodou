@@ -1,8 +1,9 @@
 // Grammar lessons: a list by level, and one page per point with examples and a "Study this" button that adds
 // a fill-in-the-blank flashcard (see flashcards.js).
-import * as S from '../store.js?v=20261209153212';
-import { GRAMMAR, GRAMMAR_TAGS, grammarBy, marked, plain, loadGrammar } from '../grammar.js?v=20261209153212';
-import { app, esc, say } from './ui.js?v=20261209153212';
+import * as S from '../engine/store.js?v=20261210080226';
+import { app, esc, say } from './ui.js?v=20261210080226';
+import { C as Co } from '../engine/course.js?v=20261210080226';
+const { GRAMMAR, GRAMMAR_TAGS, grammarBy, marked, plain, loadGrammar } = Co;
 
 const LABEL = { new: 'not started', learning: 'learning', known: 'known' };
 const statusOf = g => S.itemStatus('grammar:' + g.id);
@@ -14,7 +15,7 @@ export async function grammarPage(arg, tag) {
   if (arg) return lesson(arg);
   if (!GRAMMAR_TAGS[tag]) tag = null;
   const shown = g => !tag || (g.tg || []).includes(tag);
-  const levels = ['N5', 'N4', 'N3', 'N2', 'N1'].filter(lv => GRAMMAR.some(g => g.lv === lv));
+  const levels = S.ORDER.filter(lv => GRAMMAR.some(g => g.lv === lv));
   const n = s => GRAMMAR.filter(g => statusOf(g) === s).length;
   app.innerHTML = `<h1>Grammar <span class="tag">beta</span></h1>
   <div class="card"><p>Short lessons for N5 to N1. Open one, read the examples, then press <b>Study this</b> to get a

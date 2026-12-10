@@ -1,11 +1,11 @@
 // Account sync against a stand-in for Firestore (browser only; no real account is used):
 // the first format is read and replaced, a review uploads one chunk, and a change from another device
 // downloads only the chunk that changed.
-import { test, eq, ok } from './t.js?v=20261209153212';
-import * as S from '../js/store.js?v=20261209153212';
-import * as A from '../js/account.js?v=20261209153212';
-import * as Ch from '../js/chunks.js?v=20261209153212';
-import { V2 } from './fixtures.js?v=20261209153212';
+import { test, eq, ok } from './t.js?v=20261210080226';
+import * as S from '../js/engine/store.js?v=20261210080226';
+import * as A from '../js/engine/account.js?v=20261210080226';
+import * as Ch from '../js/engine/chunks.js?v=20261210080226';
+import { V2 } from './fixtures.js?v=20261210080226';
 
 function fakeFirestore() {
   const docs = new Map(), log = { reads: [], writes: [] }, put = (p, d) => { log.writes.push(p); docs.set(p, JSON.parse(JSON.stringify(d))); };
