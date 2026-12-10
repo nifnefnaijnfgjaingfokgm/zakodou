@@ -13,4 +13,5 @@ await import('./listening.test.js');
 await import('./anki.test.js');
 await import('./fit.test.js');
 await import('./phase5.test.js');
+await import('./insights.test.js');
 export { run } from './t.js?v=20261210175746';

@@ -1,18 +1,27 @@
 // Insights: what your mistakes have in common, from the answer log (engine/log.js).
-// Language-neutral: the page passes describe(id) → { label, href, features: [[key, label, family]] } for each item,
-// using the course's own data (for Japanese: the kanji's parts, how each kanji of a word is read, sounds, word class).
+// Language-neutral: the page passes describe(id) → { features: [[key, label, family]] } for each item, using the
+// course's own data (for Japanese: the kanji's parts, how each kanji of a word is read, sounds, word class).
 //
 // The method, so a pattern shown is unlikely to be chance:
 //   - Answers that can't show a pattern are left out: reader lookups, and a flashcard's very first showing.
 //   - Kinds of answer differ a lot in difficulty (writing from memory vs a 4-way quiz), so each group is compared with
 //     what you'd expect from the same mix of kinds: expected misses = Σ (your miss rate for that answer's kind).
-//   - A one-sided z-test (normal approximation of the sum of Bernoullis) gives each group a p-value; groups need
-//     enough answers and items. The Benjamini–Hochberg procedure then keeps the false discovery rate at 10% across
-//     every group tested, so with dozens of groups tested only about 1 in 10 shown would be a fluke.
+//   - Answers are not independent: the same hard kanji comes back again and again, and some days go worse than
+//     others. Treating every answer as separate evidence makes any group holding one or two hard items look weak
+//     (in simulated learners with no weakness at all, 4 in 5 were shown "patterns"). So each group's misses are
+//     summed per cluster (per item for item groups, per session for time-of-day and session-length groups), and the
+//     variance adds the spread between clusters, estimated from all your answers (a random-intercept score test).
+//   - A one-sided z-test gives each group a p-value; groups need enough answers and items. The Benjamini–Hochberg
+//     procedure then keeps the false discovery rate at 10% across every group tested.
+//   - A pattern has to hold without its single worst item: a group whose extra misses are mostly one hard kanji is
+//     about that kanji, not about what the group has in common.
+//   - A group whose extra misses all come from items already in a stronger pattern (words with 海 and the part 氵,
+//     say) is shown folded under that pattern rather than as news of its own.
 //   - Nothing is shown until there are MIN_ANSWERS answers on MIN_DAYS different days.
 
 export const MIN_ANSWERS = 150, MIN_DAYS = 3, FDR = 0.1;
-const DAY = 864e5, SESSION_GAP = 30 * 60e3;
+const DAY = 864e5, SESSION_GAP = 30 * 60e3, Z90 = 1.645;
+const ANSWER_FAMILIES = new Set(['time', 'session']);
 
 /** Standard normal upper tail, P(Z > z) (Abramowitz–Stegun 7.1.26 erf approximation, error < 1.5e-7). */
 export function upper(z) {
@@ -38,6 +47,8 @@ export function prepare(entries, wrong) {
   }
   return out;
 }
+/** Only the answers since a time (for "last 30 days" and so on). */
+export const since = (answers, t) => t ? answers.filter(a => a.t >= t) : answers;
 /** Enough data yet? { n, days, ready }. */
 export function readiness(answers) {
   const days = new Set(answers.map(a => Math.floor(a.t / DAY))).size;
@@ -51,45 +62,105 @@ export function baseRates(answers) {
   return out;
 }
 
-/** Session position (1-based), counting from the first answer after a 30-minute gap. */
+/** Sessions: each answer gets a.sid (its session) and a.pos (1-based place in it); a session ends after a 30-minute gap. */
 export function positions(answers) {
-  const sorted = [...answers].sort((a, b) => a.t - b.t); let last = 0, pos = 0;
-  for (const a of sorted) { pos = a.t - last > SESSION_GAP ? 1 : pos + 1; last = a.t; a.pos = pos; }
+  const sorted = [...answers].sort((a, b) => a.t - b.t); let last = -Infinity, pos = 0, sid = 0;
+  for (const a of sorted) { if (a.t - last > SESSION_GAP) { sid++; pos = 1; } else pos++; last = a.t; a.pos = pos; a.sid = sid; }
   return answers;
 }
+/**
+ * Spread between clusters (items, or sessions) beyond what chance gives, τ², by the method of moments: with
+ * r = Σ(miss − expected) and v = Σ p(1−p) per cluster, E[r²] ≈ v + τ²v², so τ² = Σ(r² − v) / Σ v² (at least 0).
+ */
+export function tau2(answers, base, key) {
+  const m = new Map();
+  for (const a of answers) { const k = key(a), p = base.get(a.kind), c = m.get(k) || [0, 0]; c[0] += (a.wrong ? 1 : 0) - p; c[1] += p * (1 - p); m.set(k, c); }
+  let num = 0, den = 0; for (const [r, v] of m.values()) { num += r * r - v; den += v * v; }
+  return den ? Math.max(0, num / den) : 0;
+}
+/** z for a set of clusters [[r, v]], with between-cluster spread t2. */
+const zOf = (clusters, t2) => { let R = 0, V = 0; for (const [r, v] of clusters) { R += r; V += v + t2 * v * v; } return { R, V, z: V > 0 ? R / Math.sqrt(V) : 0 }; };
+
 const BLOCK = h => h >= 5 && h < 11 ? ['morning', 'in the morning (5–11)'] : h >= 11 && h < 17 ? ['afternoon', 'in the afternoon (11–17)'] : h >= 17 && h < 22 ? ['evening', 'in the evening (17–22)'] : ['night', 'late at night (22–5)'];
 const POS = p => p <= 20 ? ['1', 'in the first 20 answers of a session'] : p <= 60 ? ['2', 'answers 21–60 of a session'] : ['3', 'after 60 answers in a row'];
+export const BLOCKS = [['morning', 'Morning (5–11)'], ['afternoon', 'Afternoon (11–17)'], ['evening', 'Evening (17–22)'], ['night', 'Night (22–5)']];
+export const STRETCHES = [['1', 'Answers 1–20'], ['2', 'Answers 21–60'], ['3', 'After 60']];
 
 /**
  * Test every group. describe(id) gives an item's features; answers also get time-of-day and session-position groups.
- * Returns [{ key, label, family, n, items, wrong, expected, ratio, z, p, sig, examples: [[id, misses]] }].
+ * Returns [{ key, label, family, n, items, wrong, expected, ratio, lo, hi, z, p, zDrop, sig, oneItem, overlap, examples, missed }],
+ * most telling first. lo–hi is a 90% range for the ratio; overlap is the key of a stronger pattern that explains this
+ * one; oneItem marks a group that would have been shown but rests on one item; examples are [id, misses, answers]
+ * for the 8 items missed most, missed every item missed at least once.
  */
 export function patterns(answers, describe, { minN = 10, minItems = 3 } = {}) {
   const base = baseRates(answers), groups = new Map(), cache = new Map();
   positions(answers);
+  const tItem = tau2(answers, base, a => a.id), tSess = tau2(answers, base, a => a.sid);
   // An item's features, each key once (a word with two kanji sharing a part counts once for that part).
   const feats = id => { if (!cache.has(id)) { const seen = new Set(); cache.set(id, (describe(id)?.features || []).filter(([k, , f]) => !seen.has(f + k) && seen.add(f + k))); } return cache.get(id); };
-  const add = (key, label, family, a) => {
-    let g = groups.get(key); if (!g) groups.set(key, g = { key, label, family, n: 0, wrong: 0, expected: 0, v: 0, items: new Map() });
-    const p = base.get(a.kind); g.n++; g.expected += p; g.v += p * (1 - p);
-    if (a.wrong) g.wrong++;
+  const add = (key, label, family, a, cl) => {
+    let g = groups.get(key); if (!g) groups.set(key, g = { key, label, family, n: 0, wrong: 0, expected: 0, cl: new Map(), items: new Map() });
+    const p = base.get(a.kind); g.n++; g.expected += p; if (a.wrong) g.wrong++;
+    const c = g.cl.get(cl) || [0, 0]; c[0] += (a.wrong ? 1 : 0) - p; c[1] += p * (1 - p); g.cl.set(cl, c);
     const it = g.items.get(a.id) || [0, 0]; it[0]++; if (a.wrong) it[1]++; g.items.set(a.id, it);
   };
   for (const a of answers) {
-    for (const [key, label, family] of feats(a.id)) add(family + ':' + key, label, family, a);
-    const [bk, bl] = BLOCK(new Date(a.t).getHours()); add('time:' + bk, bl, 'time', a);
-    const [pk, pl] = POS(a.pos); add('pos:' + pk, pl, 'session', a);
+    for (const [key, label, family] of feats(a.id)) add(family + ':' + key, label, family, a, a.id);
+    const [bk, bl] = BLOCK(new Date(a.t).getHours()); add('time:' + bk, bl, 'time', a, a.sid);
+    const [pk, pl] = POS(a.pos); add('pos:' + pk, pl, 'session', a, a.sid);
   }
   const tests = [];
   for (const g of groups.values()) {
-    const answerFeature = g.family === 'time' || g.family === 'session';
-    if (g.n < (answerFeature ? minN * 2 : minN) || (!answerFeature && g.items.size < minItems) || g.v <= 0) continue;
-    const z = (g.wrong - g.expected) / Math.sqrt(g.v);
+    const byAnswer = ANSWER_FAMILIES.has(g.family);
+    if (g.n < (byAnswer ? minN * 2 : minN) || (!byAnswer && g.items.size < minItems)) continue;
+    const { V, z } = zOf(g.cl.values(), byAnswer ? tSess : tItem); if (!(V > 0)) continue;
+    // The same test without the one item (or session) that adds the most misses: a pattern has to hold beyond it.
+    const worst = [...g.cl.values()].reduce((b, c) => c[0] > b[0] ? c : b, [-Infinity]), zDrop = zOf([...g.cl.values()].filter(c => c !== worst), byAnswer ? tSess : tItem).z;
+    const half = Z90 * Math.sqrt(V), missed = [...g.items].filter(([, [, w]]) => w).sort((a, b) => b[1][1] - a[1][1] || a[1][0] - b[1][0]);
     tests.push({ key: g.key, label: g.label, family: g.family, n: g.n, items: g.items.size, wrong: g.wrong, expected: g.expected,
-      ratio: g.expected ? g.wrong / g.expected : 0, z, p: upper(z),
-      examples: [...g.items].filter(([, [, w]]) => w).sort((a, b) => b[1][1] - a[1][1] || a[1][0] - b[1][0]).slice(0, 8).map(([id, [n, w]]) => [id, w, n]) });
+      ratio: g.expected ? g.wrong / g.expected : 0, lo: Math.max(0, (g.wrong - half) / g.expected), hi: (g.wrong + half) / g.expected, z, p: upper(z),
+      zDrop, oneItem: false, overlap: null, examples: missed.slice(0, 8).map(([id, [n, w]]) => [id, w, n]), missed: missed.map(([id]) => id), cl: g.cl });
   }
-  return bh(tests).sort((a, b) => a.p - b.p);
+  bh(tests).sort((a, b) => a.p - b.p);
+  // A group whose extra misses are mostly one hard item isn't a pattern (that item shows in "Missed most" instead).
+  for (const t of tests) if (t.sig && t.z > 0 && t.zDrop < Z90) { t.sig = false; t.oneItem = true; }
+  // Fold a pattern into a stronger one when its items outside the stronger patterns show nothing on their own. When
+  // the stronger one is just as much explained by it (the two are mostly the same items), the one whose items outside
+  // the other carry more of the extra misses (or the narrower one, if it lies wholly inside) is the better description
+  // and leads instead: "kanji with 氵" over "N3 kanji" when the N3 kanji you miss are the ones with 氵.
+  const kept = [], restZ = (t, without) => zOf([...t.cl].filter(([id]) => !without.has(id)).map(([, c]) => c), tItem).z;
+  for (const t of tests.filter(t => t.sig && t.z > 0 && !ANSWER_FAMILIES.has(t.family)).sort((a, b) => b.z - a.z)) {
+    if (!kept.length || restZ(t, new Set(kept.flatMap(k => [...k.cl.keys()]))) >= Z90) { kept.push(t); continue; }
+    const share = k => [...t.cl.keys()].filter(id => k.cl.has(id)).length, k = kept.reduce((b, k) => share(k) > share(b) ? k : b);
+    const kRest = restZ(k, new Set(t.cl.keys())), tOut = [...t.cl.keys()].filter(id => !k.cl.has(id));
+    if (kRest < Z90 && (!tOut.length || restZ(t, new Set(k.cl.keys())) > kRest)) {
+      kept[kept.indexOf(k)] = t; k.overlap = t.key;
+      for (const o of tests) if (o.overlap === k.key) o.overlap = t.key;
+    } else t.overlap = k.key;
+  }
+  for (const t of tests) delete t.cl;
+  return tests;
+}
+
+/**
+ * Miss rate against your mix of exercises for each value of an answer's feature (time of day, place in the session),
+ * with a 90% range that allows for some sessions going worse than others: [{ key, label, n, wrong, expected, ratio, lo, hi }].
+ */
+export function profile(answers, which = 'time') {
+  const base = baseRates(answers); positions(answers);
+  const tSess = tau2(answers, base, a => a.sid), keyOf = which === 'time' ? a => BLOCK(new Date(a.t).getHours())[0] : a => POS(a.pos)[0];
+  const m = new Map();
+  for (const a of answers) {
+    const k = keyOf(a), b = m.get(k) || { n: 0, wrong: 0, expected: 0, cl: new Map() }, p = base.get(a.kind);
+    b.n++; b.expected += p; if (a.wrong) b.wrong++;
+    const c = b.cl.get(a.sid) || [0, 0]; c[0] += (a.wrong ? 1 : 0) - p; c[1] += p * (1 - p); b.cl.set(a.sid, c); m.set(k, b);
+  }
+  return (which === 'time' ? BLOCKS : STRETCHES).map(([key, label]) => {
+    const b = m.get(key); if (!b) return { key, label, n: 0, wrong: 0, expected: 0, ratio: null, lo: null, hi: null };
+    const { V } = zOf(b.cl.values(), tSess), half = Z90 * Math.sqrt(V);
+    return { key, label, n: b.n, wrong: b.wrong, expected: b.expected, ratio: b.wrong / b.expected, lo: Math.max(0, (b.wrong - half) / b.expected), hi: (b.wrong + half) / b.expected };
+  });
 }
 
 /** By kind of answer: [{ kind, n, wrong, rate }]. */
@@ -105,7 +176,24 @@ export function commonMistakes(answers, top = 15) {
   return [...m.values()].filter(b => b.wrong >= 2).sort((a, b) => b.wrong - a.wrong || b.wrong / b.n - a.wrong / a.n).slice(0, top);
 }
 
-/** Answers mixed up: wrong answers that were another item (a picked or typed kanji or word): [{ given, want, n, ids }]. */
+/**
+ * Mistakes you've overcome: items missed at least twice whose latest answers (3 or more, over at least 2 days) were
+ * all right. [{ id, missed, streak, days, lastMiss }], the most often missed first.
+ */
+export function overcome(answers, { minMissed = 2, minStreak = 3, minDays = 2, top = 16 } = {}) {
+  const by = new Map(); for (const a of answers) { const l = by.get(a.id) || []; l.push(a); by.set(a.id, l); }
+  const out = [];
+  for (const [id, l] of by) {
+    l.sort((a, b) => a.t - b.t); let i = l.length; while (i > 0 && !l[i - 1].wrong) i--;
+    const run = l.slice(i), missed = l.slice(0, i).filter(a => a.wrong).length;
+    if (missed < minMissed || run.length < minStreak) continue;
+    const days = new Set(run.map(a => Math.floor(a.t / DAY))).size; if (days < minDays) continue;
+    out.push({ id, missed, streak: run.length, days, lastMiss: l[i - 1].t });
+  }
+  return out.sort((a, b) => b.missed - a.missed || b.streak - a.streak).slice(0, top);
+}
+
+/** Answers mixed up: wrong answers that were another item (a picked or typed kanji or word): [{ pair: [right, given], n }]. */
 export function confusions(answers, isItem = () => true) {
   const m = new Map();
   for (const a of answers) {
@@ -127,20 +215,34 @@ export function slips(answers, slip) {
 }
 
 /**
- * Speed: for each kind, answers slower than twice its median are "slow". Compares miss rates of slow and other answers
- * (stratified the same way), and lists items you get right but slowly (median time over twice the kind's median, 3+
- * right answers): knowledge that is there, but shaky.
+ * Speed. For each kind, an answer slower than twice its median is "slow".
+ *   slowPass: flashcards you got right but slowly, and what happened the next time the same card came up, against
+ *     cards you got right at your usual speed (same kind of card; the spread between items is allowed for). If slow
+ *     passes are forgotten more often, grading them Hard (or Again) would bring them back sooner.
+ *   hesitant: items you get right, but slowly (median time over twice the kind's median, 3+ right answers): knowledge
+ *     that is there, but shaky.
  */
 export function speed(answers) {
   const timed = answers.filter(a => a.ms > 0), med = new Map();
   for (const k of new Set(timed.map(a => a.kind))) { const xs = timed.filter(a => a.kind === k).map(a => a.ms).sort((a, b) => a - b); med.set(k, xs[xs.length >> 1]); }
-  const base = baseRates(timed); let n = 0, w = 0, e = 0, v = 0, fn = 0, fw = 0;
-  for (const a of timed) { const slow = a.ms > 2 * med.get(a.kind); if (slow) { n++; if (a.wrong) w++; const p = base.get(a.kind); e += p; v += p * (1 - p); } else { fn++; if (a.wrong) fw++; } }
-  const z = v ? (w - e) / Math.sqrt(v) : 0;
+  // Each flashcard pass with the next answer to the same card.
+  const cards = timed.filter(a => a.kind.length === 1).sort((a, b) => a.t - b.t), next = new Map(), pairs = [];
+  for (let i = cards.length - 1; i >= 0; i--) { const a = cards[i], k = a.kind + ':' + a.id, nx = next.get(k); if (!a.wrong && nx) pairs.push([a, nx]); next.set(k, a); }
+  const usual = new Map(), slowOf = a => a.ms > 2 * med.get(a.kind);
+  for (const [a, nx] of pairs) if (!slowOf(a)) { const u = usual.get(a.kind) || [0, 0]; u[0]++; if (nx.wrong) u[1]++; usual.set(a.kind, u); }
+  const all = [...usual.values()].reduce((s, [n, w]) => [s[0] + n, s[1] + w], [0, 0]), p0 = new Map([...usual].map(([k, [n, w]]) => [k, (w + 2 * (all[1] / Math.max(1, all[0]))) / (n + 2)]));
+  let sn = 0, sw = 0, se = 0; const cl = new Map(), resid = [];
+  for (const [a, nx] of pairs) {
+    const p = p0.get(a.kind) ?? (all[1] / Math.max(1, all[0])); resid.push({ id: a.id, kind: a.kind, wrong: nx.wrong });
+    if (!slowOf(a)) continue;
+    sn++; se += p; if (nx.wrong) sw++;
+    const c = cl.get(a.id) || [0, 0]; c[0] += (nx.wrong ? 1 : 0) - p; c[1] += p * (1 - p); cl.set(a.id, c);
+  }
+  const t2 = tau2(resid, new Map([...new Set(resid.map(r => r.kind))].map(k => [k, p0.get(k) ?? 0.1])), r => r.id), { z } = zOf(cl.values(), t2);
   const items = new Map();
   for (const a of timed) if (!a.wrong) { const l = items.get(a.id) || []; l.push(a.ms / med.get(a.kind)); items.set(a.id, l); }
   const hesitant = [...items].filter(([, l]) => l.length >= 3).map(([id, l]) => [id, l.sort((a, b) => a - b)[l.length >> 1]]).filter(([, r]) => r > 2).sort((a, b) => b[1] - a[1]).slice(0, 16);
-  return { slow: { n, wrong: w, rate: n ? w / n : 0, expected: e, z, p: upper(z) }, fast: { n: fn, wrong: fw, rate: fn ? fw / fn : 0 }, hesitant, median: med };
+  return { slowPass: { n: sn, nextWrong: sw, rate: sn ? sw / sn : 0, expected: se, usual: all[0] ? all[1] / all[0] : 0, usualN: all[0], z, p: upper(z) }, hesitant, median: med };
 }
 
 /** Words looked up in the reader 3 times or more: [[id, times]] (lookups come from the raw log, not prepare()). */
