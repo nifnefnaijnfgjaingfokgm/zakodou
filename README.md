@@ -27,3 +27,7 @@ Before each upload, GitHub runs `.github/workflows/check.yml`: flashcard timing 
 - Flashcards are scheduled like Anki, with FSRS on by default (Anki's SM-2 is an option). Libraries: [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) for FSRS and [WanaKana](https://github.com/WaniKani/WanaKana) for kana typing, MIT (license files in `lib/`). Optional accounts use Firebase Authentication and Cloud Firestore (project fude-kanji).
 
 The processed data files in `data/` are shared under the same CC BY-SA terms. Full credits are on the site's "Data sources and licenses" page.
+
+## Copyright
+
+© 2026 Zakodou. All rights reserved. This covers the original lessons, texts, code and design. It does not cover the data, fonts and libraries listed under Data and licenses, which keep their own terms; the adapted files in `data/` stay under the same CC BY-SA terms.
