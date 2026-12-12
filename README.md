@@ -11,7 +11,7 @@ A free kanji study site covering all JLPT levels, N5 to N1.
 - Stroke-order practice and search by drawing
 - Study sets to choose which kanji you work on
 
-Everything runs in the browser. Progress is saved in your own browser (IndexedDB; Settings has a backup button). An account is optional: it keeps a copy of your progress in Firebase so it syncs between devices.
+Everything runs in the browser. Progress is saved in your own browser (IndexedDB; Settings has a backup button). An account is optional: it keeps a copy of your progress in Firebase so it syncs between devices. Visits are counted anonymously with GoatCounter (no cookies).
 
 ## Checks
 

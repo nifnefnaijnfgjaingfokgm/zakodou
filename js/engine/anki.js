@@ -1,8 +1,8 @@
 // Export what you study as an Anki deck (tab-separated notes) or a CSV spreadsheet, and read a list of words or
 // kanji from Anki (Notes in Plain Text) or any CSV/TSV, to add them to your flashcards or mark them as known.
-import * as S from './store.js?v=20261210181840';
-import * as I from './items.js?v=20261210181840';
-import { C } from './course.js?v=20261210181840';
+import * as S from './store.js?v=20261211203536';
+import * as I from './items.js?v=20261211203536';
+import { C } from './course.js?v=20261211203536';
 const { grammarBy, loadGrammar, plain } = C;
 const { kanaBy } = C;
 

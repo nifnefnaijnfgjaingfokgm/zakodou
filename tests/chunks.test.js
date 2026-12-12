@@ -1,8 +1,8 @@
 // Account sync: progress cut into documents must come back exactly, stay under Firestore's size limit,
 // and a small change must touch only one document.
-import { test, eq, ok } from './t.js?v=20261210181840';
-import * as Ch from '../js/engine/chunks.js?v=20261210181840';
-import { V2 } from './fixtures.js?v=20261210181840';
+import { test, eq, ok } from './t.js?v=20261211203536';
+import * as Ch from '../js/engine/chunks.js?v=20261211203536';
+import { V2 } from './fixtures.js?v=20261211203536';
 
 const KANJI = [...'一二三四五六七八九十百千万円日月火水木金土曜年時分半午前後今何先生学校大小中高長山川田']
   .concat(Array.from({ length: 3000 }, (_, i) => String.fromCharCode(0x4e00 + 200 + i)));

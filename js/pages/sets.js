@@ -1,24 +1,24 @@
 // Moved from app.js. Study sets.
-import * as S from '../engine/store.js?v=20261210181840';
-import * as D from '../engine/draw.js?v=20261210181840';
-import * as G from '../engine/games.js?v=20261210181840';
-import * as M from '../engine/match.js?v=20261210181840';
-import * as H from '../engine/handwrite.js?v=20261210181840';
-import * as R from '../engine/srs.js?v=20261210181840';
-import * as Acc from '../engine/account.js?v=20261210181840';
-import * as F from '../engine/fish.js?v=20261210181840';
-import * as Sim from '../engine/similar.js?v=20261210181840';
-import * as Pf from '../engine/prefs.js?v=20261210181840';
-import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261210181840';
-import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261210181840';
-import { historyCard, kanjiPage } from './kanji.js?v=20261210181840';
-import { browse, searchPage, search } from './browse.js?v=20261210181840';
-import { drawPage } from './writing.js?v=20261210181840';
-import { quiz, makeQuestion } from './quiz.js?v=20261210181840';
-import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261210181840';
-import { progress } from './progress.js?v=20261210181840';
-import { GAMES, gamesHub } from './hub.js?v=20261210181840';
-import { FB_TYPES, feedbackPage } from './feedback.js?v=20261210181840';
+import * as S from '../engine/store.js?v=20261211203536';
+import * as D from '../engine/draw.js?v=20261211203536';
+import * as G from '../engine/games.js?v=20261211203536';
+import * as M from '../engine/match.js?v=20261211203536';
+import * as H from '../engine/handwrite.js?v=20261211203536';
+import * as R from '../engine/srs.js?v=20261211203536';
+import * as Acc from '../engine/account.js?v=20261211203536';
+import * as F from '../engine/fish.js?v=20261211203536';
+import * as Sim from '../engine/similar.js?v=20261211203536';
+import * as Pf from '../engine/prefs.js?v=20261211203536';
+import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261211203536';
+import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261211203536';
+import { historyCard, kanjiPage } from './kanji.js?v=20261211203536';
+import { browse, searchPage, search } from './browse.js?v=20261211203536';
+import { drawPage } from './writing.js?v=20261211203536';
+import { quiz, makeQuestion } from './quiz.js?v=20261211203536';
+import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261211203536';
+import { progress } from './progress.js?v=20261211203536';
+import { GAMES, gamesHub } from './hub.js?v=20261211203536';
+import { FB_TYPES, feedbackPage } from './feedback.js?v=20261211203536';
 /* ---------- Study sets: a wheel of every level, each ring cut into small sets ---------- */
 export function sets(arg) {
   const levels = S.setLevels(), mine = S.studySets(), has = set => mine.includes(set);

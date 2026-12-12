@@ -2,11 +2,11 @@
 // pitch of your voice. Loaded only when the page opens. The recording never leaves the device.
 // The browser's speech voice can't be recorded, so your pitch line is compared with the expected pattern (Tokyo
 // accent, from the dictionary) instead: engine/pitch.js tracks, cleans and scores it word by word.
-import * as P from '../engine/pitch.js?v=20261210181840';
-import * as Log from '../engine/log.js?v=20261210181840';
-import * as S from '../engine/store.js?v=20261210181840';
-import { app, esc } from './ui.js?v=20261210181840';
-import { C as Co, manifest, tokenizer, library } from '../engine/course.js?v=20261210181840';
+import * as P from '../engine/pitch.js?v=20261211203536';
+import * as Log from '../engine/log.js?v=20261211203536';
+import * as S from '../engine/store.js?v=20261211203536';
+import { app, esc } from './ui.js?v=20261211203536';
+import { C as Co, manifest, tokenizer, library } from '../engine/course.js?v=20261211203536';
 const { LIBRARY, loadLibrary } = await library();
 const { GRAMMAR, plain, loadGrammar } = Co;
 

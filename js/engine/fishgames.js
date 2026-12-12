@@ -1,9 +1,9 @@
 // Fish minigames: Swim & Eat (swim as a fish with a kanji on it and eat the food with its reading)
 // and Fishing (hook the fish that carries the right kanji).
-import * as S from './store.js?v=20261210181840';
-import * as Sim from './similar.js?v=20261210181840';
-import { poolSelect, poolFor, focusFirst, countField, readCount, difficultyField, games, clock } from './games.js?v=20261210181840';
-import { fishSVG, levelInfo } from './fish.js?v=20261210181840';
+import * as S from './store.js?v=20261211203536';
+import * as Sim from './similar.js?v=20261211203536';
+import { poolSelect, poolFor, focusFirst, countField, readCount, difficultyField, games, clock } from './games.js?v=20261211203536';
+import { fishSVG, levelInfo } from './fish.js?v=20261211203536';
 const { data, esc, shuffle } = S;
 const hira = r => wanakana.toHiragana(String(r).replace(/^-|-$/g, '').replace('.', ''), { passRomaji: true });
 /** Readings of a kanji: [display, normalised]. On'yomi follow the katakana/hiragana setting; kun'yomi drop the okurigana dot. */
