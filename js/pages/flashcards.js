@@ -1,34 +1,35 @@
 // Moved from app.js. The flashcards page, reviews and custom study.
-import * as S from '../engine/store.js?v=20261211203536';
-import * as D from '../engine/draw.js?v=20261211203536';
-import * as G from '../engine/games.js?v=20261211203536';
-import * as M from '../engine/match.js?v=20261211203536';
-import * as H from '../engine/handwrite.js?v=20261211203536';
-import * as R from '../engine/srs.js?v=20261211203536';
-import * as Acc from '../engine/account.js?v=20261211203536';
-import * as F from '../engine/fish.js?v=20261211203536';
-import * as Sim from '../engine/similar.js?v=20261211203536';
-import * as Pf from '../engine/prefs.js?v=20261211203536';
-import * as I from '../engine/items.js?v=20261211203536';
-import { kanaPrompt } from './kanapage.js?v=20261211203536';
-import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote, markWord, pitch } from './ui.js?v=20261211203536';
-import { historyCard, kanjiPage } from './kanji.js?v=20261211203536';
-import { browse, searchPage, search } from './browse.js?v=20261211203536';
-import { drawPage } from './writing.js?v=20261211203536';
-import { quiz, makeQuestion } from './quiz.js?v=20261211203536';
-import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261211203536';
-import { sets, pickMode, myListCard } from './sets.js?v=20261211203536';
-import { progress } from './progress.js?v=20261211203536';
-import { GAMES, gamesHub } from './hub.js?v=20261211203536';
-import { FB_TYPES, feedbackPage } from './feedback.js?v=20261211203536';
-import { C as Co } from '../engine/course.js?v=20261211203536';
+import * as S from '../engine/store.js?v=20261230043001';
+import * as D from '../engine/draw.js?v=20261230043001';
+import * as G from '../engine/games.js?v=20261230043001';
+import * as M from '../engine/match.js?v=20261230043001';
+import * as H from '../engine/handwrite.js?v=20261230043001';
+import * as R from '../engine/srs.js?v=20261230043001';
+import * as Acc from '../engine/account.js?v=20261230043001';
+import * as F from '../engine/fish.js?v=20261230043001';
+import * as Sim from '../engine/similar.js?v=20261230043001';
+import * as Pf from '../engine/prefs.js?v=20261230043001';
+import * as I from '../engine/items.js?v=20261230043001';
+import { kanaPrompt } from './kanapage.js?v=20261230043001';
+import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote, markWord, pitch } from './ui.js?v=20261230043001';
+import { historyCard, kanjiPage } from './kanji.js?v=20261230043001';
+import { browse, searchPage, search } from './browse.js?v=20261230043001';
+import { drawPage } from './writing.js?v=20261230043001';
+import { quiz, makeQuestion } from './quiz.js?v=20261230043001';
+import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261230043001';
+import { sets, pickMode, myListCard } from './sets.js?v=20261230043001';
+import { progress } from './progress.js?v=20261230043001';
+import { GAMES, gamesHub } from './hub.js?v=20261230043001';
+import { FB_TYPES, feedbackPage } from './feedback.js?v=20261230043001';
+import { C as Co } from '../engine/course.js?v=20261230043001';
 const { GROUP_NAMES } = Co;
 const { grammarBy, blankOf, marked, plain, withRuby } = Co;
 /* ---------- Flashcards (home page) ---------- */
+import { welcome } from './journey.js?v=20261230043001';
 export function home(jump) {
   const due = S.dueCards().length, fresh = S.newCards().filter(id => id[0] === 'r').length, t = S.state.days[S.dayKey()] || { r: 0 };
   const q = S.state.quiz;
-  app.innerHTML = `<h1>Study</h1>
+  app.innerHTML = `${welcome()}<h1>Study</h1>
   <div class="card fishcard" id="fishcard">${fishCard()}</div>
   <div class="stats home-stats">
     <div class="stat"><b id="st-due">${due}</b>reviews due</div><div class="stat"><b id="st-new">${fresh}</b>new cards ready</div>
@@ -36,7 +37,7 @@ export function home(jump) {
     <div class="stat"><b>${q.total ? Math.round(q.right / q.total * 100) + '%' : '—'}</b>quiz accuracy</div>
   </div>
   <div class="row fc-tools"><button class="btn small" id="cstudy">Custom study</button><a class="btn small" href="#/settings?s=cards">Options</a><span class="small muted fc-legend"><span class="cnt-n">New</span> + <span class="cnt-l">Learning</span> + <span class="cnt-r">To review</span></span></div>
-  ${S.hasProgress() ? '' : '<div class="card row pl-prompt"><span>Know some kanji already? A 1–5 minute <b>placement test</b> finds where to start.</span><a class="btn" href="#/placement">Take the test</a></div>'}
+  ${S.hasProgress() || !S.state.settings.skipWelcome ? '' : '<div class="card row pl-prompt"><span>Know some kanji already? A 1–5 minute <b>placement test</b> finds where to start.</span><a class="btn" href="#/placement">Take the test</a></div>'}
   ${slowNote()}${kanaPrompt()}
   <section id="fc" aria-label="Flashcards"></section>
   <div class="card home-set"><h2>Study set${S.studySets().length > 1 ? 's' : ''}: ${esc(S.setsLabel())} <a class="small" href="#/sets" style="font-weight:400;margin-left:.5rem">Change</a><a class="small" href="#/placement" style="font-weight:400;margin-left:.5rem">Placement test</a></h2>
@@ -48,6 +49,7 @@ export function home(jump) {
     const fc = app.querySelector('#fishcard'); if (fc) { fc.innerHTML = fishCard(); wireFishCard(fc); } checkLevel();
     set('#st-due', S.dueCards().length); set('#st-new', S.newCards().filter(id => id[0] === 'r').length); set('#st-streak', S.streak()); set('#st-done', (S.state.days[S.dayKey()] || { r: 0 }).r);
   };
+  app.querySelector('#zskip')?.addEventListener('click',()=>{ S.state.settings.skipWelcome=true; S.save(); home(true) });
   wireFishCard(app.querySelector('#fishcard'));
   app.querySelector('#cstudy').onclick = () => { customStudy(app.querySelector('#fc'), stats); app.querySelector('#fc').scrollIntoView({ block: 'nearest' }); };
   study(app.querySelector('#fc'), stats).then(() => { if (jump) app.querySelector('#fc')?.scrollIntoView({ block: 'start' }); });

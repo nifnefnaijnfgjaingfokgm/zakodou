@@ -1,24 +1,26 @@
+import { picture, speeds, drawRate, artWord, hintOf, construct, compare, btn, routeLink, paper, readOf } from './studio.js?v=20261230043001';
+import { illustrated, builds } from '../../course/ja/pictures.js?v=20261230043001';
 // Moved from app.js. A kanji's page.
-import * as S from '../engine/store.js?v=20261211203536';
-import * as D from '../engine/draw.js?v=20261211203536';
-import * as G from '../engine/games.js?v=20261211203536';
-import * as M from '../engine/match.js?v=20261211203536';
-import * as H from '../engine/handwrite.js?v=20261211203536';
-import * as R from '../engine/srs.js?v=20261211203536';
-import * as Acc from '../engine/account.js?v=20261211203536';
-import * as F from '../engine/fish.js?v=20261211203536';
-import * as Sim from '../engine/similar.js?v=20261211203536';
-import * as Pf from '../engine/prefs.js?v=20261211203536';
-import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261211203536';
-import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261211203536';
-import { browse, searchPage, search } from './browse.js?v=20261211203536';
-import { drawPage } from './writing.js?v=20261211203536';
-import { quiz, makeQuestion } from './quiz.js?v=20261211203536';
-import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261211203536';
-import { sets, pickMode, myListCard } from './sets.js?v=20261211203536';
-import { progress } from './progress.js?v=20261211203536';
-import { GAMES, gamesHub } from './hub.js?v=20261211203536';
-import { FB_TYPES, feedbackPage } from './feedback.js?v=20261211203536';
+import * as S from '../engine/store.js?v=20261230043001';
+import * as D from '../engine/draw.js?v=20261230043001';
+import * as G from '../engine/games.js?v=20261230043001';
+import * as M from '../engine/match.js?v=20261230043001';
+import * as H from '../engine/handwrite.js?v=20261230043001';
+import * as R from '../engine/srs.js?v=20261230043001';
+import * as Acc from '../engine/account.js?v=20261230043001';
+import * as F from '../engine/fish.js?v=20261230043001';
+import * as Sim from '../engine/similar.js?v=20261230043001';
+import * as Pf from '../engine/prefs.js?v=20261230043001';
+import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261230043001';
+import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261230043001';
+import { browse, searchPage, search } from './browse.js?v=20261230043001';
+import { drawPage } from './writing.js?v=20261230043001';
+import { quiz, makeQuestion } from './quiz.js?v=20261230043001';
+import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261230043001';
+import { sets, pickMode, myListCard } from './sets.js?v=20261230043001';
+import { progress } from './progress.js?v=20261230043001';
+import { GAMES, gamesHub } from './hub.js?v=20261230043001';
+import { FB_TYPES, feedbackPage } from './feedback.js?v=20261230043001';
 export function historyCard(c) {
   const h = S.historyOf(c), rc = S.state.cards['r:' + c], wc = S.state.cards['w:' + c];
   const cardLine = (card, what) => !card ? '' : card.susp ? `<li>${what}: <b>suspended</b></li>` : !card.type ? (card.flag ? `<li>${what}: not started, ${S.FLAGS[card.flag][0].toLowerCase()} flag</li>` : '')
@@ -49,26 +51,43 @@ export async function kanjiPage(c) {
     .filter(x => x[1] >= 0.5).sort((a, b) => b[1] - a[1]).map(x => x[0]);
   const look = [...new Set([...(k.v || []).slice(0, 8), ...parts])].filter(x => data.by.has(x)).slice(0, 10);
   const hi = html => html.replaceAll(c, `<mark>${c}</mark>`);
-  app.innerHTML = `<div class="card hero"><div id="box"></div><div>
-      <p class="meanings">${esc(k.m.join(', '))}</p>${readings(k)}
+  const pic=illustrated.get(c), example=pic||d.w[0], family=data.kanji.filter(o=>o.c!==c && o.k.includes(c));
+  const unlocks=data.words.filter(w=>w.w.includes(c) && [...w.w].every(x=>x===c||!data.by.has(x)||S.status(x)==='known'));
+  app.innerHTML = `<div class="zbar zkanav"><a href="#/browse">← Kanji atlas</a><span>${k.lv} · ${k.s} strokes · ${st==='new'?'New':st}</span><div class="row">
+    ${prev?routeLink('k/'+prev.c,'← '+prev.c):''}${next?routeLink('k/'+next.c,next.c+' →'):''}</div></div>
+  <div class="card zhero"><div class="zpair"><div id="box"></div>${pic?picture(pic):''}</div><div>
+    <div class="zcap">01　Understand</div><h1><span class="sr" lang="ja">${c}</span>${esc(k.m.slice(0,3).join(', '))}</h1>
+    <p>${example?artWord(pic||{...example,en:example.g[0]}):esc(readOf(k))+say(readOf(k))}</p>
+    <p>${esc(hintOf(k))}</p>
+    <div class="row">${pic?routeLink('pictures/'+pic.id,'Picture recall',true):''}${builds[c]?btn('build','Build '+c,!pic):''}<button class="btn" id="anim">▶ Stroke order</button>
+    ${routeLink('draw/'+c,'Write',!pic&&!builds[c])}</div>
+    ${speeds(true)}
+  </div></div>
+  <div class="card"><div class="zcap">02　Learn</div>${readings(k)}
+  <div class="row">${st==='new'&&!S.isLearned(c)?'<button class="btn main" id="add">Start learning now</button>':''}
+    <a class="btn" href="#/quiz?k=${c}">Quiz</a>${look.length?btn('contrast','Compare similar'):''}${btn('print','Worksheet')}
+    <a target="_blank" rel="noopener" href="https://jisho.org/search/${encodeURIComponent(c)}%20%23kanji">Dictionary ↗</a></div>
+  ${unlocks.length?`<p>With ${c} and your known kanji, you can recognize the characters in <b>${unlocks.length}</b> words from the loaded lists. Try <span lang="ja">${unlocks.slice(0,5).map(w=>esc(w.w)).join(' · ')}</span>.</p>`:''}
+  <details class="zdetails"><summary>Study list, meanings &amp; reference</summary><p>${esc(k.m.join(', '))}</p>
       <p class="row"><span class="tag">${esc(k.lv || '')}</span>${data.setOf.get(k.c) ? `<a class="tag" href="#/sets/${data.setOf.get(k.c).id}">Set ${data.setOf.get(k.c).n}</a>` : ''}<span class="tag">${k.s} strokes</span>
         ${k.g ? `<span class="tag">${k.g <= 6 ? 'School grade ' + k.g : k.g === 8 ? 'Jōyō (secondary)' : 'Name kanji'}</span>` : ''}
         ${k.f ? `<span class="tag">Newspaper rank ${k.f}</span>` : ''}
         <span class="tag ${st === 'known' ? 'green' : st === 'learning' ? '' : 'red'}">${st === 'new' ? 'not started' : st}</span>
         ${S.isLearned(c) ? '<span class="tag green">✓ Learned</span>' : S.inStudy(c) ? '<span class="tag">In your study list</span>' : ''}</p>
-      <p class="row"><button class="btn" id="anim">▶ Stroke order</button><a class="btn" href="#/draw/${encodeURIComponent(c)}">Practice writing</a>
-        ${st === 'new' && !S.isLearned(c) ? '<button class="btn main" id="add" title="Make its flashcard due now">Start learning now</button>' : ''}</p>
       <p class="row">${S.isLearned(c)
         ? '<span class="muted small">Learned kanji are left out of every exercise and review.</span><button class="btn main" id="relearn">Re-add to my study list</button>'
         : `<button class="btn" id="instudy">${S.inStudy(c) ? 'Remove from my study list' : 'Add to my study list'}</button><button class="btn" id="learn" title="Hide it from every exercise and review until you re-add it">Mark as learned</button>`}</p>
-      <p class="msg" id="kmsg" aria-live="polite"></p></div></div>
+      </details><p class="msg" id="kmsg" aria-live="polite"></p></div>
+  <div class="zcap zexplore">03　Explore</div>
+  <details class="card zdetails"><summary>Challenges and games</summary>
   <div class="card"><h2>Practice this kanji</h2><p class="row">${[['challenge', 'Challenge'], ['quiz', 'Quiz'], ['swim', 'Swim & Eat'], ['fishing', 'Fishing'], ['chase', 'Shark Chase'], ['match', 'Matching'], ['memory', 'Memory'], ['wordsearch', 'Word search'], ['crossword', 'Crossword']]
       .map(([p, t], i) => `<a class="btn ${i ? '' : 'main'}" href="#/${p}?k=${encodeURIComponent(c)}${p === 'challenge' ? '&go=1' : ''}">${t}</a>`).join('')}<a class="btn" href="#/draw/${encodeURIComponent(c)}">Practice writing</a></p>
-    <p class="small muted">A challenge takes <span lang="ja">${esc(c)}</span> through random tests and games. The games use <span lang="ja">${esc(c)}</span> and kanji related to it (from its words, look-alikes and its study set).</p></div>
+    <p class="small muted">A challenge takes <span lang="ja">${esc(c)}</span> through random tests and games. The games use <span lang="ja">${esc(c)}</span> and kanji related to it (from its words, look-alikes and its study set).</p></div></details>
   ${d.p.length ? `<div class="card"><h2>Built from</h2><div class="chips">${d.p.map(chip).join('')}</div></div>` : ''}
   <div class="card" id="notecard">${S.noteOf(c) ? `<h2>Your note</h2><p id="notetext">${esc(S.noteOf(c)).replace(/\n/g, '<br>')}</p>` : '<h2>Your note</h2><p class="small muted" id="notetext">No note yet. Notes show on this page and on the answer side of its flashcard.</p>'}
     <p class="row"><button class="btn small" id="noteedit">${S.noteOf(c) ? 'Edit note' : 'Add a note'}</button></p></div>
-  ${historyCard(c)}
+  <details class="card zdetails"><summary>Practice history</summary>${historyCard(c)}</details>
+  ${family.length?`<div class="card"><h2>Find ${c} inside other kanji</h2><div class="chips">${family.slice(0,8).map(o=>chip(o.c)).join('')}</div></div>`:''}
   ${d.fam ? `<div class="card"><h2>Sound family: <span lang="ja">${esc(d.fam[0])} → ${esc(d.fam[1])}</span></h2>
      <p class="small muted">These share a part with this kanji and can also be read <span lang="ja">${esc(d.fam[1])}</span>.</p><div class="chips">${d.fam[2].map(chip).join('')}</div></div>` : ''}
   ${look.length ? `<div class="card"><h2>Easy to confuse with</h2><div class="chips">${look.map(chip).join('')}</div></div>` : ''}
@@ -80,7 +99,16 @@ export async function kanjiPage(c) {
       <div>${esc(s.e)}</div><div class="gloss" aria-live="polite"></div></div>`; }).join('')}</div>
   <div class="row" style="justify-content:space-between">${prev ? `<a class="btn" lang="ja" href="${link(prev.c)}">← ${esc(prev.c)}</a>` : '<span></span>'}${next ? `<a class="btn" lang="ja" href="${link(next.c)}">${esc(next.c)} →</a>` : ''}</div>`;
   const svg = D.makeBox(`Stroke order for ${c}`); app.querySelector('#box').append(svg); D.drawStatic(svg, strokes[c], Pf.general().strokeNums !== 'off');
-  app.querySelector('#anim').onclick = () => D.animate(svg, strokes[c]);
+  app.querySelector('#anim').onclick = async () => {
+    const pair=svg.closest('.zpair');pair.classList.add('zdrawing');
+    await D.animate(svg, strokes[c],drawRate());pair.classList.remove('zdrawing');
+  };
+  app.querySelector('[data-do=build]')?.addEventListener('click',()=>construct(c));
+  app.querySelector('[data-do=contrast]')?.addEventListener('click',()=>compare([c,...look.slice(0,3)]));
+  app.querySelector('[data-do=print]').onclick=()=>paper([c]);
+  for(const id of ['sents','notecard']){
+    const node=app.querySelector('#'+id);node.parentNode.insertBefore(node,app.querySelector('.zexplore'));
+  }
   app.querySelector('#add')?.addEventListener('click', () => { S.addToStudy(c); kanjiPage(c); });
   app.querySelector('#unsusp')?.addEventListener('click', () => { for (const x of ['r:', 'w:']) if (S.cardOf(x + c)?.susp) S.suspendCard(x + c); kanjiPage(c); });
   const after = t => { kanjiPage(c).then(() => S.tell(app.querySelector('#kmsg'), t, true)); };

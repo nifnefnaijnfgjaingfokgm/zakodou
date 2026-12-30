@@ -1,0 +1,241 @@
+// Each line maps one cell of a 6 × 6 illustration sheet. First field is the target kanji
+// (or "-" for a vocabulary-only card). The second is a natural word using that kanji.
+const rows = `
+木 木 き tree ağaç पेड़
+林 林 はやし grove koru उपवन
+森 森 もり forest orman जंगल
+休 休む やすむ rest dinlenmek आराम_करना
+本 本 ほん book kitap किताब
+明 明るい あかるい bright aydınlık उज्ज्वल
+山 山 やま mountain dağ पहाड़
+川 川 かわ river nehir नदी
+日 日 ひ sun güneş सूरज
+月 月 つき moon ay चाँद
+水 水 みず water su पानी
+火 火 ひ fire ateş आग
+雨 雨 あめ rain yağmur बारिश
+雪 雪 ゆき snow kar बर्फ़
+雲 雲 くも cloud bulut बादल
+花 花 はな flower çiçek फूल
+竹 竹 たけ bamboo bambu बाँस
+田 田 た rice_field çeltik_tarlası धान_का_खेत
+魚 魚 さかな fish balık मछली
+鳥 鳥 とり bird kuş पक्षी
+犬 犬 いぬ dog köpek कुत्ता
+猫 猫 ねこ cat kedi बिल्ली
+馬 馬 うま horse at घोड़ा
+牛 牛 うし cow inek गाय
+駅 駅 えき station istasyon स्टेशन
+飯 ご飯 ごはん cooked_rice pilav पका_चावल
+校 学校 がっこう school okul स्कूल
+家 家 いえ house ev घर
+橋 橋 はし bridge köprü पुल
+門 門 もん gate kapı फाटक
+海 海 うみ sea deniz समुद्र
+船 船 ふね boat tekne नाव
+島 島 しま island ada द्वीप
+車 車 くるま car araba गाड़ी
+時 時計 とけい clock saat घड़ी
+金 金 きん gold altın सोना
+目 目 め eye göz आँख
+耳 耳 みみ ear kulak कान
+鼻 鼻 はな nose burun नाक
+口 口 くち mouth ağız मुँह
+手 手 て hand el हाथ
+足 足 あし foot ayak पैर
+歯 歯 は tooth diş दाँत
+心 心臓 しんぞう heart kalp हृदय
+骨 骨 ほね bone kemik हड्डी
+頭 頭 あたま head baş सिर
+髪 髪 かみ hair saç बाल
+力 力 ちから strength güç ताक़त
+父 父 ちち father baba पिता
+母 母 はは mother anne माँ
+男 男の子 おとこのこ boy oğlan लड़का
+女 女の子 おんなのこ girl kız लड़की
+王 王 おう king kral राजा
+姫 姫 ひめ princess prenses राजकुमारी
+貝 貝 かい shellfish kabuklu_deniz_hayvanı सीप
+- 蝶 ちょう butterfly kelebek तितली
+蜂 蜂 はち bee arı मधुमक्खी
+- 蛙 かえる frog kurbağa मेंढक
+亀 亀 かめ turtle kaplumbağa कछुआ
+蛇 蛇 へび snake yılan साँप
+豚 豚 ぶた pig domuz सूअर
+羊 羊 ひつじ sheep koyun भेड़
+鹿 鹿 しか deer geyik हिरण
+- 鼠 ねずみ mouse fare चूहा
+虎 虎 とら tiger kaplan बाघ
+竜 竜 りゅう dragon ejderha ड्रैगन
+- りんご りんご apple elma सेब
+桃 桃 もも peach şeftali आड़ू
+梨 梨 なし pear armut नाशपाती
+- ぶどう ぶどう grapes üzüm अंगूर
+茶 お茶 おちゃ tea çay चाय
+卵 卵 たまご egg yumurta अंडा
+石 石 いし stone taş पत्थर
+土 土 つち soil toprak मिट्टी
+草 草 くさ grass ot घास
+葉 葉 は leaf yaprak पत्ता
+根 根 ね root kök जड़
+桜 桜 さくら cherry_blossom kiraz_çiçeği चेरी_का_फूल
+城 城 しろ castle kale महल
+神 神社 じんじゃ Shinto_shrine Şinto_tapınağı शिंतो_मंदिर
+寺 寺 てら Buddhist_temple Budist_tapınağı बौद्ध_मंदिर
+店 店 みせ shop dükkân दुकान
+塔 塔 とう tower kule मीनार
+市 都市 とし city şehir शहर
+道 道 みち road yol रास्ता
+池 池 いけ pond gölet तालाब
+滝 滝 たき waterfall şelale झरना
+湖 湖 みずうみ lake göl झील
+浜 浜 はま beach kumsal समुद्र_तट
+谷 谷 たに valley vadi घाटी
+星 星 ほし star yıldız तारा
+虹 虹 にじ rainbow gökkuşağı इंद्रधनुष
+雷 雷 かみなり thunder gök_gürültüsü गरज
+風 風 かぜ wind rüzgâr हवा
+空 空 そら sky gökyüzü आसमान
+夜 夜 よる night gece रात
+赤 赤 あか red kırmızı लाल
+青 青 あお blue mavi नीला
+黄 黄色 きいろ yellow sarı पीला
+緑 緑 みどり green yeşil हरा
+黒 黒 くろ black siyah काला
+白 白 しろ white beyaz सफ़ेद
+春 春 はる spring ilkbahar वसंत
+夏 夏 なつ summer yaz गर्मी
+秋 秋 あき autumn sonbahar पतझड़
+冬 冬 ふゆ winter kış सर्दी
+朝 朝 あさ morning sabah सुबह
+夕 夕日 ゆうひ setting_sun batan_güneş डूबता_सूरज
+鉛 鉛筆 えんぴつ pencil kurşun_kalem पेंसिल
+筆 筆 ふで writing_brush fırça कूची
+紙 紙 かみ paper kâğıt कागज़
+封 封筒 ふうとう envelope zarf लिफ़ाफ़ा
+- はさみ はさみ scissors makas कैंची
+机 机 つくえ desk çalışma_masası मेज़
+椅 椅子 いす chair sandalye कुर्सी
+鏡 鏡 かがみ mirror ayna आईना
+靴 靴 くつ shoes ayakkabı जूते
+傘 傘 かさ umbrella şemsiye छाता
+帽 帽子 ぼうし hat şapka टोपी
+着 着物 きもの kimono kimono किमोनो
+鍵 鍵 かぎ key anahtar चाबी
+銀 銀 ぎん silver gümüş चाँदी
+宝 宝 たから treasure hazine ख़ज़ाना
+刀 刀 かたな sword kılıç तलवार
+弓 弓 ゆみ bow yay धनुष
+羽 羽 はね feather tüy पंख
+糸 糸 いと thread iplik धागा
+針 針 はり needle iğne सुई
+網 網 あみ net ağ जाल
+鈴 鈴 すず bell zil घंटी
+灯 灯り あかり light ışık रोशनी
+瓶 瓶 びん bottle şişe बोतल
+走 走る はしる run koşmak दौड़ना
+歩 歩く あるく walk yürümek चलना
+泳 泳ぐ およぐ swim yüzmek तैरना
+寝 寝る ねる sleep uyumak सोना
+飲 飲む のむ drink içmek पीना
+食 食べる たべる eat yemek खाना
+新 新聞 しんぶん newspaper gazete अख़बार
+電 電話 でんわ telephone telefon टेलीफ़ोन
+窓 窓 まど window pencere खिड़की
+戸 戸 と door kapı दरवाज़ा
+皿 皿 さら plate tabak प्लेट
+塩 塩 しお salt tuz नमक
+- ラーメン らーめん ramen ramen रामेन
+- すし すし sushi suşi सुशी
+- おにぎり おにぎり rice_ball pirinç_topu चावल_का_गोला
+- 天ぷら てんぷら tempura tempura तेम्पुरा
+- カレーライス かれーらいす curry_rice körili_pilav करी_चावल
+- みそ汁 みそしる miso_soup miso_çorbası मिसो_सूप
+- なす なす eggplant patlıcan बैंगन
+- にんじん にんじん carrot havuç गाजर
+- トマト とまと tomato domates टमाटर
+- きゅうり きゅうり cucumber salatalık खीरा
+- 大根 だいこん daikon turp मूली
+- 玉ねぎ たまねぎ onion soğan प्याज़
+- いちご いちご strawberry çilek स्ट्रॉबेरी
+- バナナ ばなな banana muz केला
+- みかん みかん mandarin mandalina संतरा
+- パイナップル ぱいなっぷる pineapple ananas अनानास
+- レモン れもん lemon limon नींबू
+- メロン めろん melon kavun खरबूजा
+- コーヒー こーひー coffee kahve कॉफ़ी
+- 牛乳 ぎゅうにゅう milk süt दूध
+- 水のボトル みずのぼとる water_bottle su_şişesi पानी_की_बोतल
+- オレンジジュース おれんじじゅーす orange_juice portakal_suyu संतरे_का_रस
+- パン ぱん bread ekmek ब्रेड
+- ケーキ けーき cake pasta केक
+- バス ばす bus otobüs बस
+- 飛行機 ひこうき airplane uçak हवाई_जहाज़
+- 自転車 じてんしゃ bicycle bisiklet साइकिल
+- タクシー たくしー taxi taksi टैक्सी
+- 新幹線 しんかんせん bullet_train hızlı_tren बुलेट_ट्रेन
+- ヘリコプター へりこぷたー helicopter helikopter हेलीकॉप्टर
+- カメラ かめら camera kamera कैमरा
+- パソコン ぱそこん computer bilgisayar कंप्यूटर
+- リュック りゅっく backpack sırt_çantası बैग
+- 腕時計 うでどけい wristwatch kol_saati कलाई_घड़ी
+- 眼鏡 めがね glasses gözlük चश्मा
+- スマホ すまほ smartphone akıllı_telefon स्मार्टफ़ोन
+- ポスト ぽすと mailbox posta_kutusu डाक_पेटी
+- 自動販売機 じどうはんばいき vending_machine otomat वेंडिंग_मशीन
+- バス停 ばすてい bus_stop otobüs_durağı बस_स्टॉप
+- 信号 しんごう traffic_light trafik_ışığı ट्रैफ़िक_लाइट
+- エスカレーター えすかれーたー escalator yürüyen_merdiven एस्केलेटर
+- 階段 かいだん stairs merdiven सीढ़ियाँ
+- 病院 びょういん hospital hastane अस्पताल
+- 警察官 けいさつかん police_officer polis पुलिसकर्मी
+- 料理人 りょうりにん cook aşçı रसोइया
+- 医者 いしゃ doctor doktor डॉक्टर
+- 先生 せんせい teacher öğretmen अध्यापक
+- 学生 がくせい student öğrenci विद्यार्थी
+- 箸 はし chopsticks yemek_çubukları चॉपस्टिक्स
+- フォーク ふぉーく fork çatal काँटा
+- スプーン すぷーん spoon kaşık चम्मच
+- 包丁 ほうちょう kitchen_knife mutfak_bıçağı चाकू
+- 急須 きゅうす teapot çaydanlık चायदानी
+- フライパン ふらいぱん frying_pan tava कड़ाही
+- サッカーボール さっかーぼーる football futbol_topu फ़ुटबॉल
+- グローブ ぐろーぶ baseball_glove beyzbol_eldiveni दस्ताना
+- ラケット らけっと racket raket रैकेट
+- バイオリン ばいおりん violin keman वायलिन
+- ピアノ ぴあの piano piyano पियानो
+- ギター ぎたー guitar gitar गिटार
+- タオル たおる towel havlu तौलिया
+- お風呂 おふろ bath banyo स्नान
+- 歯ブラシ はぶらし toothbrush diş_fırçası टूथब्रश
+- ソファ そふぁ sofa kanepe सोफ़ा
+- 靴下 くつした socks çorap मोज़े
+- ジーンズ じーんず jeans kot जीन्स
+- パンダ ぱんだ panda panda पांडा
+- 象 ぞう elephant fil हाथी
+- うさぎ うさぎ rabbit tavşan खरगोश
+- キリン きりん giraffe zürafa जिराफ़
+- 猿 さる monkey maymun बंदर
+- 熊 くま bear ayı भालू
+`.trim().split('\n');
+export const topics = ['Trees & light','Earth & sky','Weather & plants','Animals','Around town','At sea','Face & hands','The body','People','Small creatures','Wildlife','Fruit & tea','In the garden','Buildings','Outdoors','In the sky','Colors','Seasons','School supplies','Getting ready','Valuables','Tools','Everyday actions','At home','At a restaurant','Vegetables','Fruit','At the café','Getting around','Personal items','City streets','People at work','In the kitchen','Hobbies','In the house','At the zoo'];
+export const pictures = rows.map((row,id)=>{
+  const [c,w,r,en,tr,hi] = row.split(' ').map(x=>x.replaceAll('_',' '));
+  return {id,c:c==='-'?'':c,w,r,en,tr,hi,topic:topics[Math.floor(id/6)]};
+});
+export const illustrated = new Map(pictures.filter(p=>p.c).map(p=>[p.c,p]));
+
+
+// Memory devices, deliberately separate from dictionary definitions and historical etymology.
+export const cues = {
+ 木:'Follow the trunk down the middle. Two branches stretch to the sides.',林:'Two trees stand side by side in a small grove.',森:'One tree above a pair makes a whole forest.',休:'A person 亻 leans against a tree 木 for a rest.',
+ 本:'Mark the base of 木 with a short line. Remember a book that takes you back to the roots of a story.',明:'Put the sun 日 and moon 月 together. Imagine how bright the sky would be.',
+ 山:'Trace the skyline. Three peaks rise from a single ridge.',川:'Follow three currents down a river.',日:'Picture the sun cut by the horizon.',月:'Two bands of cloud cross a crescent moon.',
+ 水:'A stream flows down the middle and splashes out on both sides.',火:'See two sparks jumping from the main flame.',雨:'Four drops fall under the roof of the sky.',雪:'Rain 雨 settles in layers as snow.',雲:'Think of a cloud carrying rain 雨 on its back.',花:'Look for two tiny sprouts 艹 above the flower.',竹:'Spot the two slender stalks with leaves on top.',田:'Follow the paths between four rice plots.',
+ 魚:'Look for the four little splashes 灬 below a fish.',鳥:'The four marks at the bottom fan out like tail feathers.',犬:'A big 大 dog has a tiny spot on its ear.',猫:'A cat with an animal side 犭 prowls through a field 田.',馬:'Four strokes at the bottom gallop like hooves.',牛:'Imagine two horns above a broad head.',
+ 駅:'Picture a horse 馬 waiting at an old station.',飯:'Spot the food component 飠 on the left of your rice bowl.',校:'Children meet 交 under a tree 木 at school.',家:'Look for the roof 宀 that shelters a household.',橋:'Look for 木 at the beginning of a wooden bridge.',門:'Two panels swing apart to open a gate.',海:'Three drops 氵 mark the edge of the sea.',船:'Spot the boat 舟 on the left.',島:'A mountain 山 rises from the ocean beneath a bird.',車:'A wheel and an axle seen from above.',時:'The sun 日 tells time at the temple 寺.',金:'Imagine two nuggets under a pointed roof.',
+ 口:'Draw a mouth opened wide. The same shape can mark an opening, as in 出口.',出:'One sprout pushes up out of another. Look for it on the exit sign.',入:'Two strokes meet as you enter a narrow passage.',目:'Turn an eye upright. Two lines frame the pupil.',耳:'The long outside stroke curls down like an ear.',手:'Hold your palm up and spread your fingers.',大:'Stand with arms and legs spread wide to look big.',小:'Squeeze the two little marks toward the middle.',人:'Two legs carry a person forward.',上:'The short stroke sits above the baseline.',下:'The small mark hangs below the top line.',中:'One line runs right through the middle of a box.',見:'An eye 目 on legs stops to look.',聞:'An ear 耳 listens between two gate panels 門.',間:'Sunlight 日 shines through a gap in a gate 門.',泳:'Three drops 氵 trail a swimmer.',紙:'Imagine threads 糸 pressed flat into paper.',茶:'Leaves 艹 are picked above the wooden tree 木.',傘:'People shelter under a single umbrella.',糸:'Trace the loop and the loose ends of a thread.',男:'Imagine someone using strength 力 to work in a field 田.'
+};
+export const builds = {
+ 林:['木木','left and right'],森:['木木木','top, lower left, lower right'],休:['亻木','left and right'],明:['日月','left and right'],本:['木一','tree, then a short mark at its base'],時:['日寺','left and right'],聞:['門耳','outside and inside'],間:['門日','outside and inside'],見:['目儿','top and bottom'],男:['田力','top and bottom'],校:['木交','left and right'],泳:['氵永','left and right'],紙:['糸氏','left and right'],海:['氵毎','left and right'],語:['言吾','left and right'],好:['女子','left and right'],体:['亻本','left and right'],岩:['山石','top and bottom'],音:['立日','top and bottom'],町:['田丁','left and right'],畑:['火田','left and right'],炎:['火火','top and bottom'],妹:['女未','left and right'],村:['木寸','left and right'],古:['十口','top and bottom'],名:['夕口','top and bottom'],字:['宀子','top and bottom'],困:['囗木','outside and inside'],問:['門口','outside and inside'],思:['田心','top and bottom'],意:['音心','top and bottom'],品:['口口口','top, lower left, lower right'],日:['口一','frame and inside line'],早:['日十','top and bottom']
+};

@@ -15,19 +15,19 @@ export function drawStatic(svg, strokes, numbers = false) {
   });
 }
 let run = 0;
-export async function animate(svg, strokes) {
+export async function animate(svg, strokes, rate = 1) {
   const me = ++run;
   svg.querySelectorAll('path.s,text').forEach(e => e.remove());
   strokes.forEach(d => svg.append(el('path', { class: 's ghost', d })));
   // With reduced motion, strokes appear one at a time instead of being drawn.
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const still = document.documentElement.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches;
   for (const d of strokes) {
     if (me !== run || !svg.isConnected) return;
     const p = el('path', { class: 's', d }); svg.append(p);
-    if (still) { await new Promise(r => setTimeout(r, 550)); continue; }
+    if (still) { await new Promise(r => setTimeout(r, 550 / rate)); continue; }
     const len = p.getTotalLength();
     p.style.strokeDasharray = len; p.style.strokeDashoffset = len;
-    const dur = 180 + len * 7, a = p.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: dur, easing: 'ease-in-out', fill: 'forwards' });
+    const dur = (180 + len * 7) / rate, a = p.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: dur, easing: 'ease-in-out', fill: 'forwards' });
     // Timer rather than a.finished, so a background tab cannot stall the sequence.
     await new Promise(r => setTimeout(r, dur + 90));
     a.cancel(); p.style.strokeDasharray = 'none'; p.style.strokeDashoffset = 0;
@@ -75,9 +75,15 @@ export function practice(svg, strokes, opts) {
   let at = 0, mistakes = 0, hints = 0, missed = 0, pts = null, live = null, done = [];
   const clear = () => svg.querySelectorAll('path.s,text').forEach(e => e.remove());
   const ghosts = () => { svg.querySelectorAll('.ghost').forEach(e => e.remove()); if (opts.guide) svg.prepend(...strokes.map(d => el('path', { class: 's ghost', d }))); svg.prepend(svg.querySelector('path.guide')); };
+  const marker = () => {
+    svg.querySelectorAll(".zstart").forEach(e=>e.remove());
+    if (!opts.startPoint || at >= strokes.length) return;
+    const path = el("path", { d: strokes[at] }), a = path.getPointAtLength(0), b = path.getPointAtLength(7);
+    svg.append(el("path", {class:"zstart", d:"M"+a.x+" "+a.y+"L"+b.x+" "+b.y, stroke:"var(--ai)", "stroke-width":1.8}),el("circle",{class:"zstart", cx:a.x,cy:a.y,r:2.6,fill:"var(--shu)"}));
+  };
   const start = (keep = false) => {
     clear(); at = missed = 0; done = []; pts = live = null; if (!keep) mistakes = hints = 0;
-    ghosts();
+    ghosts(); marker();
     opts.onMessage(`Stroke 1 of ${strokes.length}`, null);
   };
   const point = e => { const r = svg.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * SIZE, (e.clientY - r.top) / r.height * SIZE]; };
@@ -95,7 +101,7 @@ export function practice(svg, strokes, opts) {
     svg.querySelectorAll('.hint').forEach(e => e.remove());
     // Snap correct: the stroke is redrawn in its proper shape. Off: your own stroke stays.
     const p = opts.snap === false ? el('path', { class: 's good mine', d: 'M' + got.map(q => q.map(n => n.toFixed(1)).join(' ')).join('L') }) : el('path', { class: 's good', d: strokes[at] });
-    svg.append(p); done.push(p); at++; missed = 0;
+    svg.append(p); done.push(p); at++; missed = 0; marker();
     if (at === strokes.length) { opts.onMessage(mistakes || hints ? `Done, with ${mistakes} retr${mistakes === 1 ? 'y' : 'ies'}.` : 'Perfect!', true); opts.onDone?.({ mistakes, hints }); }
     else opts.onMessage(`Good. Stroke ${at + 1} of ${strokes.length}`, true);
   };
@@ -112,7 +118,7 @@ export function practice(svg, strokes, opts) {
   svg.onpointerup = svg.onpointercancel = finishStroke;
   const undo = () => {
     if (!done.length || at >= strokes.length) return false;
-    done.pop().remove(); at--; missed = 0; svg.querySelectorAll('.hint').forEach(e => e.remove());
+    done.pop().remove(); at--; missed = 0; marker(); svg.querySelectorAll('.hint').forEach(e => e.remove());
     opts.onMessage(`Stroke ${at + 1} of ${strokes.length}`, null); return true;
   };
   start();

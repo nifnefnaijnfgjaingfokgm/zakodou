@@ -8,6 +8,7 @@ const exports = {};
 new Function('exports', 'module', src)(exports, { exports });
 globalThis.FSRS = exports;
 
+await import('./voyage.mjs');
 const { run } = await import('./all.js');
 const results = await run();
 for (const r of results) console.log(`${r.skipped ? 'skip' : r.pass ? 'pass' : 'FAIL'}  ${r.name}${r.error ? '\n      ' + r.error.split('\n').slice(0, 3).join('\n      ') : ''}`);

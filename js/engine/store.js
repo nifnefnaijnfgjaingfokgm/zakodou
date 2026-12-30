@@ -1,9 +1,9 @@
 // Data loading, saved progress (see storage.js and items.js) and flashcard scheduling (see srs.js).
-import * as R from './srs.js?v=20261211203536';
-import * as Disk from './storage.js?v=20261211203536';
-import * as Log from './log.js?v=20261211203536';
-import * as I from './items.js?v=20261211203536';
-import { C, manifest } from './course.js?v=20261211203536';
+import * as R from './srs.js?v=20261230043001';
+import * as Disk from './storage.js?v=20261230043001';
+import * as Log from './log.js?v=20261230043001';
+import * as I from './items.js?v=20261230043001';
+import { C, manifest } from './course.js?v=20261230043001';
 const { grammarBy, loadGrammar, KANA, kanaBy } = C;
 const DEFAULTS = { newPerDay: 20, retention: 0.9, writing: true, level: manifest.levels[0], set: null, studySet: null, studySets: null, furigana: 'auto', v: 2 };
 /** The course's levels, easiest first (course.json). */
@@ -98,7 +98,7 @@ export function loadRemote(raw) {
   try { replaceState(raw); } finally { loadingRemote = false; }
   dispatchEvent(new Event('fude:remote'));
 }
-export const hasProgress = (s = state) => Object.keys(s.cards || {}).length > 0 || Object.keys(s.hist || {}).length > 0 || Object.keys(s.learned || {}).length > 0;
+export const hasProgress = (s = state) => !!s.voyage?.paper || Object.keys(s.kanaWriting||{}).length>0 || ['stops','exams','pictures'].some(k=>Object.keys(s.voyage?.[k]||{}).length) || Object.keys(s.cards || {}).length > 0 || Object.keys(s.hist || {}).length > 0 || Object.keys(s.learned || {}).length > 0;
 /** Combine two copies of the progress (this browser's and the account's) when both changed. Settings: this browser's. */
 export function mergeStates(local, remote) {
   const copy = v => JSON.parse(JSON.stringify(v)), a = merge(copy(local)), b = merge(copy(remote));
@@ -116,6 +116,28 @@ export function mergeStates(local, remote) {
   for (const [k, v] of Object.entries(b.games)) if (typeof v === 'number') a.games[k] = Math.max(+a.games[k] || 0, v); else a.games[k] ??= v;
   const ids = new Set(a.challenge.log.map(x => x.id)); a.challenge.log.push(...b.challenge.log.filter(x => !ids.has(x.id)));
   a.challenge.cur ||= b.challenge.cur;
+  // Do not sum histories that may share a common synced ancestor.
+  if(b.voyage){
+    const v=a.voyage??={pictures:{},stops:{},exams:{}};
+    for(const field of ['stops','exams','pictures']){
+      for(const [id,r] of Object.entries(b.voyage[field]||{})){
+        const old=v[field][id];
+        if(!old){v[field][id]=r;continue}
+        const newer=field==='exams'?r.started>old.started:r.tries>old.tries;
+        const chosen=newer?r:old;
+        if(field!=='pictures')chosen.best=Math.max(old.best||0,r.best||0);
+        v[field][id]=chosen;
+      }
+    }
+    const candidate=b.voyage.paper;
+    if(candidate && !v.paper && !(v.exams[candidate.level+candidate.form]?.started>=candidate.started))v.paper=candidate;
+    if(v.paper && v.exams[v.paper.level+v.paper.form]?.started>=v.paper.started)delete v.paper;
+    v.lang??=b.voyage.lang;
+  }
+  for(const [c,stats] of Object.entries(b.kanaWriting||{})){
+    a.kanaWriting??={};
+    if(!a.kanaWriting[c]||stats.tries>a.kanaWriting[c].tries)a.kanaWriting[c]=stats;
+  }
   return a;
 }
 export function resetState() { const keep = state.settings; state = fresh(); state.settings = keep; save(); Log.clear(); }
@@ -247,11 +269,15 @@ export function studyKanji() {
 }
 export const inStudy = c => !isLearned(c) && !list('removed').includes(c) && (inSets(c) || list('added').includes(c));
 /** Put one kanji in your study list (and take it off the learned list). */
-export function addKanji(c) {
-  if (!data.by.has(c)) return;
+export function addKanji(c) { addMany([c]); }
+export function addMany(cs) {
+ for (const c of cs) {
+  if (!data.by.has(c)) continue;
   state.settings.removed = list('removed').filter(x => x !== c);
   if (!inSets(c) && !list('added').includes(c)) list('added').push(c);
-  delete state.learned[c]; save();
+  delete state.learned[c];
+ }
+ if(cs.length) save();
 }
 /** Take one kanji out of your study list. */
 export function removeKanji(c) {
@@ -292,7 +318,7 @@ export function progressOf(kanji) {
 }
 
 /* ---------- Kanji history: what happened to each kanji in each exercise ---------- */
-export const MODES = { flash: 'Flashcards: reading', write: 'Flashcards: writing', quiz: 'Quiz', match: 'Matching', memory: 'Memory',
+export const MODES = { atlas: 'Atlas drill', picture: 'Picture recall', build: 'Component practice', voyage: 'Journey', exam: 'Practice paper', flash: 'Flashcards: reading', write: 'Flashcards: writing', quiz: 'Quiz', match: 'Matching', memory: 'Memory',
   wordsearch: 'Word search', crossword: 'Crossword', draw: 'Writing practice', challenge: 'Challenge', swim: 'Swim & Eat', fishing: 'Fishing', chase: 'Shark Chase' };
 let saveTimer;
 const saveSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(save, 400); };
