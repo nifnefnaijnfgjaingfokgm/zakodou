@@ -22,9 +22,9 @@ export function journeyPage(arg){
  let current=ports[+arg]&&Number.isInteger(+arg)?+arg:nextLesson().port;
  const n=lessons.filter(completed).length;
  app.innerHTML=frame('River journey','From the first greeting to a debate at sea. Choose any stop. Earn a stamp by answering all three questions independently.',
- `<div class="zbar"><div class="row"><progress value="${n}" max="16"></progress><b>${n} / 16 stamps</b></div>${routeLink('journey/'+nextLesson().key,n===16?'Revisit the spring':'Continue · '+nextLesson().title,true)}</div>
+ `<div class="zbar"><div class="row"><progress aria-label="Stamps earned" value="${n}" max="16"></progress><b>${n} / 16 stamps</b></div>${routeLink('journey/'+nextLesson().key,n===16?'Revisit the spring':'Continue · '+nextLesson().title,true)}</div>
  <div class="zscroll"><div class="zmap"><img src="art/river.webp" alt="River valley leading from Mount Fuji to the Pacific">
- ${ports.map(([name,level,g,x,y],i)=>`<button data-do="${i}" style="left:${x}%;top:${y}%" title="${level} · ${name}" aria-label="${level} · ${name}"><b>${lessons.slice(2*i,2*i+2).every(completed)?'✓':i+1}</b><span>${level}</span></button>`).join('')}
+ ${ports.map(([name,level,g,x,y],i)=>`<button data-do="${i}" style="left:${x}%;top:${y}%" title="${level} · ${name}"><b>${lessons.slice(2*i,2*i+2).every(completed)?'✓':i+1}</b><span>${level}</span><small class="sr"> · ${name}</small></button>`).join('')}
  <div id="zfish">${F.fishSVG(F.levelInfo().rank)}</div></div></div>
  <div id="zport" class="card"></div>
  <nav class="zbar">${routeLink('browse','Kanji atlas')}${routeLink('pictures','Picture studio')}${routeLink('exam','Practice papers')}${routeLink('resources','Videos & books')}</nav>`);

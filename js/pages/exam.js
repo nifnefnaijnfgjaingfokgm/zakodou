@@ -57,7 +57,7 @@ export function examPage(){
    const cs=[...new Set(missed.flatMap(i=>[...(questions[i].kanji||'')].filter(c=>data.by.has(c))))];
    root.innerHTML=`<div class="card"><div class="zcap">${esc(run.level)} · Paper ${+run.form+1} · ${run.timed?'Timed':'Study'}</div><h2>${score} / 62 independently</h2>
     <p>${run.help.filter(Boolean).length} with transcript · ${questions.filter((_,i)=>!run.answers[i]).length} unanswered</p>
-    ${labels.map((l,s)=>{const total=questions.filter(q=>q.section===s).length,ok=total-missed.filter(i=>questions[i].section===s).length;return `<div class="zbar">${l}<span><progress value="${ok}" max="${total}"></progress> ${ok} / ${total}</span></div>`}).join('')}
+    ${labels.map((l,s)=>{const total=questions.filter(q=>q.section===s).length,ok=total-missed.filter(i=>questions[i].section===s).length;return `<div class="zbar">${l}<span><progress aria-label="${l} correct" value="${ok}" max="${total}"></progress> ${ok} / ${total}</span></div>`}).join('')}
     <div class="row">${btn('menu','All papers',true)}${cs.length?btn('add','Add missed kanji ('+cs.length+')'):''}${missed.length?btn('redo','Retry misses'):''}</div></div>
     <h2>Answer review</h2>${questions.map((q,i)=>`<details class="card zdetails"><summary>${i+1}. ${grade(i)?'✓':'○'} ${esc(q.word||q.prompt)}</summary>${questionText(q,true)}<p>Your answer · ${esc(run.answers[i]||'—')}</p>${explain(q,i)}</details>`).join('')}`;
    bind(root,(a,b)=>{if(a==='menu')menu();if(a==='add')b.textContent=remember(cs);if(a==='redo'){redo=missed.slice();draw()};if(a.startsWith('play'))S.speak(questions[+a.slice(4)].audio)});
@@ -81,7 +81,7 @@ export function examPage(){
    const i=redo.length?redo[0]:run.at,q=questions[i],revising=!!redo.length;
    let locked=!revising&&!run.timed&&!!run.answers[i];
    root.innerHTML=`<article class="card"><div class="zbar"><b>${labels[q.section]} · ${revising?'Retry '+redo.length+' left':(i+1)+' / 62'}</b><time></time>${btn('leave',revising?'Results':'Save & exit')}</div>
-    <progress value="${i+1}" max="62"></progress>${questionText(q,!revising&&(locked||run.help[i]))}
+    <progress aria-label="Question" value="${i+1}" max="62"></progress>${questionText(q,!revising&&(locked||run.help[i]))}
     <div class="zanswers">${q.choices.map((o,j)=>btn(j,esc(o))).join('')}</div><div class="zanswer" role="status"></div>
     <div class="row">${!revising&&run.timed&&i?btn('back','Back'):''}${btn('next',revising?'Continue':i===61?'Finish paper':'Next',true)}</div></article>`;
    const opts=[...root.querySelectorAll('.zanswers button')],next=root.querySelector('[data-do=next]'),answer=root.querySelector('.zanswer');

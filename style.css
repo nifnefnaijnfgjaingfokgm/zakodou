@@ -82,7 +82,7 @@ dl.read { display: grid; grid-template-columns: auto 1fr; gap: .25rem .9rem; mar
 .read span + span::before { content: "、"; color: var(--soft); }
 .chips { display: flex; flex-wrap: wrap; gap: .5rem; }
 .chip { display: flex; gap: .45rem; align-items: center; border: 1px solid var(--line); border-radius: 9px; padding: .25rem .65rem; text-decoration: none; color: var(--ink); background: var(--paper); }
-a.chip:hover { border-color: var(--ai); } .chip b { font: 1.35rem var(--jp); } .chip small { color: var(--soft); }
+a.chip:hover { border-color: var(--ai); } .chip b { font: 1.35rem var(--jp); } .chip small { color: var(--ink); }
 .words { list-style: none; margin: 0; padding: 0; } .words li { display: grid; grid-template-columns: minmax(7.5rem, 11rem) 1fr auto; gap: .9rem; align-items: center; padding: .5rem 0; border-top: 1px solid var(--line); }
 .words li:first-child { border-top: 0; } .words .w { font-size: 1.3rem; } ruby rt { font-size: .55em; color: var(--soft); }
 .sent { padding: .7rem 0; border-top: 1px solid var(--line); } .sent:first-of-type { border-top: 0; }
