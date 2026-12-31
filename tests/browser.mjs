@@ -71,6 +71,14 @@ try {
     if (errors.length) errors.forEach(e => fail(e)); else console.log('ok    no errors on the main pages');
     await context.close();
   }
+  {
+    const { riverChecks } = await import('./river.browser.mjs');
+    const page = await browser.newPage(), errors = [];
+    page.on('pageerror', e => errors.push(String(e)));
+    await riverChecks(page, BASE);
+    errors.forEach(fail);
+    await page.close();
+  }
   await browser.close();
 } catch (e) { fail(String(e?.stack || e)); }
 finally { server.close(); }

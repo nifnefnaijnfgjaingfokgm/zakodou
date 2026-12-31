@@ -1,11 +1,11 @@
 // Account sync against a stand-in for Firestore (browser only; no real account is used):
 // the first format is read and replaced, a review uploads one chunk, and a change from another device
 // downloads only the chunk that changed.
-import { test, eq, ok } from './t.js?v=20261211203536';
-import * as S from '../js/engine/store.js?v=20261211203536';
-import * as A from '../js/engine/account.js?v=20261211203536';
-import * as Ch from '../js/engine/chunks.js?v=20261211203536';
-import { V2 } from './fixtures.js?v=20261211203536';
+import { test, eq, ok } from './t.js?v=20261230043001';
+import * as S from '../js/engine/store.js?v=20261230043001';
+import * as A from '../js/engine/account.js?v=20261230043001';
+import * as Ch from '../js/engine/chunks.js?v=20261230043001';
+import { V2 } from './fixtures.js?v=20261230043001';
 
 function fakeFirestore() {
   const docs = new Map(), log = { reads: [], writes: [] }, put = (p, d) => { log.writes.push(p); docs.set(p, JSON.parse(JSON.stringify(d))); };
@@ -66,3 +66,15 @@ test('sync: old format is read, merged, and replaced by chunks; then only change
     A.acct.user = null; saved == null ? localStorage.removeItem(metaKey) : localStorage.setItem(metaKey, saved);
   }
 }, { browser: true });
+
+test('voyage sync merges completed stops, scores, picture attempts and kana practice', () => {
+ const local={voyage:{lang:'tr',stops:{gate:{tries:3,best:2}},exams:{N50:{best:24,started:10}},pictures:{0:{tries:2,streak:1}}}};
+ const remote={voyage:{lang:'hi',stops:{gate:{tries:2,best:3},rail:{tries:1,best:1}},exams:{N50:{best:21,started:12}},pictures:{0:{tries:4,streak:2}}},kanaWriting:{あ:{tries:3,right:2}}};
+ const joined=S.mergeStates(local,remote);
+ eq(joined.voyage.stops.gate.best,3);eq(joined.voyage.stops.rail.best,1);
+ eq(joined.voyage.exams.N50.best,24);eq(joined.voyage.exams.N50.started,12);
+ eq(joined.voyage.pictures[0].streak,2);eq(joined.kanaWriting.あ.right,2);
+ ok(!('lang' in joined.voyage));eq(local.voyage.lang,'tr');eq(remote.voyage.lang,'hi');
+ eq(local.voyage.stops.gate.best,2);
+ ok(S.hasProgress(remote));
+});

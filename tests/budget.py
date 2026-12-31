@@ -38,7 +38,7 @@ def main():
     code = [html, SITE / 'style.css', *scripts, *sorted(mods)]
     data = [SITE / cdir / 'course.json', SITE / 'data' / 'levels.json', SITE / 'data' / 'words' / 'N5.json', *sorted((SITE / 'data').glob('*/index.json'))]
     sizes = {'code (HTML, CSS, JavaScript)': sum(map(gz, code)), 'data loaded at start': sum(map(gz, data))}
-    sizes['first visit in total'] = sum(sizes.values())
+    sizes['first visit in total'] = sum(sizes.values()) + (SITE / 'art' / 'spring.webp').stat().st_size
     sizes['words for N4 to N1 (loaded after the first page)'] = sum(gz(SITE / 'data' / 'words' / f'{lv}.json') for lv in ('N4', 'N3', 'N2', 'N1'))
     sizes['grammar lessons in data files (loaded after the first page)'] = sum(gz(f) for f in (SITE / 'data' / 'grammar').glob('*.json'))
     bad = 0

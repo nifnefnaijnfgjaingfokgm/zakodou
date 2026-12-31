@@ -1,44 +1,28 @@
 // Moved from app.js. Browse and search.
-import * as S from '../engine/store.js?v=20261211203536';
-import * as D from '../engine/draw.js?v=20261211203536';
-import * as G from '../engine/games.js?v=20261211203536';
-import * as M from '../engine/match.js?v=20261211203536';
-import * as H from '../engine/handwrite.js?v=20261211203536';
-import * as R from '../engine/srs.js?v=20261211203536';
-import * as Acc from '../engine/account.js?v=20261211203536';
-import * as F from '../engine/fish.js?v=20261211203536';
-import * as Sim from '../engine/similar.js?v=20261211203536';
-import * as Pf from '../engine/prefs.js?v=20261211203536';
-import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261211203536';
-import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261211203536';
-import { historyCard, kanjiPage } from './kanji.js?v=20261211203536';
-import { drawPage } from './writing.js?v=20261211203536';
-import { quiz, makeQuestion } from './quiz.js?v=20261211203536';
-import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261211203536';
-import { sets, pickMode, myListCard } from './sets.js?v=20261211203536';
-import { progress } from './progress.js?v=20261211203536';
-import { GAMES, gamesHub } from './hub.js?v=20261211203536';
-import { FB_TYPES, feedbackPage } from './feedback.js?v=20261211203536';
+import * as S from '../engine/store.js?v=20261230043001';
+import * as D from '../engine/draw.js?v=20261230043001';
+import * as G from '../engine/games.js?v=20261230043001';
+import * as M from '../engine/match.js?v=20261230043001';
+import * as H from '../engine/handwrite.js?v=20261230043001';
+import * as R from '../engine/srs.js?v=20261230043001';
+import * as Acc from '../engine/account.js?v=20261230043001';
+import * as F from '../engine/fish.js?v=20261230043001';
+import * as Sim from '../engine/similar.js?v=20261230043001';
+import * as Pf from '../engine/prefs.js?v=20261230043001';
+import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261230043001';
+import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261230043001';
+import { historyCard, kanjiPage } from './kanji.js?v=20261230043001';
+import { drawPage } from './writing.js?v=20261230043001';
+import { quiz, makeQuestion } from './quiz.js?v=20261230043001';
+import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261230043001';
+import { sets, pickMode, myListCard } from './sets.js?v=20261230043001';
+import { progress } from './progress.js?v=20261230043001';
+import { GAMES, gamesHub } from './hub.js?v=20261230043001';
+import { FB_TYPES, feedbackPage } from './feedback.js?v=20261230043001';
 /* ---------- Browse and search ---------- */
-export function browse() {
-  const parts = [...new Set(data.kanji.flatMap(k => k.k))], count = p => data.kanji.filter(k => k.k.includes(p)).length;
-  parts.sort((a, b) => count(b) - count(a));
-  const sel = new Set(); let show = 'all', sort = 'freq';
-  app.innerHTML = `<h1>All kanji</h1><div class="card"><h2>Find by parts</h2><div class="tiles parts" id="parts"></div></div>
-   <div class="card"><div class="row" style="margin-bottom:.9rem"><label>Show <select id="show" style="width:auto"><option value="all">all</option><option value="new">not started</option><option value="learning">learning</option><option value="known">known</option></select></label>
-   <label>Sort by <select id="sort" style="width:auto"><option value="freq">most used</option><option value="s">stroke count</option></select></label><span class="muted" id="n"></span></div><div class="tiles" id="list"></div></div>`;
-  const paint = () => {
-    let l = data.kanji.filter(k => [...sel].every(p => k.k.includes(p)) && (show === 'all' || S.status(k.c) === show));
-    const live = new Set(l.flatMap(k => k.k));
-    if (sort === 's') l = [...l].sort((a, b) => a.s - b.s);
-    app.querySelector('#list').innerHTML = l.map(k => tile(k.c)).join('') || '<p class="muted" style="grid-column:1/-1">Nothing matches.</p>';
-    app.querySelector('#n').textContent = `${num(l.length)} kanji`;
-    app.querySelector('#parts').innerHTML = parts.map(p => `<button class="tile sm ${sel.has(p) ? 'sel' : ''}" lang="ja" data-p="${esc(p)}" aria-pressed="${sel.has(p)}" ${live.has(p) || sel.has(p) ? '' : 'disabled'}>${esc(p)}</button>`).join('');
-  };
-  app.querySelector('#parts').onclick = e => { const p = e.target.dataset.p; if (!p) return; sel.has(p) ? sel.delete(p) : sel.add(p); paint(); app.querySelector(`[data-p="${CSS.escape(p)}"]`)?.focus(); };
-  app.querySelector('#show').onchange = e => { show = e.target.value; paint(); };
-  app.querySelector('#sort').onchange = e => { sort = e.target.value; paint(); };
-  paint();
+export async function browse(){
+  const stamp=ctx.token,chart=await import('./chart.js?v=20261230043001');
+  if(stamp===ctx.token)chart.browse();
 }
 
 export async function search(q) {
