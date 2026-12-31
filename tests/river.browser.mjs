@@ -56,9 +56,20 @@ export async function riverChecks(page,base){
  assert.match(await text('.zinner'),/Built in 3/);await close();
  await goto('pictures','#zdeck');
  assert.equal(await page.locator('.zgallery button').count(),216);
- await page.selectOption('[name=language]','tr');await page.selectOption('[name=topic]','Trees & light');
- assert.match(await text('.zgallery'),/ağaç/);
- await click('go');await click('skip');await click('next');await close();
+ assert.equal(await page.locator('[name=language]').count(),0);
+ await page.selectOption('[name=topic]','Trees & light');
+ assert.match(await text('.zgallery'),/tree/);
+ const sheet=await page.evaluate(()=>{
+  const print=window.print;
+  let content;
+  window.print=()=>{content=document.querySelector('#zpaper').innerText};
+  try{document.querySelector('[data-do=print]').click()}finally{window.print=print}
+  return content;
+ });
+ assert.match(sheet,/き · tree/);
+ await click('go');await click('hint');
+ assert.match(await text('dialog [data-do=hint]'),/^(tree|grove|forest|rest|book|bright)$/);
+ await click('skip');await click('next');await close();
  await page.selectOption('[name=mode]','type');
  await click('0');await click('practice');
  await page.fill('dialog input','ki');await page.press('dialog input','Enter');

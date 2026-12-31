@@ -175,11 +175,10 @@ export async function picturePage(arg){
 
  const v=logbook(),first=pictures.find(p=>String(p.id)===arg);
  const state=p=>v.pictures[p.id]||{hits:0,tries:0,streak:0};
- let lang=['en','tr','hi'].includes(v.lang)?v.lang:'en',topic=first?.topic||'',mode='mix',filter='';
+ let topic=first?.topic||'',mode='mix',filter='';
  app.innerHTML=frame('Picture studio','Learn Japanese through 36 illustrated collections. Choose a topic or practice the pictures you missed.',
  `<div class="card"><div class="row">${field('topic','Collection',[['','All 216'],...topics],topic)}
  ${field('type','Deck',[['','All words'],['kanji','Kanji links'],['miss','Needs work'],['new','Unseen']])}
- ${field('language','Meanings',[['en','English'],['tr','Türkçe'],['hi','हिन्दी']],lang)}
  ${field('mode','Practice',[['mix','Adaptive'],['picture','Picture → Japanese'],['reverse','Japanese → picture'],['listen','Listen → picture'],['type','Type the reading']])}
  ${btn('go','Start',true)} ${btn('print','Print cards')}</div><div class="zstats"></div></div><div id="zdeck"></div>`);
  const root=app.querySelector('.zroom'),deck=root.querySelector('#zdeck');
@@ -191,12 +190,11 @@ export async function picturePage(arg){
   root.querySelectorAll('[data-do="go"],[data-do="print"]').forEach(b=>b.disabled=!list.length);
   deck.innerHTML=list.length?topics.map(t=>{
    const items=list.filter(p=>p.topic===t);
-   return !items.length?'':`<div class="card zcollection"><div class="zbar"><h2>${t}</h2>${btn('topic'+topics.indexOf(t),'Practice '+items.length)}</div><div class="zgallery">${items.map(p=>`<button data-do="${p.id}">${picture(p)}<b lang="ja">${p.w}</b><small>${p[lang]} ${state(p).streak>=2?'✓':''}</small></button>`).join('')}</div></div>`;
+   return !items.length?'':`<div class="card zcollection"><div class="zbar"><h2>${t}</h2>${btn('topic'+topics.indexOf(t),'Practice '+items.length)}</div><div class="zgallery">${items.map(p=>`<button data-do="${p.id}">${picture(p)}<b lang="ja">${p.w}</b><small>${esc(p.en)} ${state(p).streak>=2?'✓':''}</small></button>`).join('')}</div></div>`;
   }).join(''):'<p>No cards in this group. Try All words.</p>';
  }
  root.onchange=e=>{
   const n=e.target.name,val=e.target.value;
-  if(n==='language'){v.lang=lang=val;S.save()}
   if(n==='topic')topic=val;
   if(n==='mode')mode=val;
   if(n==='type')filter=val;
@@ -205,7 +203,7 @@ export async function picturePage(arg){
  bind(root,a=>{
   if(a==='print'){
    const sheet=document.createElement('div');sheet.id='zpaper';sheet.className='zpicprint';
-   sheet.innerHTML=list.map(p=>`<div>${picture(p)}<b lang="ja">${p.w}</b><small>${p.r} · ${p[lang]}</small></div>`).join('');
+   sheet.innerHTML=list.map(p=>`<div>${picture(p)}<b lang="ja">${p.w}</b><small>${p.r} · ${esc(p.en)}</small></div>`).join('');
    document.body.append(sheet);try{window.print()}finally{sheet.remove()}return;
   }
   if(a==='go'){
@@ -231,7 +229,7 @@ export async function picturePage(arg){
    const opts=S.shuffle([p,...S.shuffle(pictures.filter(o=>o.topic===p.topic&&o!==p)).slice(0,3)]);
    let used=false,answered=false;
    const [jp,en]=scenes[Math.floor(p.id/6)];
-   const answer=()=>`<div class="zpair">${picture(p)}<div>${artWord(p)}<div lang="${lang}">${lang==='en'?'':p[lang]}</div></div></div>
+   const answer=()=>`<div class="zpair">${picture(p)}<div>${artWord(p)}</div></div>
     ${p.c?`<p>${p.c} · ${esc(data.by.get(p.c).m.slice(0,3).join(', '))}</p><p>${esc(hintOf(data.by.get(p.c)))}</p>`:''}
     <details class="zdetails"><summary>Read in context</summary><p lang="ja">${esc(jp).replace(esc(p.w),'<mark>'+esc(p.w)+'</mark>')} ${say(jp)}</p><p>${esc(en)}</p></details>
     <div class="row">${btn('save','Save word')}${[...p.w].filter(c=>data.by.has(c)).map(c=>routeLink('k/'+c,'Learn '+c)).join('')}${p.c?routeLink('draw/'+p.c,'Write '+p.c):''}<a target="_blank" rel="noopener" href="https://jisho.org/search/${encodeURIComponent(p.w)}">Dictionary ↗</a></div>`;
@@ -261,7 +259,7 @@ export async function picturePage(arg){
     if(a==='next'){i++;show()}
     else if(a==='play')S.speak(p.r);
     else if(a==='transcript'){used=true;b.textContent=p.w}
-    else if(a==='hint'){used=true;b.textContent=p[lang]}
+    else if(a==='hint'){used=true;b.textContent=p.en}
     else submit(a===String(p.id));
    });
   }

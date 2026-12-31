@@ -28,7 +28,8 @@ assert.equal(pictures.length,216);
 assert.equal(illustrated.size,138);
 assert.equal(topics.length,36);
 for(const p of pictures){
- assert.ok(p.en&&p.tr&&p.hi&&p.r&&p.w&&p.topic);
+ assert.ok(p.en.trim()&&p.r&&p.w&&p.topic);
+ assert.ok(!('tr' in p)&&!('hi' in p));
  if(p.c)assert.ok(ks.has(p.c)&&p.w.includes(p.c),p.c);
 }
 for(const c of Object.keys(builds))assert.ok(ks.has(c),c);

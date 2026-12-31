@@ -105,7 +105,6 @@ export function resources(){
  ['Watch','First meetings','Classroom introductions with Erin’s Challenge. Listen once without subtitles, then shadow the greeting.','https://www.erin.jpf.go.jp/en/lesson/01/','journey/hello','Practice greetings'],
  ['Watch','Everyday skits','Choose a scene in the Japan Foundation video library. Pause before a reply and say your own answer.','https://www.erin.jpf.go.jp/en/section/basic/','shadow','Record a reply'],
  ['Read & listen','Irodori · Starter','Download a lesson and its audio. Pick out three words you hear twice.','https://www.irodori.jpf.go.jp/en/starter/pdf.html','pictures','Find familiar words'],
- ['हिन्दी','Irodori · Hindi','हिंदी में पाठ पढ़ें और जापानी ऑडियो सुनें। फिर अभिवादन का अभ्यास करें।','https://nd.jpf.go.jp/three-fields/japanese-language/irodori-japanese-for-life-in-japan-in-hindi/starter-hindi/','journey/hello','अभ्यास करें'],
  ['Read & listen','Irodori · Elementary 1','Choose a daily task, listen twice and write down the key request.','https://www.irodori.jpf.go.jp/en/elementary01/pdf.html','journey/shop','Go shopping'],
  ['Download','Marugoto · Study materials','Choose a level and a word list. Look up unfamiliar words and try writing them.','https://marugoto.jpf.go.jp/en/download/','browse','Make a worksheet'],
  ['Exam','JLPT · Official N5 sample','Inspect the official question format. Compare it with the original practice sets here.','https://www.jlpt.jp/e/samples/pdf/N5-mondai.pdf','exam','Start practice']

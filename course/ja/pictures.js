@@ -1,227 +1,227 @@
 // Each line maps one cell of a 6 × 6 illustration sheet. First field is the target kanji
 // (or "-" for a vocabulary-only card). The second is a natural word using that kanji.
 const rows = `
-木 木 き tree ağaç पेड़
-林 林 はやし grove koru उपवन
-森 森 もり forest orman जंगल
-休 休む やすむ rest dinlenmek आराम_करना
-本 本 ほん book kitap किताब
-明 明るい あかるい bright aydınlık उज्ज्वल
-山 山 やま mountain dağ पहाड़
-川 川 かわ river nehir नदी
-日 日 ひ sun güneş सूरज
-月 月 つき moon ay चाँद
-水 水 みず water su पानी
-火 火 ひ fire ateş आग
-雨 雨 あめ rain yağmur बारिश
-雪 雪 ゆき snow kar बर्फ़
-雲 雲 くも cloud bulut बादल
-花 花 はな flower çiçek फूल
-竹 竹 たけ bamboo bambu बाँस
-田 田 た rice_field çeltik_tarlası धान_का_खेत
-魚 魚 さかな fish balık मछली
-鳥 鳥 とり bird kuş पक्षी
-犬 犬 いぬ dog köpek कुत्ता
-猫 猫 ねこ cat kedi बिल्ली
-馬 馬 うま horse at घोड़ा
-牛 牛 うし cow inek गाय
-駅 駅 えき station istasyon स्टेशन
-飯 ご飯 ごはん cooked_rice pilav पका_चावल
-校 学校 がっこう school okul स्कूल
-家 家 いえ house ev घर
-橋 橋 はし bridge köprü पुल
-門 門 もん gate kapı फाटक
-海 海 うみ sea deniz समुद्र
-船 船 ふね boat tekne नाव
-島 島 しま island ada द्वीप
-車 車 くるま car araba गाड़ी
-時 時計 とけい clock saat घड़ी
-金 金 きん gold altın सोना
-目 目 め eye göz आँख
-耳 耳 みみ ear kulak कान
-鼻 鼻 はな nose burun नाक
-口 口 くち mouth ağız मुँह
-手 手 て hand el हाथ
-足 足 あし foot ayak पैर
-歯 歯 は tooth diş दाँत
-心 心臓 しんぞう heart kalp हृदय
-骨 骨 ほね bone kemik हड्डी
-頭 頭 あたま head baş सिर
-髪 髪 かみ hair saç बाल
-力 力 ちから strength güç ताक़त
-父 父 ちち father baba पिता
-母 母 はは mother anne माँ
-男 男の子 おとこのこ boy oğlan लड़का
-女 女の子 おんなのこ girl kız लड़की
-王 王 おう king kral राजा
-姫 姫 ひめ princess prenses राजकुमारी
-貝 貝 かい shellfish kabuklu_deniz_hayvanı सीप
-- 蝶 ちょう butterfly kelebek तितली
-蜂 蜂 はち bee arı मधुमक्खी
-- 蛙 かえる frog kurbağa मेंढक
-亀 亀 かめ turtle kaplumbağa कछुआ
-蛇 蛇 へび snake yılan साँप
-豚 豚 ぶた pig domuz सूअर
-羊 羊 ひつじ sheep koyun भेड़
-鹿 鹿 しか deer geyik हिरण
-- 鼠 ねずみ mouse fare चूहा
-虎 虎 とら tiger kaplan बाघ
-竜 竜 りゅう dragon ejderha ड्रैगन
-- りんご りんご apple elma सेब
-桃 桃 もも peach şeftali आड़ू
-梨 梨 なし pear armut नाशपाती
-- ぶどう ぶどう grapes üzüm अंगूर
-茶 お茶 おちゃ tea çay चाय
-卵 卵 たまご egg yumurta अंडा
-石 石 いし stone taş पत्थर
-土 土 つち soil toprak मिट्टी
-草 草 くさ grass ot घास
-葉 葉 は leaf yaprak पत्ता
-根 根 ね root kök जड़
-桜 桜 さくら cherry_blossom kiraz_çiçeği चेरी_का_फूल
-城 城 しろ castle kale महल
-神 神社 じんじゃ Shinto_shrine Şinto_tapınağı शिंतो_मंदिर
-寺 寺 てら Buddhist_temple Budist_tapınağı बौद्ध_मंदिर
-店 店 みせ shop dükkân दुकान
-塔 塔 とう tower kule मीनार
-市 都市 とし city şehir शहर
-道 道 みち road yol रास्ता
-池 池 いけ pond gölet तालाब
-滝 滝 たき waterfall şelale झरना
-湖 湖 みずうみ lake göl झील
-浜 浜 はま beach kumsal समुद्र_तट
-谷 谷 たに valley vadi घाटी
-星 星 ほし star yıldız तारा
-虹 虹 にじ rainbow gökkuşağı इंद्रधनुष
-雷 雷 かみなり thunder gök_gürültüsü गरज
-風 風 かぜ wind rüzgâr हवा
-空 空 そら sky gökyüzü आसमान
-夜 夜 よる night gece रात
-赤 赤 あか red kırmızı लाल
-青 青 あお blue mavi नीला
-黄 黄色 きいろ yellow sarı पीला
-緑 緑 みどり green yeşil हरा
-黒 黒 くろ black siyah काला
-白 白 しろ white beyaz सफ़ेद
-春 春 はる spring ilkbahar वसंत
-夏 夏 なつ summer yaz गर्मी
-秋 秋 あき autumn sonbahar पतझड़
-冬 冬 ふゆ winter kış सर्दी
-朝 朝 あさ morning sabah सुबह
-夕 夕日 ゆうひ setting_sun batan_güneş डूबता_सूरज
-鉛 鉛筆 えんぴつ pencil kurşun_kalem पेंसिल
-筆 筆 ふで writing_brush fırça कूची
-紙 紙 かみ paper kâğıt कागज़
-封 封筒 ふうとう envelope zarf लिफ़ाफ़ा
-- はさみ はさみ scissors makas कैंची
-机 机 つくえ desk çalışma_masası मेज़
-椅 椅子 いす chair sandalye कुर्सी
-鏡 鏡 かがみ mirror ayna आईना
-靴 靴 くつ shoes ayakkabı जूते
-傘 傘 かさ umbrella şemsiye छाता
-帽 帽子 ぼうし hat şapka टोपी
-着 着物 きもの kimono kimono किमोनो
-鍵 鍵 かぎ key anahtar चाबी
-銀 銀 ぎん silver gümüş चाँदी
-宝 宝 たから treasure hazine ख़ज़ाना
-刀 刀 かたな sword kılıç तलवार
-弓 弓 ゆみ bow yay धनुष
-羽 羽 はね feather tüy पंख
-糸 糸 いと thread iplik धागा
-針 針 はり needle iğne सुई
-網 網 あみ net ağ जाल
-鈴 鈴 すず bell zil घंटी
-灯 灯り あかり light ışık रोशनी
-瓶 瓶 びん bottle şişe बोतल
-走 走る はしる run koşmak दौड़ना
-歩 歩く あるく walk yürümek चलना
-泳 泳ぐ およぐ swim yüzmek तैरना
-寝 寝る ねる sleep uyumak सोना
-飲 飲む のむ drink içmek पीना
-食 食べる たべる eat yemek खाना
-新 新聞 しんぶん newspaper gazete अख़बार
-電 電話 でんわ telephone telefon टेलीफ़ोन
-窓 窓 まど window pencere खिड़की
-戸 戸 と door kapı दरवाज़ा
-皿 皿 さら plate tabak प्लेट
-塩 塩 しお salt tuz नमक
-- ラーメン らーめん ramen ramen रामेन
-- すし すし sushi suşi सुशी
-- おにぎり おにぎり rice_ball pirinç_topu चावल_का_गोला
-- 天ぷら てんぷら tempura tempura तेम्पुरा
-- カレーライス かれーらいす curry_rice körili_pilav करी_चावल
-- みそ汁 みそしる miso_soup miso_çorbası मिसो_सूप
-- なす なす eggplant patlıcan बैंगन
-- にんじん にんじん carrot havuç गाजर
-- トマト とまと tomato domates टमाटर
-- きゅうり きゅうり cucumber salatalık खीरा
-- 大根 だいこん daikon turp मूली
-- 玉ねぎ たまねぎ onion soğan प्याज़
-- いちご いちご strawberry çilek स्ट्रॉबेरी
-- バナナ ばなな banana muz केला
-- みかん みかん mandarin mandalina संतरा
-- パイナップル ぱいなっぷる pineapple ananas अनानास
-- レモン れもん lemon limon नींबू
-- メロン めろん melon kavun खरबूजा
-- コーヒー こーひー coffee kahve कॉफ़ी
-- 牛乳 ぎゅうにゅう milk süt दूध
-- 水のボトル みずのぼとる water_bottle su_şişesi पानी_की_बोतल
-- オレンジジュース おれんじじゅーす orange_juice portakal_suyu संतरे_का_रस
-- パン ぱん bread ekmek ब्रेड
-- ケーキ けーき cake pasta केक
-- バス ばす bus otobüs बस
-- 飛行機 ひこうき airplane uçak हवाई_जहाज़
-- 自転車 じてんしゃ bicycle bisiklet साइकिल
-- タクシー たくしー taxi taksi टैक्सी
-- 新幹線 しんかんせん bullet_train hızlı_tren बुलेट_ट्रेन
-- ヘリコプター へりこぷたー helicopter helikopter हेलीकॉप्टर
-- カメラ かめら camera kamera कैमरा
-- パソコン ぱそこん computer bilgisayar कंप्यूटर
-- リュック りゅっく backpack sırt_çantası बैग
-- 腕時計 うでどけい wristwatch kol_saati कलाई_घड़ी
-- 眼鏡 めがね glasses gözlük चश्मा
-- スマホ すまほ smartphone akıllı_telefon स्मार्टफ़ोन
-- ポスト ぽすと mailbox posta_kutusu डाक_पेटी
-- 自動販売機 じどうはんばいき vending_machine otomat वेंडिंग_मशीन
-- バス停 ばすてい bus_stop otobüs_durağı बस_स्टॉप
-- 信号 しんごう traffic_light trafik_ışığı ट्रैफ़िक_लाइट
-- エスカレーター えすかれーたー escalator yürüyen_merdiven एस्केलेटर
-- 階段 かいだん stairs merdiven सीढ़ियाँ
-- 病院 びょういん hospital hastane अस्पताल
-- 警察官 けいさつかん police_officer polis पुलिसकर्मी
-- 料理人 りょうりにん cook aşçı रसोइया
-- 医者 いしゃ doctor doktor डॉक्टर
-- 先生 せんせい teacher öğretmen अध्यापक
-- 学生 がくせい student öğrenci विद्यार्थी
-- 箸 はし chopsticks yemek_çubukları चॉपस्टिक्स
-- フォーク ふぉーく fork çatal काँटा
-- スプーン すぷーん spoon kaşık चम्मच
-- 包丁 ほうちょう kitchen_knife mutfak_bıçağı चाकू
-- 急須 きゅうす teapot çaydanlık चायदानी
-- フライパン ふらいぱん frying_pan tava कड़ाही
-- サッカーボール さっかーぼーる football futbol_topu फ़ुटबॉल
-- グローブ ぐろーぶ baseball_glove beyzbol_eldiveni दस्ताना
-- ラケット らけっと racket raket रैकेट
-- バイオリン ばいおりん violin keman वायलिन
-- ピアノ ぴあの piano piyano पियानो
-- ギター ぎたー guitar gitar गिटार
-- タオル たおる towel havlu तौलिया
-- お風呂 おふろ bath banyo स्नान
-- 歯ブラシ はぶらし toothbrush diş_fırçası टूथब्रश
-- ソファ そふぁ sofa kanepe सोफ़ा
-- 靴下 くつした socks çorap मोज़े
-- ジーンズ じーんず jeans kot जीन्स
-- パンダ ぱんだ panda panda पांडा
-- 象 ぞう elephant fil हाथी
-- うさぎ うさぎ rabbit tavşan खरगोश
-- キリン きりん giraffe zürafa जिराफ़
-- 猿 さる monkey maymun बंदर
-- 熊 くま bear ayı भालू
+木 木 き tree
+林 林 はやし grove
+森 森 もり forest
+休 休む やすむ rest
+本 本 ほん book
+明 明るい あかるい bright
+山 山 やま mountain
+川 川 かわ river
+日 日 ひ sun
+月 月 つき moon
+水 水 みず water
+火 火 ひ fire
+雨 雨 あめ rain
+雪 雪 ゆき snow
+雲 雲 くも cloud
+花 花 はな flower
+竹 竹 たけ bamboo
+田 田 た rice_field
+魚 魚 さかな fish
+鳥 鳥 とり bird
+犬 犬 いぬ dog
+猫 猫 ねこ cat
+馬 馬 うま horse
+牛 牛 うし cow
+駅 駅 えき station
+飯 ご飯 ごはん cooked_rice
+校 学校 がっこう school
+家 家 いえ house
+橋 橋 はし bridge
+門 門 もん gate
+海 海 うみ sea
+船 船 ふね boat
+島 島 しま island
+車 車 くるま car
+時 時計 とけい clock
+金 金 きん gold
+目 目 め eye
+耳 耳 みみ ear
+鼻 鼻 はな nose
+口 口 くち mouth
+手 手 て hand
+足 足 あし foot
+歯 歯 は tooth
+心 心臓 しんぞう heart
+骨 骨 ほね bone
+頭 頭 あたま head
+髪 髪 かみ hair
+力 力 ちから strength
+父 父 ちち father
+母 母 はは mother
+男 男の子 おとこのこ boy
+女 女の子 おんなのこ girl
+王 王 おう king
+姫 姫 ひめ princess
+貝 貝 かい shellfish
+- 蝶 ちょう butterfly
+蜂 蜂 はち bee
+- 蛙 かえる frog
+亀 亀 かめ turtle
+蛇 蛇 へび snake
+豚 豚 ぶた pig
+羊 羊 ひつじ sheep
+鹿 鹿 しか deer
+- 鼠 ねずみ mouse
+虎 虎 とら tiger
+竜 竜 りゅう dragon
+- りんご りんご apple
+桃 桃 もも peach
+梨 梨 なし pear
+- ぶどう ぶどう grapes
+茶 お茶 おちゃ tea
+卵 卵 たまご egg
+石 石 いし stone
+土 土 つち soil
+草 草 くさ grass
+葉 葉 は leaf
+根 根 ね root
+桜 桜 さくら cherry_blossom
+城 城 しろ castle
+神 神社 じんじゃ Shinto_shrine
+寺 寺 てら Buddhist_temple
+店 店 みせ shop
+塔 塔 とう tower
+市 都市 とし city
+道 道 みち road
+池 池 いけ pond
+滝 滝 たき waterfall
+湖 湖 みずうみ lake
+浜 浜 はま beach
+谷 谷 たに valley
+星 星 ほし star
+虹 虹 にじ rainbow
+雷 雷 かみなり thunder
+風 風 かぜ wind
+空 空 そら sky
+夜 夜 よる night
+赤 赤 あか red
+青 青 あお blue
+黄 黄色 きいろ yellow
+緑 緑 みどり green
+黒 黒 くろ black
+白 白 しろ white
+春 春 はる spring
+夏 夏 なつ summer
+秋 秋 あき autumn
+冬 冬 ふゆ winter
+朝 朝 あさ morning
+夕 夕日 ゆうひ setting_sun
+鉛 鉛筆 えんぴつ pencil
+筆 筆 ふで writing_brush
+紙 紙 かみ paper
+封 封筒 ふうとう envelope
+- はさみ はさみ scissors
+机 机 つくえ desk
+椅 椅子 いす chair
+鏡 鏡 かがみ mirror
+靴 靴 くつ shoes
+傘 傘 かさ umbrella
+帽 帽子 ぼうし hat
+着 着物 きもの kimono
+鍵 鍵 かぎ key
+銀 銀 ぎん silver
+宝 宝 たから treasure
+刀 刀 かたな sword
+弓 弓 ゆみ bow
+羽 羽 はね feather
+糸 糸 いと thread
+針 針 はり needle
+網 網 あみ net
+鈴 鈴 すず bell
+灯 灯り あかり light
+瓶 瓶 びん bottle
+走 走る はしる run
+歩 歩く あるく walk
+泳 泳ぐ およぐ swim
+寝 寝る ねる sleep
+飲 飲む のむ drink
+食 食べる たべる eat
+新 新聞 しんぶん newspaper
+電 電話 でんわ telephone
+窓 窓 まど window
+戸 戸 と door
+皿 皿 さら plate
+塩 塩 しお salt
+- ラーメン らーめん ramen
+- すし すし sushi
+- おにぎり おにぎり rice_ball
+- 天ぷら てんぷら tempura
+- カレーライス かれーらいす curry_rice
+- みそ汁 みそしる miso_soup
+- なす なす eggplant
+- にんじん にんじん carrot
+- トマト とまと tomato
+- きゅうり きゅうり cucumber
+- 大根 だいこん daikon
+- 玉ねぎ たまねぎ onion
+- いちご いちご strawberry
+- バナナ ばなな banana
+- みかん みかん mandarin
+- パイナップル ぱいなっぷる pineapple
+- レモン れもん lemon
+- メロン めろん melon
+- コーヒー こーひー coffee
+- 牛乳 ぎゅうにゅう milk
+- 水のボトル みずのぼとる water_bottle
+- オレンジジュース おれんじじゅーす orange_juice
+- パン ぱん bread
+- ケーキ けーき cake
+- バス ばす bus
+- 飛行機 ひこうき airplane
+- 自転車 じてんしゃ bicycle
+- タクシー たくしー taxi
+- 新幹線 しんかんせん bullet_train
+- ヘリコプター へりこぷたー helicopter
+- カメラ かめら camera
+- パソコン ぱそこん computer
+- リュック りゅっく backpack
+- 腕時計 うでどけい wristwatch
+- 眼鏡 めがね glasses
+- スマホ すまほ smartphone
+- ポスト ぽすと mailbox
+- 自動販売機 じどうはんばいき vending_machine
+- バス停 ばすてい bus_stop
+- 信号 しんごう traffic_light
+- エスカレーター えすかれーたー escalator
+- 階段 かいだん stairs
+- 病院 びょういん hospital
+- 警察官 けいさつかん police_officer
+- 料理人 りょうりにん cook
+- 医者 いしゃ doctor
+- 先生 せんせい teacher
+- 学生 がくせい student
+- 箸 はし chopsticks
+- フォーク ふぉーく fork
+- スプーン すぷーん spoon
+- 包丁 ほうちょう kitchen_knife
+- 急須 きゅうす teapot
+- フライパン ふらいぱん frying_pan
+- サッカーボール さっかーぼーる football
+- グローブ ぐろーぶ baseball_glove
+- ラケット らけっと racket
+- バイオリン ばいおりん violin
+- ピアノ ぴあの piano
+- ギター ぎたー guitar
+- タオル たおる towel
+- お風呂 おふろ bath
+- 歯ブラシ はぶらし toothbrush
+- ソファ そふぁ sofa
+- 靴下 くつした socks
+- ジーンズ じーんず jeans
+- パンダ ぱんだ panda
+- 象 ぞう elephant
+- うさぎ うさぎ rabbit
+- キリン きりん giraffe
+- 猿 さる monkey
+- 熊 くま bear
 `.trim().split('\n');
 export const topics = ['Trees & light','Earth & sky','Weather & plants','Animals','Around town','At sea','Face & hands','The body','People','Small creatures','Wildlife','Fruit & tea','In the garden','Buildings','Outdoors','In the sky','Colors','Seasons','School supplies','Getting ready','Valuables','Tools','Everyday actions','At home','At a restaurant','Vegetables','Fruit','At the café','Getting around','Personal items','City streets','People at work','In the kitchen','Hobbies','In the house','At the zoo'];
 export const pictures = rows.map((row,id)=>{
-  const [c,w,r,en,tr,hi] = row.split(' ').map(x=>x.replaceAll('_',' '));
-  return {id,c:c==='-'?'':c,w,r,en,tr,hi,topic:topics[Math.floor(id/6)]};
+  const [c,w,r,en] = row.split(' ').map(x=>x.replaceAll('_',' '));
+  return {id,c:c==='-'?'':c,w,r,en,topic:topics[Math.floor(id/6)]};
 });
 export const illustrated = new Map(pictures.filter(p=>p.c).map(p=>[p.c,p]));
 

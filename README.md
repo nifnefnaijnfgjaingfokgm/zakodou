@@ -21,7 +21,7 @@ Before each upload, GitHub runs `.github/workflows/check.yml`: flashcard timing 
 
 Open Learn → Journey for eight destinations, from kana to advanced Japanese. A lesson combines recognition, comprehension and a reply. All destinations are available from the beginning. A stamp requires three independent answers. The illustrated map uses the same fish as the Study page.
 
-- Open Learn → Pictures for 216 illustrated words, English, Turkish and Hindi glosses, 36 short contextual readings and adaptive recall. Saving a word adds it to the existing review system.
+- Open Learn → Pictures for 216 illustrated words, English meanings, 36 short contextual readings and adaptive recall. Saving a word adds it to the existing review system.
 - Open Learn → Kanji and choose Select. Choose characters across pages, then use Lesson for an example, a recognition question and a typed reading. You can also compare, drill, print and write your selection. Quick drills record practice history separately from scheduled reviews.
 - The writing studio covers all 2,136 kanji and 142 individual kana. Choose Observe, Trace, Guided, Memory or Produce. Combined kana still play as pairs on the chart.
 - Practice → Practice papers offers six deterministic variants for each of N5 through N1. They reuse vocabulary, grammar and reading material from Zakodou. Scores measure performance on these exercises only. The optional 60-minute timer continues while away. Using a transcript counts as assistance.

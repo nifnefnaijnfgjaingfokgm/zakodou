@@ -66,6 +66,11 @@ function merge(raw) {
     s.v = Math.max(SCHEMA, +raw.v || 0);
     // Anything this version doesn't know (saved by a newer one) is kept as it is.
     for (const k of Object.keys(raw)) if (!(k in s)) s[k] = raw[k];
+    // Older picture decks saved a translation preference alongside study progress.
+    if (s.voyage && Object.hasOwn(s.voyage, 'lang')) {
+      s.voyage = { ...s.voyage };
+      delete s.voyage.lang;
+    }
   }
   return s;
 }
@@ -132,7 +137,6 @@ export function mergeStates(local, remote) {
     const candidate=b.voyage.paper;
     if(candidate && !v.paper && !(v.exams[candidate.level+candidate.form]?.started>=candidate.started))v.paper=candidate;
     if(v.paper && v.exams[v.paper.level+v.paper.form]?.started>=v.paper.started)delete v.paper;
-    v.lang??=b.voyage.lang;
   }
   for(const [c,stats] of Object.entries(b.kanaWriting||{})){
     a.kanaWriting??={};

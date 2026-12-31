@@ -68,12 +68,13 @@ test('sync: old format is read, merged, and replaced by chunks; then only change
 }, { browser: true });
 
 test('voyage sync merges completed stops, scores, picture attempts and kana practice', () => {
- const local={voyage:{stops:{gate:{tries:3,best:2}},exams:{N50:{best:24,started:10}},pictures:{0:{tries:2,streak:1}}}};
- const remote={voyage:{stops:{gate:{tries:2,best:3},rail:{tries:1,best:1}},exams:{N50:{best:21,started:12}},pictures:{0:{tries:4,streak:2}}},kanaWriting:{あ:{tries:3,right:2}}};
+ const local={voyage:{lang:'tr',stops:{gate:{tries:3,best:2}},exams:{N50:{best:24,started:10}},pictures:{0:{tries:2,streak:1}}}};
+ const remote={voyage:{lang:'hi',stops:{gate:{tries:2,best:3},rail:{tries:1,best:1}},exams:{N50:{best:21,started:12}},pictures:{0:{tries:4,streak:2}}},kanaWriting:{あ:{tries:3,right:2}}};
  const joined=S.mergeStates(local,remote);
  eq(joined.voyage.stops.gate.best,3);eq(joined.voyage.stops.rail.best,1);
  eq(joined.voyage.exams.N50.best,24);eq(joined.voyage.exams.N50.started,12);
  eq(joined.voyage.pictures[0].streak,2);eq(joined.kanaWriting.あ.right,2);
+ ok(!('lang' in joined.voyage));eq(local.voyage.lang,'tr');eq(remote.voyage.lang,'hi');
  eq(local.voyage.stops.gate.best,2);
  ok(S.hasProgress(remote));
 });
