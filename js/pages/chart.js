@@ -1,7 +1,7 @@
-import * as S from '../engine/store.js?v=20261231121501';
-import { app, data, esc, tile } from './ui.js?v=20261231121501';
-import { btn, popup, field, bind, paper, preview, compare, drill, remember, routeLink } from './studio.js?v=20261231121501';
-import { illustrated, topics } from '../../course/ja/pictures.js?v=20261231121501';
+import * as S from '../engine/store.js?v=20261231132801';
+import { app, data, esc, tile } from './ui.js?v=20261231132801';
+import { btn, popup, field, bind, paper, preview, compare, drill, remember, routeLink } from './studio.js?v=20261231132801';
+import { illustrated, topics } from '../../course/ja/pictures.js?v=20261231132801';
 
 const picks=new Set(),parts=new Set();
 let page=0,mode='peek',size='100',density='Normal';
@@ -77,7 +77,7 @@ export function browse(){
   const cs=[...picks];
   if(a==='lesson'){
    const inner=popup('Your lesson');
-   import('./lesson.js?v=20261231121501').then(m=>m.selectionLesson(cs,inner)).catch(()=>inner.textContent='Examples could not load. Check your connection and try again.');
+   import('./lesson.js?v=20261231132801').then(m=>m.selectionLesson(cs,inner)).catch(()=>inner.textContent='Examples could not load. Check your connection and try again.');
    return;
   }
   if(['cards','match','quiz'].includes(a))return drill(cs,a);

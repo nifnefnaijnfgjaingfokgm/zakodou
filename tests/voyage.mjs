@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { pictures, illustrated, topics, builds } from '../course/ja/pictures.js?v=20261231121501';
-import { lessons, ports } from '../course/ja/voyage.js?v=20261231121501';
-import { addGrammar } from '../course/ja/grammar.js?v=20261231121501';
-import { assemble } from '../course/ja/papers.js?v=20261231121501';
+import { pictures, illustrated, topics, builds } from '../course/ja/pictures.js?v=20261231132801';
+import { lessons, ports } from '../course/ja/voyage.js?v=20261231132801';
+import { addGrammar } from '../course/ja/grammar.js?v=20261231132801';
+import { assemble } from '../course/ja/papers.js?v=20261231132801';
 const read=file=>JSON.parse(readFileSync(new URL('../data/'+file+'.json',import.meta.url)));
 const ks=new Set();
 for(const level of ['N5','N4','N3','N2','N1']){
@@ -48,8 +48,8 @@ for(const l of lessons){
  for(const step of l.steps)assert.ok(step.every(Boolean)&&new Set(step).size===4,l.key);
 }
 console.log('Passed 30 papers, 1,860 question slots, 216 illustrations, 16 lessons and all map targets.');
-import { scenes, ids } from '../course/ja/scenes.js?v=20261231121501';
-import { KANA } from '../course/ja/kana.js?v=20261231121501';
+import { scenes, ids } from '../course/ja/scenes.js?v=20261231132801';
+import { KANA } from '../course/ja/kana.js?v=20261231132801';
 const strokes=read('kana-strokes').paths;
 for(const k of KANA.filter(k=>k.c.length===1))assert.ok(strokes[k.c]?.every(d=>d.startsWith('M')),k.c);
 assert.equal(Object.keys(strokes).length,142);

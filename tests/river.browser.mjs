@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { lessons } from '../course/ja/voyage.js?v=20261231121501';
+import { lessons } from '../course/ja/voyage.js?v=20261231132801';
 export async function riverChecks(page,base){
  page.setDefaultTimeout(7500);
  const goto=async(path,ready)=>{

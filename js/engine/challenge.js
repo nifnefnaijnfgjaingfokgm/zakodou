@@ -1,12 +1,12 @@
 // Challenge mode: one kanji through a number of stages, picked at random (and in random order) from the
 // tests and games ticked in the challenge options. Stages can be skipped and come back to.
-import * as S from './store.js?v=20261231121501';
-import * as D from './draw.js?v=20261231121501';
-import { buildSearch } from './puzzles.js?v=20261231121501';
-import { bounceBoard } from './match.js?v=20261231121501';
-import { swimStage, fishingStage, chaseStage } from './fishgames.js?v=20261231121501';
-import * as Sim from './similar.js?v=20261231121501';
-import { layout } from './games.js?v=20261231121501';
+import * as S from './store.js?v=20261231132801';
+import * as D from './draw.js?v=20261231132801';
+import { buildSearch } from './puzzles.js?v=20261231132801';
+import { bounceBoard } from './match.js?v=20261231132801';
+import { swimStage, fishingStage, chaseStage } from './fishgames.js?v=20261231132801';
+import * as Sim from './similar.js?v=20261231132801';
+import { layout } from './games.js?v=20261231132801';
 const { data, esc, shuffle } = S;
 const toH = s => wanakana.toHiragana(s, { passRomaji: true });
 const toHira = S.typedKana;
@@ -535,7 +535,7 @@ const STAGE_UI = {
     // each word's kanji get their furigana directly underneath.
     const sentenceHTML = () => { let at = 0; return segs.flat().map(([text, rt]) => {
       const inner = [...text].map(x => { const i = at++, b = blanks.indexOf(i); return b < 0 ? esc(x) : `<span class="blank ${b < filled ? 'full' : b === filled ? 'next' : ''}">${b < filled ? esc(x) : ''}</span>`; }).join('');
-      return shownRead && rt ? `<ruby class="under">${inner}<rt>${esc(rt)}</rt></ruby>` : inner; }).join(''); };
+      return shownRead && rt ? `<ruby class="under"><span>${inner}</span><rt>${esc(rt)}</rt></ruby>` : inner; }).join(''); };
     const draw = () => {
       body.innerHTML = `<p class="muted">${esc(s.e)}</p>
         <p class="sentence ${shownRead ? 'with-furi' : ''}" lang="ja">${sentenceHTML()}</p>
