@@ -1,9 +1,9 @@
 // Data loading, saved progress (see storage.js and items.js) and flashcard scheduling (see srs.js).
-import * as R from './srs.js?v=20261231121501';
-import * as Disk from './storage.js?v=20261231121501';
-import * as Log from './log.js?v=20261231121501';
-import * as I from './items.js?v=20261231121501';
-import { C, manifest } from './course.js?v=20261231121501';
+import * as R from './srs.js?v=20261231132801';
+import * as Disk from './storage.js?v=20261231132801';
+import * as Log from './log.js?v=20261231132801';
+import * as I from './items.js?v=20261231132801';
+import { C, manifest } from './course.js?v=20261231132801';
 const { grammarBy, loadGrammar, KANA, kanaBy } = C;
 const DEFAULTS = { newPerDay: 20, retention: 0.9, writing: true, level: manifest.levels[0], set: null, studySet: null, studySets: null, furigana: 'auto', v: 2 };
 /** The course's levels, easiest first (course.json). */

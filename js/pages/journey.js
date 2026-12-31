@@ -1,9 +1,9 @@
-import * as S from '../engine/store.js?v=20261231121501';
-import * as F from '../engine/fish.js?v=20261231121501';
-import { app, data, esc, say, tile } from './ui.js?v=20261231121501';
-import { btn, routeLink, bind, logbook, popup, picture, speeds, drill, remember, frame } from './studio.js?v=20261231121501';
-import { pictures } from '../../course/ja/pictures.js?v=20261231121501';
-import { ports, lessons } from '../../course/ja/voyage.js?v=20261231121501';
+import * as S from '../engine/store.js?v=20261231132801';
+import * as F from '../engine/fish.js?v=20261231132801';
+import { app, data, esc, say, tile } from './ui.js?v=20261231132801';
+import { btn, routeLink, bind, logbook, popup, picture, speeds, drill, remember, frame } from './studio.js?v=20261231132801';
+import { pictures } from '../../course/ja/pictures.js?v=20261231132801';
+import { ports, lessons } from '../../course/ja/voyage.js?v=20261231132801';
 
 const completed=l=>logbook().stops[l.key]?.best===3;
 const nextLesson=()=>lessons.find(l=>!completed(l))||lessons[0];

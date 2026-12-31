@@ -1,8 +1,8 @@
-import * as S from '../engine/store.js?v=20261231121501';
-import * as Pf from '../engine/prefs.js?v=20261231121501';
-import { ctx } from './ui.js?v=20261231121501';
-import { app, data, esc, link, say, readings } from './ui.js?v=20261231121501';
-import { pictures, illustrated, topics, cues, builds } from '../../course/ja/pictures.js?v=20261231121501';
+import * as S from '../engine/store.js?v=20261231132801';
+import * as Pf from '../engine/prefs.js?v=20261231132801';
+import { ctx } from './ui.js?v=20261231132801';
+import { app, data, esc, link, say, readings } from './ui.js?v=20261231132801';
+import { pictures, illustrated, topics, cues, builds } from '../../course/ja/pictures.js?v=20261231132801';
 
 export const logbook = () => S.state.voyage ??= { pictures:{}, stops:{}, exams:{} };
 export const btn = (act,label,main=false)=>`<button type="button" class="btn ${main?'main':''}" data-do="${esc(act)}">${label}</button>`;
@@ -164,7 +164,7 @@ export function drill(cs,mode){
 
 export async function picturePage(arg){
  const token=ctx.token;
- const {scenes,ids}=await import('../../course/ja/scenes.js?v=20261231121501');
+ const {scenes,ids}=await import('../../course/ja/scenes.js?v=20261231132801');
  if(ctx.token!==token)return;
  function savePicture(p,b){
    const id=ids[p.id],key='word:'+id,entry=S.state.saved[key];

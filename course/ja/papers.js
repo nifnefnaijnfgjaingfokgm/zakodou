@@ -1,5 +1,5 @@
 // Stable seeds keep resuming a paper deterministic. All scores are raw practice scores.
-import { GRAMMAR, plain } from './grammar.js?v=20261231121501';
+import { GRAMMAR, plain } from './grammar.js?v=20261231132801';
 const shortItems=`
 駅まで歩いて十分です。|How long does it take to walk to the station?|Ten minutes|Twenty minutes|One hour|十分 here is read じゅっぷん or じっぷん, ten minutes.
 パンを二つと牛乳を一本ください。|What does the customer want?|Two rolls and a bottle of milk|One roll and two bottles of milk|Two rolls and tea|二つ counts two items and 一本 counts one bottle.
