@@ -1,5 +1,5 @@
 // What a word's reading is made of, for Insights (loaded only by that page, through the manifest's "insights").
-import { hira, CHAR_RE, VOICE } from './text.js?v=20261230043001';
+import { hira, CHAR_RE, VOICE } from './text.js?v=20261231121501';
 
 const HALF = { は: 'ぱ', ひ: 'ぴ', ふ: 'ぷ', へ: 'ぺ', ほ: 'ぽ' };
 /** The ways a kanji's reading can sound inside a word: as listed, voiced (rendaku: かみ → がみ, ほう → ぽう), and with

@@ -1,6 +1,6 @@
 // Anki and CSV: reading the first field of each note, matching it to kanji and words, and writing CSV safely.
-import { test, eq } from './t.js?v=20261230043001';
-import { fronts, match, toCSV, toAnki } from '../js/engine/anki.js?v=20261230043001';
+import { test, eq } from './t.js?v=20261231121501';
+import { fronts, match, toCSV, toAnki } from '../js/engine/anki.js?v=20261231121501';
 
 test('anki: first fields of a plain-text export, with headers, HTML and bracket furigana removed', () => {
   const text = '#separator:tab\n#html:true\n日本[にほん]\tJapan\ttag\n<b>人</b>\tperson\n\nこれ\tthis\n';

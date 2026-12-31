@@ -1,31 +1,31 @@
 // Moved from app.js. The flashcards page, reviews and custom study.
-import * as S from '../engine/store.js?v=20261230043001';
-import * as D from '../engine/draw.js?v=20261230043001';
-import * as G from '../engine/games.js?v=20261230043001';
-import * as M from '../engine/match.js?v=20261230043001';
-import * as H from '../engine/handwrite.js?v=20261230043001';
-import * as R from '../engine/srs.js?v=20261230043001';
-import * as Acc from '../engine/account.js?v=20261230043001';
-import * as F from '../engine/fish.js?v=20261230043001';
-import * as Sim from '../engine/similar.js?v=20261230043001';
-import * as Pf from '../engine/prefs.js?v=20261230043001';
-import * as I from '../engine/items.js?v=20261230043001';
-import { kanaPrompt } from './kanapage.js?v=20261230043001';
-import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote, markWord, pitch } from './ui.js?v=20261230043001';
-import { historyCard, kanjiPage } from './kanji.js?v=20261230043001';
-import { browse, searchPage, search } from './browse.js?v=20261230043001';
-import { drawPage } from './writing.js?v=20261230043001';
-import { quiz, makeQuestion } from './quiz.js?v=20261230043001';
-import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261230043001';
-import { sets, pickMode, myListCard } from './sets.js?v=20261230043001';
-import { progress } from './progress.js?v=20261230043001';
-import { GAMES, gamesHub } from './hub.js?v=20261230043001';
-import { FB_TYPES, feedbackPage } from './feedback.js?v=20261230043001';
-import { C as Co } from '../engine/course.js?v=20261230043001';
+import * as S from '../engine/store.js?v=20261231121501';
+import * as D from '../engine/draw.js?v=20261231121501';
+import * as G from '../engine/games.js?v=20261231121501';
+import * as M from '../engine/match.js?v=20261231121501';
+import * as H from '../engine/handwrite.js?v=20261231121501';
+import * as R from '../engine/srs.js?v=20261231121501';
+import * as Acc from '../engine/account.js?v=20261231121501';
+import * as F from '../engine/fish.js?v=20261231121501';
+import * as Sim from '../engine/similar.js?v=20261231121501';
+import * as Pf from '../engine/prefs.js?v=20261231121501';
+import * as I from '../engine/items.js?v=20261231121501';
+import { kanaPrompt } from './kanapage.js?v=20261231121501';
+import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote, markWord, pitch } from './ui.js?v=20261231121501';
+import { historyCard, kanjiPage } from './kanji.js?v=20261231121501';
+import { browse, searchPage, search } from './browse.js?v=20261231121501';
+import { drawPage } from './writing.js?v=20261231121501';
+import { quiz, makeQuestion } from './quiz.js?v=20261231121501';
+import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261231121501';
+import { sets, pickMode, myListCard } from './sets.js?v=20261231121501';
+import { progress } from './progress.js?v=20261231121501';
+import { GAMES, gamesHub } from './hub.js?v=20261231121501';
+import { FB_TYPES, feedbackPage } from './feedback.js?v=20261231121501';
+import { C as Co } from '../engine/course.js?v=20261231121501';
 const { GROUP_NAMES } = Co;
 const { grammarBy, blankOf, marked, plain, withRuby } = Co;
 /* ---------- Flashcards (home page) ---------- */
-import { welcome } from './journey.js?v=20261230043001';
+import { welcome } from './journey.js?v=20261231121501';
 export function home(jump) {
   const due = S.dueCards().length, fresh = S.newCards().filter(id => id[0] === 'r').length, t = S.state.days[S.dayKey()] || { r: 0 };
   const q = S.state.quiz;
@@ -160,10 +160,20 @@ export async function study(root, onChange = () => {}, practice = null) {
     // Timer
     const tick = () => { const s = Math.min(+cfg.maxAnswerSecs || 60, Math.floor((Date.now() - started) / 1000)); $('#timer') && ($('#timer').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`); };
     if (cfg.showTimer === 'on') timers.push(setInterval(tick, 1000));
-    let svg, flipped = false, answeredAt = 0;
-    if (write) { const msg = $('#msg'); svg = D.makeBox('Drawing area'); $('#box').append(svg);
+    let flipped = false, answeredAt = 0;
+    if (write) {
+      const msg = $('#msg'), svg = D.makeBox('Drawing area');
+      $('#box').append(svg);
       const wp = D.practice(svg, strokes[c], { guide: false, onMessage: (t, ok) => S.tell(msg, t, ok), onDone: () => flip() });
-      $('#whint').onclick = () => wp.hint(); $('#wagain').onclick = () => wp.restart(true); }
+      $('#whint').onclick = () => wp.hint();
+      $('#wagain').onclick = () => {
+        if (!flipped) return wp.restart(true);
+        // Recreate the interactive side without grading or advancing the queue.
+        show(id);
+        $('#box').scrollIntoView({ block: 'center' });
+        $('#whint').focus({ preventScroll: true });
+      };
+    }
     // Typed answers: check, then (production) pick the spelling among look-alikes, then show the answer.
     const ti = $('#ti');
     if (ti) {
@@ -223,7 +233,16 @@ export async function study(root, onChange = () => {}, practice = null) {
       // On typed cards the button for what you typed is suggested: Space or Enter picks it.
       const sug = typed ? (typed.ok ? (typed.spellOk === false ? 2 : 3) : 1) : 3;
       $('#ans').innerHTML = `<div class="grades">${['Again', 'Hard', 'Good', 'Easy'].map((n, i) => `<button class="btn g${i + 1}${typed && sug === i + 1 ? ' suggest' : ''}" data-g="${i + 1}"><small>${labels ? labels[i + 1] : practice ? (i ? 'done' : 'again') : ''}</small>${n} <kbd>${i + 1}</kbd></button>`).join('')}</div>`;
-      if (svg) { svg.onpointerdown = null; $('#msg').textContent = ''; D.drawStatic(svg, strokes[c], true); svg.style.width = '11rem'; }
+      if (write) {
+        const answer = D.makeBox('Stroke order for ' + c);
+        answer.style.width = '11rem';
+        $('#box').replaceChildren(answer);
+        D.drawStatic(answer, strokes[c], true);
+        $('#msg').hidden = true;
+        $('#whint').hidden = true;
+        $('#wagain').textContent = 'Draw again';
+        $('#back').append($('#wtools'));
+      }
       $('.grades').scrollIntoView({ block: 'nearest' });
       root.querySelectorAll('[data-g]').forEach(b => b.onclick = () => grade(+b.dataset.g));
       if (cfg.autoAudio === 'on') S.speak(word());
@@ -304,6 +323,8 @@ export async function study(root, onChange = () => {}, practice = null) {
     $('#flip').onclick = flip; $('#edit').onclick = edit; $('#undo')?.addEventListener('click', doUndo);
     // Shortcuts, the same as Anki's
     ctx.keys = e => {
+      // Enter and Space activate the focused writing control, never a grade.
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('#wtools')) return false;
       // Shift+1, Shift+2 and Shift+8 are !, @ and * (some keyboards report the digit instead).
       const key = e.shiftKey && /^\d$/.test(e.key) && { Digit1: '!', Digit2: '@', Digit8: '*' }[e.code] || e.key, low = key.length === 1 ? key.toLowerCase() : key, ctrl = e.ctrlKey || e.metaKey, alt = e.altKey;
       if (ctrl && !alt && low === 'z') return doUndo(), true;

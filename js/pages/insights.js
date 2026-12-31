@@ -2,14 +2,14 @@
 // log once there is enough of it. The statistics are in engine/insights.js; this page says what each item is (for
 // Japanese: its kanji, their parts, how they're read, the sounds and the word class), shows the results, and turns each
 // finding into practice: every group, pair and list can be practiced as flashcards without changing due dates.
-import * as S from '../engine/store.js?v=20261230043001';
-import * as Log from '../engine/log.js?v=20261230043001';
-import * as I from '../engine/insights.js?v=20261230043001';
-import { parseCard } from '../engine/items.js?v=20261230043001';
-import { C as Co, insightsHelpers } from '../engine/course.js?v=20261230043001';
-import { app, ctx, esc, num, link, dateText } from './ui.js?v=20261230043001';
-import { study } from './flashcards.js?v=20261230043001';
-import { KIND } from './report.js?v=20261230043001';
+import * as S from '../engine/store.js?v=20261231121501';
+import * as Log from '../engine/log.js?v=20261231121501';
+import * as I from '../engine/insights.js?v=20261231121501';
+import { parseCard } from '../engine/items.js?v=20261231121501';
+import { C as Co, insightsHelpers } from '../engine/course.js?v=20261231121501';
+import { app, ctx, esc, num, link, dateText } from './ui.js?v=20261231121501';
+import { study } from './flashcards.js?v=20261231121501';
+import { KIND } from './report.js?v=20261231121501';
 
 const pc = v => Math.round(v * 100) + '%';
 const FAMILY = { part: 'Kanji parts', kanji: 'Kanji in words', reading: 'Kinds of reading', kread: 'Particular readings', sound: 'Sounds', pos: 'Word classes', level: 'Levels', kana: 'Kana', time: 'Time of day', session: 'Long sessions' };
