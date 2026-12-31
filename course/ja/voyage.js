@@ -11,7 +11,7 @@ export const ports=[
  ['Open sea','Beyond','海',95,77,'read/new','Bring your own text','海洋波漁資源']
 ];
 export const lessons=`
-hello|Greet your host|15|あさ|asa · morning|よる|ひる|おはようございます。|Good morning|Good evening|Good night|Greet the innkeeper in the morning.|おはようございます。|おやすみなさい。|さようなら。|あ is the first sound in あさ. Use おはようございます for a polite morning greeting.
+hello|Greet your host|106|あさ|asa · morning|よる|ひる|おはようございます。|Good morning|Good evening|Good night|Greet the innkeeper in the morning.|おはようございます。|おやすみなさい。|さようなら。|あ is the first sound in あさ. Use おはようございます for a polite morning greeting.
 water|Ask for water|10|みず|mizu · water|そら|やま|おみずですか。|Water?|Tea?|Milk?|Confirm that you want water.|はい、みずをください。|いいえ、おちゃです。|みずはありません。|The polite お in おみず leaves the meaning intact. をください is a useful way to make a request.
 cafe|Order coffee|162|コーヒー|kōhī · coffee|ケーキ|カレー|コーヒーはホットですか、アイスですか。|Hot or iced?|Tea or coffee?|One or two?|Order iced coffee.|アイスでお願いします。|ホットでお願いします。|お茶をください。|The long bars in コーヒー stretch the vowel before them. アイス here means iced.
 bus|Catch the bus|168|バス|basu · bus|パン|ペン|バスはここに来ます。|The bus comes here.|The train is late.|The bus is full.|Ask when the bus will come.|バスはいつ来ますか。|バスはいくらですか。|バスは赤いです。|The two marks on ハ turn ha into ba. いつ asks when and いくら asks how much.

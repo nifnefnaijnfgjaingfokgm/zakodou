@@ -7,7 +7,7 @@ import { btn, field, bind, frame, routeLink, logbook, remember, speeds } from '.
 const labels=['Vocabulary','Grammar','Reading','Listening'];
 export function examPage(){
  const me=ctx.token,v=logbook();
- let lv=v.paper?.level||'N5',timer;
+ let lv=v.paper?.level||'N5',style='learn',timer;
  if(!S.ORDER.includes(lv))lv='N5';
  app.innerHTML=frame('Practice papers','Original mixed practice for N5 through N1. Each 62-question paper uses raw scores. These are unofficial exercises with a custom time limit, not a JLPT score prediction.',
  `<div id="zexam"></div>`);
@@ -15,7 +15,7 @@ export function examPage(){
  function menu(){
   const pending=v.paper;
   root.innerHTML=`<div class="card"><div class="row">${field('level','Level',S.ORDER,lv)}
-    ${field('style','Feedback',[['learn','Study · immediate feedback'],['timed','Timed · 60 minutes']])}</div>
+    ${field('style','Feedback',[['learn','Study · immediate feedback'],['timed','Timed · 60 minutes']],style)}</div>
     <p>25 vocabulary · 13 grammar · 9 reading · 15 listening</p>
     <p class="small">Listening uses your device’s Japanese voice. A transcript is available and marks the item as assisted. Some material recurs between papers. A timed session keeps running when you leave.</p>
     ${pending?`<div class="row">${btn('resume',`Resume ${esc(pending.level)} · Paper ${Number(pending.form)+1}`,true)}${btn('discard','Discard attempt')}</div>`:''}</div>
@@ -25,6 +25,7 @@ export function examPage(){
       <p>${result?`Best ${+result.best}/62 · Last ${+result.score}/62`:'No attempts yet'}</p><div class="row">
       ${pending?'':btn('new'+i,'Begin',true)} ${result?btn('review'+i,'Review'):''}</div></section>`;
     }).join('')}</div>`;
+  root.querySelector('[name=style]').onchange=e=>{style=e.target.value};
   root.querySelector('[name=level]').onchange=e=>{lv=e.target.value;menu()};
   bind(root,(a,b)=>{
    if(a==='discard'){
@@ -32,7 +33,7 @@ export function examPage(){
     delete v.paper;S.save();menu();return;
    }
    const form=+a.slice(-1),review=a.startsWith('review');
-   const run=a==='resume'?pending:review?v.exams[lv+form]:{level:lv,form,answers:[],help:[],at:0,timed:root.querySelector('[name=style]').value==='timed'};
+   const run=a==='resume'?pending:review?v.exams[lv+form]:{level:lv,form,answers:[],help:[],at:0,timed:style==='timed'};
    open(run,review).catch(e=>{if(me===ctx.token){root.innerHTML=`<p>Could not load this paper. ${esc(e.message)}</p>${btn('menu','Return')}`;bind(root,menu)}});
   });
  }

@@ -92,7 +92,10 @@ export async function riverChecks(page,base){
  for(let i=1;i<62;i++){await page.locator('.zanswers button').first().click();await click('next')}
  assert.equal(await page.locator('#zexam details').count(),62);
  await click('redo');await page.locator('.zanswers button').first().click();await click('leave');await click('menu');
- await page.selectOption('[name=style]','timed');await click('new1');await page.waitForSelector('time');
+ await page.selectOption('[name=style]','timed');
+ await page.selectOption('[name=level]','N4');
+ assert.equal(await page.inputValue('[name=style]'),'timed');
+ await click('new1');await page.waitForSelector('time');
  await page.locator('.zanswers button').first().click();
  assert.equal(await text('.zanswer'),'');
  await click('next');await click('back');await click('leave');await click('discard');await click('discard');

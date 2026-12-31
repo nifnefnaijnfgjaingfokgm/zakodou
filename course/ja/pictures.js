@@ -199,7 +199,7 @@ const rows = `
 - 包丁 ほうちょう kitchen_knife
 - 急須 きゅうす teapot
 - フライパン ふらいぱん frying_pan
-- サッカーボール さっかーぼーる football
+- サッカーボール さっかーぼーる soccer_ball
 - グローブ ぐろーぶ baseball_glove
 - ラケット らけっと racket
 - バイオリン ばいおりん violin

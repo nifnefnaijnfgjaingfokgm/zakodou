@@ -1,8 +1,8 @@
 // Stable seeds keep resuming a paper deterministic. All scores are raw practice scores.
 import { GRAMMAR, plain } from './grammar.js?v=20261230043001';
 const shortItems=`
-駅まで歩いて十分です。|How far is the station on foot?|Ten minutes|Twenty minutes|One hour|十分 here is read じゅっぷん or じっぷん, ten minutes.
-パンを二つと牛乳を一本ください。|What does the customer want?|Two breads and a milk|One bread and two milks|Two breads and tea|二つ counts two items and 一本 counts one bottle.
+駅まで歩いて十分です。|How long does it take to walk to the station?|Ten minutes|Twenty minutes|One hour|十分 here is read じゅっぷん or じっぷん, ten minutes.
+パンを二つと牛乳を一本ください。|What does the customer want?|Two rolls and a bottle of milk|One roll and two bottles of milk|Two rolls and tea|二つ counts two items and 一本 counts one bottle.
 昨日は雨でしたが、今日は晴れです。|What is the weather today?|Sunny|Rainy|Snowy|The clause after が switches to 今日, today.
 土曜日は休みです。日曜日は九時からです。|When can you visit?|Sunday from nine|Saturday from nine|Sunday until nine|から marks the starting time.
 赤いかばんは姉のです。私のは青いです。|Which bag belongs to the speaker?|Blue|Red|Black|私の means mine. The red one belongs to the older sister.
@@ -30,7 +30,12 @@ export function assemble(level,form,words,texts){
  let seed=100*Number(level[1])+form;
  const shuffle=items=>{
   const out=[...items];
-  for(let i=out.length-1;i>0;i--){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const j=seed%(i+1);[out[i],out[j]]=[out[j],out[i]]}
+  for(let i=out.length-1;i>0;i--){
+   seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+   // Scale the full value. The low bits alone cycle every 2 or 4 draws.
+   const j=Math.floor((seed/0x100000000)*(i+1));
+   [out[i],out[j]]=[out[j],out[i]];
+  }
   return out;
  };
  const items=[];

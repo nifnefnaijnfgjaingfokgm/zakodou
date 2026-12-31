@@ -15,12 +15,19 @@ for(const level of ['N5','N4','N3','N2','N1']){
   const exam=assemble(level,n,words,texts);
   assert.deepEqual(exam,assemble(level,n,words,texts));
   assert.deepEqual([0,1,2,3].map(i=>exam.filter(q=>q.section===i).length),[25,13,9,15]);
+  // A fixed response position should never solve half a paper.
+  const places=[0,0,0,0];
+  const prompts=new Set();
   for(const q of exam){
    assert.ok(q.prompt&&q.answer&&q.why);
    assert.ok(q.choices.includes(q.answer)&&q.choices.length>=3,JSON.stringify(q));
    assert.equal(q.choices.length,new Set(q.choices).size);
    if(q.section===3)assert.ok(q.audio);
+   places[q.choices.indexOf(q.answer)]++;
+   prompts.add(JSON.stringify([q.prompt,q.word,q.example,q.audio,q.passage]));
   }
+  assert.equal(prompts.size,exam.length,level+' repeated a prompt in paper '+(n+1));
+  assert.ok(places.every(k=>k>0&&k<exam.length/2),level+' paper '+(n+1)+' answer counts '+places);
  }
 }
 assert.equal(ks.size,2136);
@@ -46,6 +53,22 @@ import { KANA } from '../course/ja/kana.js?v=20261230043001';
 const strokes=read('kana-strokes').paths;
 for(const k of KANA.filter(k=>k.c.length===1))assert.ok(strokes[k.c]?.every(d=>d.startsWith('M')),k.c);
 assert.equal(Object.keys(strokes).length,142);
+assert.equal(ids.length,pictures.length);
 assert.equal(new Set(ids).size,pictures.length);
-for(const p of pictures)assert.ok(scenes[Math.floor(p.id/6)][0].includes(p.w),p.w);
+const dictionary=new Map(read('dict').map(row=>[row[0],row]));
+for(const p of pictures){
+ const id=ids[p.id];
+ assert.ok(Number.isInteger(id)&&id!==0);
+ if(id>0){
+  const entry=dictionary.get(id);
+  assert.ok(entry?.[1].split('|').includes(p.w),p.w);
+  assert.equal(entry[2],p.r,p.w);
+ }
+ const [jp,en]=scenes[Math.floor(p.id/6)];
+ assert.ok(jp.includes(p.w)&&en.trim(),p.w);
+}
+for(const l of lessons){
+ const exact=pictures.find(p=>p.w===l.sign||p.r===l.sign);
+ if(exact)assert.equal(l.pic,exact.id,l.key);
+}
 console.log('Verified kana stroke coverage, context passages and word IDs.');
