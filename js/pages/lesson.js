@@ -1,9 +1,9 @@
 // A focused lesson on a personal selection. Draw only the selected grades' files.
-import * as S from '../engine/store.js?v=20261230043001';
-import * as D from '../engine/draw.js?v=20261230043001';
-import { illustrated } from '../../course/ja/pictures.js?v=20261230043001';
-import { esc, data, say, readings } from './ui.js?v=20261230043001';
-import { picture, hintOf, btn, bind, drawRate, remember, speeds, routeLink } from './studio.js?v=20261230043001';
+import * as S from '../engine/store.js?v=20261231121501';
+import * as D from '../engine/draw.js?v=20261231121501';
+import { illustrated } from '../../course/ja/pictures.js?v=20261231121501';
+import { esc, data, say, readings } from './ui.js?v=20261231121501';
+import { picture, hintOf, btn, bind, drawRate, remember, speeds, routeLink } from './studio.js?v=20261231121501';
 
 const reading=s=>wanakana.toHiragana(s.toLowerCase().trim().replace(/[.\-]/g,''),{convertLongVowelMark:false});
 export async function selectionLesson(cs,root){

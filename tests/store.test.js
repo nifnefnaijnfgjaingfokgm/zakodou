@@ -1,8 +1,8 @@
 // Upgrading saved progress: saves from every earlier version (tests/fixtures) must come through with nothing lost.
-import { test, eq, ok } from './t.js?v=20261230043001';
-import * as S from '../js/engine/store.js?v=20261230043001';
-import * as I from '../js/engine/items.js?v=20261230043001';
-import { V1, V2 } from './fixtures.js?v=20261230043001';
+import { test, eq, ok } from './t.js?v=20261231121501';
+import * as S from '../js/engine/store.js?v=20261231121501';
+import * as I from '../js/engine/items.js?v=20261231121501';
+import { V1, V2 } from './fixtures.js?v=20261231121501';
 
 const copy = v => JSON.parse(JSON.stringify(v));
 

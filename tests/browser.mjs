@@ -79,6 +79,13 @@ try {
     errors.forEach(fail);
     await page.close();
   }
+  {
+    const { cardChecks } = await import('./cards.browser.mjs');
+    const page = await browser.newPage({ hasTouch: true, colorScheme: 'dark', viewport: { width: 390, height: 844 } });
+    page.on('pageerror', e => fail(String(e)));
+    await cardChecks(page, BASE);
+    await page.close();
+  }
   await browser.close();
 } catch (e) { fail(String(e?.stack || e)); }
 finally { server.close(); }

@@ -1,26 +1,26 @@
-import { picture, speeds, drawRate, artWord, hintOf, construct, compare, btn, routeLink, paper, readOf } from './studio.js?v=20261230043001';
-import { illustrated, builds } from '../../course/ja/pictures.js?v=20261230043001';
+import { picture, speeds, drawRate, artWord, hintOf, construct, compare, btn, routeLink, paper, readOf } from './studio.js?v=20261231121501';
+import { illustrated, builds } from '../../course/ja/pictures.js?v=20261231121501';
 // Moved from app.js. A kanji's page.
-import * as S from '../engine/store.js?v=20261230043001';
-import * as D from '../engine/draw.js?v=20261230043001';
-import * as G from '../engine/games.js?v=20261230043001';
-import * as M from '../engine/match.js?v=20261230043001';
-import * as H from '../engine/handwrite.js?v=20261230043001';
-import * as R from '../engine/srs.js?v=20261230043001';
-import * as Acc from '../engine/account.js?v=20261230043001';
-import * as F from '../engine/fish.js?v=20261230043001';
-import * as Sim from '../engine/similar.js?v=20261230043001';
-import * as Pf from '../engine/prefs.js?v=20261230043001';
-import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261230043001';
-import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261230043001';
-import { browse, searchPage, search } from './browse.js?v=20261230043001';
-import { drawPage } from './writing.js?v=20261230043001';
-import { quiz, makeQuestion } from './quiz.js?v=20261230043001';
-import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261230043001';
-import { sets, pickMode, myListCard } from './sets.js?v=20261230043001';
-import { progress } from './progress.js?v=20261230043001';
-import { GAMES, gamesHub } from './hub.js?v=20261230043001';
-import { FB_TYPES, feedbackPage } from './feedback.js?v=20261230043001';
+import * as S from '../engine/store.js?v=20261231121501';
+import * as D from '../engine/draw.js?v=20261231121501';
+import * as G from '../engine/games.js?v=20261231121501';
+import * as M from '../engine/match.js?v=20261231121501';
+import * as H from '../engine/handwrite.js?v=20261231121501';
+import * as R from '../engine/srs.js?v=20261231121501';
+import * as Acc from '../engine/account.js?v=20261231121501';
+import * as F from '../engine/fish.js?v=20261231121501';
+import * as Sim from '../engine/similar.js?v=20261231121501';
+import * as Pf from '../engine/prefs.js?v=20261231121501';
+import { app, qInput, ctx, data, esc, num, dateText, confirmTwice, KANJI_RE, knownText, ruby, furiMode, FURI, setFuri, link, tile, say, readings, wordList, chip, fishCard, wireFishCard, paintSeal, checkLevel, ago, pct, rateBar, coverageText, slowNote } from './ui.js?v=20261231121501';
+import { home, prevCard, TYPES, daysText, when, cardInfo, study, customStudy } from './flashcards.js?v=20261231121501';
+import { browse, searchPage, search } from './browse.js?v=20261231121501';
+import { drawPage } from './writing.js?v=20261231121501';
+import { quiz, makeQuestion } from './quiz.js?v=20261231121501';
+import { ONOFF, workload, workText, retEstimate, cardsSection, wireCards, settings, about, acctTab, acctOff, acctSay, ago2, accountBox, paintAccountLink } from './settings.js?v=20261231121501';
+import { sets, pickMode, myListCard } from './sets.js?v=20261231121501';
+import { progress } from './progress.js?v=20261231121501';
+import { GAMES, gamesHub } from './hub.js?v=20261231121501';
+import { FB_TYPES, feedbackPage } from './feedback.js?v=20261231121501';
 export function historyCard(c) {
   const h = S.historyOf(c), rc = S.state.cards['r:' + c], wc = S.state.cards['w:' + c];
   const cardLine = (card, what) => !card ? '' : card.susp ? `<li>${what}: <b>suspended</b></li>` : !card.type ? (card.flag ? `<li>${what}: not started, ${S.FLAGS[card.flag][0].toLowerCase()} flag</li>` : '')

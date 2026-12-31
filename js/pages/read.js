@@ -1,11 +1,11 @@
 // The reader: graded texts and your own, split into words you can tap for their meaning. Each text shows how
 // many of its words you know and which few to learn to reach 95%. A tapped word can become a flashcard that
 // keeps the sentence you met it in; looking up a word you're reviewing brings its card back today.
-import * as S from '../engine/store.js?v=20261230043001';
-import * as Disk from '../engine/storage.js?v=20261230043001';
-import * as Log from '../engine/log.js?v=20261230043001';
-import { app, ctx, esc, num, say, knownText, furiMode, FURI, setFuri, link, confirmTwice, pitch } from './ui.js?v=20261230043001';
-import { C as Co, manifest, tokenizer, library as textLibrary } from '../engine/course.js?v=20261230043001';
+import * as S from '../engine/store.js?v=20261231121501';
+import * as Disk from '../engine/storage.js?v=20261231121501';
+import * as Log from '../engine/log.js?v=20261231121501';
+import { app, ctx, esc, num, say, knownText, furiMode, FURI, setFuri, link, confirmTwice, pitch } from './ui.js?v=20261231121501';
+import { C as Co, manifest, tokenizer, library as textLibrary } from '../engine/course.js?v=20261231121501';
 const Rd = await tokenizer();
 const { LIBRARY, loadLibrary } = await textLibrary();
 const { findGrammar, loadGrammar } = Co;
